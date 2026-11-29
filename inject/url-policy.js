@@ -76,7 +76,8 @@
 
   if (root && typeof root === 'object') {
     root.__onlydm = root.__onlydm || {};
-    if (!root.__onlydm.decide) {
+    if (!root.__onlydm._policy) {
+      root.__onlydm._policy = true;
       root.__onlydm.decide = decide;
       root.__onlydm.externalTarget = externalTarget;
       root.__onlydm.RESERVED_PATHS = RESERVED;

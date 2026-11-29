@@ -14,8 +14,10 @@
   }
 
   if (root && typeof root === 'object') {
-    if (root.__onlydm) return; // 중복 주입 방지
-    root.__onlydm = api;
-    api.initCount += 1;
+    var ns = root.__onlydm = root.__onlydm || {};
+    if (ns._core) return; // 중복 주입 방지 (스크립트별 플래그)
+    ns._core = true;
+    ns.readUnreadFromTitle = readUnreadFromTitle;
+    ns.initCount = (ns.initCount || 0) + 1;
   }
 })(typeof window !== 'undefined' ? window : undefined);

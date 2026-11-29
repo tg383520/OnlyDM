@@ -28,3 +28,7 @@ android {
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
     dependsOn(copyInject)
 }
+
+dependencies {
+    implementation("androidx.webkit:webkit:1.18.0")
+}

@@ -230,7 +230,7 @@
       "epic": "E2",
       "title": "정책 적용: 문서 시작 주입 + 히스토리 감시 + 되돌리기·안내 + 앱 쪽 확인",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "androidx.webkit addDocumentStartJavaScript로 instagram.com 계열 origin에만 core.js·url-policy.js를 주입한다",
         "pushState/replaceState/popstate에서 block이면 직전 허용 주소(없으면 /direct/inbox/)로 replace하고 1.5초 안내를 띄운다는 jsdom 테스트가 있다",
@@ -238,12 +238,51 @@
         "addJavascriptInterface를 쓰지 않고, WebView 원격 디버깅은 debug 빌드에서만 켠다",
         "npm test와 node scripts/android-build.mjs가 통과한다"
       ],
-      "base": null,
-      "author": null,
+      "base": "27639eea014af8e7a0f5402f27b8812d1a769679",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-29T14:01:28.110Z"
+      "calls": 2,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 2,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-29T14:07:49.967Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-29T14:10:03.832Z"
+        }
+      ],
+      "created": "2026-11-29T14:01:28.110Z",
+      "updated": "2026-11-29T14:10:10.988Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "android/app/src/main/java/app/onlydm/MainActivity.kt:230 | 문서 시작 주입 허용 origin에 `accountscenter.instagram.com`이 빠져 있습니다. 정책은 이 호스트를 허용하지만 여기서는 스크립트를 주입하지 않아 해당 Instagram 계열 페이지에서 보호 스크립트가 실행되지 않습니다. | 허용 origin에 `https://accountscenter.instagram.com`을 추가하세요.",
+          "status": "resolved",
+          "round": 1
+        },
+        {
+          "id": "R1-B2",
+          "severity": "blocking",
+          "text": "android/app/src/main/java/app/onlydm/MainActivity.kt:229 | 스크립트 순서가 `url-policy.js` 다음 `core.js`입니다. 정책 스크립트가 `window.__onlydm`을 먼저 만들고, core.js는 해당 객체가 있으면 초기화 없이 종료하므로 core 기능이 실행되지 않습니다. | core.js가 기존 namespace에 API를 병합하도록 하거나, 두 스크립트가 모두 초기화되도록 순서를 조정하세요.",
+          "status": "resolved",
+          "round": 1
+        }
+      ]
     }
   ]
 }

@@ -2,7 +2,13 @@ package app.onlydm
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
+import android.net.Uri
+import android.webkit.WebResourceRequest
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -20,7 +26,8 @@ import android.window.OnBackInvokedDispatcher
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
-    private var coreJs: String? = null
+    private var scriptsJs: String? = null
+    private var documentStartInstalled = false
     private var backCallback: OnBackInvokedCallback? = null
     private lateinit var container: FrameLayout
 
@@ -39,20 +46,40 @@ class MainActivity : Activity() {
         setContentView(container)
         setupInsets(container)
 
+        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true)
+        }
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
 
+        documentStartInstalled = installDocumentStart()
+
         webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                if (!request.isForMainFrame) return false
+                val uri = request.url
+                val target = externalTarget(uri) ?: return false // instagram 계열: 웹뷰가 로드, 경로 판단은 guard
+                openExternal(target)
+                return true
+            }
+
+            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                view.evaluateJavascript(CHECK_JS) { raw ->
+                    if (raw == "\"block\"") view.evaluateJavascript(REVERT_JS, null)
+                }
+            }
+
             override fun onPageFinished(view: WebView, url: String?) {
                 CookieManager.getInstance().flush()
-                injectCore(view)
+                if (!documentStartInstalled) injectScripts(view)
                 syncBackground()
             }
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                 // 로그에 URL을 남기지 않는다(쿼리·쿠키 보호).
+                if (!documentStartInstalled) injectScripts(view)
             }
         }
 
@@ -127,14 +154,57 @@ class MainActivity : Activity() {
         syncBackground()
     }
 
-    private fun injectCore(view: WebView) {
-        val js = coreJs ?: try {
-            assets.open("core.js").bufferedReader(Charsets.UTF_8).use { it.readText() }
+    private fun loadScripts(): String? {
+        scriptsJs?.let { return it }
+        return try {
+            val order = assets.open("bundle-order.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val arr = org.json.JSONArray(order)
+            (0 until arr.length()).map { arr.getString(it) }.joinToString("\n;\n") { name ->
+                assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            }.also { scriptsJs = it }
         } catch (e: java.io.IOException) {
-            Log.w(TAG, "core.js load failed: ${e.javaClass.simpleName}")
-            return
-        }.also { coreJs = it }
+            Log.w(TAG, "inject load failed: ${e.javaClass.simpleName}")
+            null
+        }
+    }
+
+    private fun installDocumentStart(): Boolean {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return false
+        val js = loadScripts() ?: return false
+        return try {
+            WebViewCompat.addDocumentStartJavaScript(webView, js, ALLOWED_ORIGINS)
+            true
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "document start failed: ${e.javaClass.simpleName}")
+            false
+        }
+    }
+
+    private fun injectScripts(view: WebView) {
+        val js = loadScripts() ?: return
         view.evaluateJavascript(js, null)
+    }
+
+    // 외부로 열어야 하면 실제 목적지(Uri), instagram 계열이면 null. 목적지가 http/https가 아니면 빈 Uri.
+    private fun externalTarget(uri: Uri): Uri? {
+        val host = uri.host?.lowercase() ?: return Uri.EMPTY
+        if (host == "l.instagram.com") {
+            val u = uri.getQueryParameter("u") ?: return Uri.EMPTY
+            return Uri.parse(u)
+        }
+        if (host in INSTAGRAM_HOSTS) return null
+        return uri
+    }
+
+    private fun openExternal(target: Uri) {
+        val scheme = target.scheme?.lowercase()
+        if (scheme != "http" && scheme != "https") return
+        val intent = Intent(Intent.ACTION_VIEW, target).addCategory(Intent.CATEGORY_BROWSABLE)
+        try {
+            startActivity(intent)
+        } catch (e: android.content.ActivityNotFoundException) {
+            Log.w(TAG, "no browser")
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -158,6 +228,17 @@ class MainActivity : Activity() {
 
     companion object {
         private const val TAG = "OnlyDM"
+        // 합치는 순서는 inject/bundle-order.json (assets)에 있고 inject/bundle.test.js가 같은 파일을 쓴다.
+        private val ALLOWED_ORIGINS = setOf(
+            "https://www.instagram.com", "https://instagram.com", "https://m.instagram.com",
+            "https://accountscenter.instagram.com"
+        )
+        private val INSTAGRAM_HOSTS = setOf(
+            "instagram.com", "www.instagram.com", "m.instagram.com", "accountscenter.instagram.com"
+        )
+        private const val CHECK_JS = "window.__onlydm&&window.__onlydm.decide?" +
+            "window.__onlydm.decide(location.href,sessionStorage.getItem('onlydm.lastAllowed')||''):'allow'"
+        private const val REVERT_JS = "window.__onlydm&&window.__onlydm.revert&&window.__onlydm.revert()"
         private const val START_URL = "https://www.instagram.com/direct/inbox/"
     }
 }
