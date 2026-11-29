@@ -104,19 +104,23 @@
       "epic": null,
       "title": "상태바·내비게이션바·키보드와 웹뷰가 겹침 (edge-to-edge)",
       "size": "quick",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "WebView(또는 루트 뷰)가 setOnApplyWindowInsetsListener로 systemBars·displayCutout·ime 인셋만큼 padding을 적용한다",
         "상태바 아이콘 색이 기기 다크/라이트 모드에 맞는다(라이트면 어두운 아이콘)",
         "androidx 의존성을 추가하지 않는다",
         "npm test와 node scripts/android-build.mjs가 통과한다"
       ],
-      "base": null,
-      "author": null,
+      "base": "8a8de93e6b0b5b2301dd7f07612d1d5595b9713b",
+      "author": "claude-implementer",
       "commit": null,
       "calls": 0,
       "reviews": [],
-      "created": "2026-11-29T13:51:46.590Z"
+      "created": "2026-11-29T13:51:46.590Z",
+      "updated": "2026-11-29T13:52:19.819Z",
+      "authorVendors": [
+        "anthropic"
+      ]
     }
   ]
 }
