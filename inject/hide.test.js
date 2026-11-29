@@ -87,6 +87,7 @@ test('릴스 덮개 잠금: overflow/touch-action, 스크롤 되돌림, 다음 �
   const win = setup('/direct/t/1/', REEL);
   fixture(win);
   const paused = [];
+  Object.defineProperty(win.HTMLMediaElement.prototype, 'paused', { get() { return false; }, configurable: true });
   win.HTMLMediaElement.prototype.pause = function () { paused.push(this.id); };
   win.__onlydm.scanHide();
   const box = win.document.getElementById('box');
@@ -109,4 +110,33 @@ test('closeOverlay: 덮개 있으면 위쪽 닫기 클릭 후 true, 없으면 fa
   assert.strictEqual(clicks, 1);
   win.document.getElementById('ov').remove();
   assert.strictEqual(win.__onlydm.closeOverlay(), false);
+});
+
+test('T11: 돌아가기/하단 링크는 visibility:hidden + pointer-events:none, 격자는 display:none', () => {
+  const win = setup('/direct/inbox/');
+  const css = win.document.getElementById('onlydm-hide').textContent;
+  assert.ok(/a\[href="\/reels\/"\]\{visibility:hidden !important;pointer-events:none !important\}/.test(css));
+  assert.ok(/svg\[aria-label="Back"\]\)\{visibility:hidden !important;pointer-events:none !important\}/.test(css));
+  assert.ok(/a\[href\*="\/reel\/"\]\{display:none !important\}/.test(css));
+});
+
+test('T11: 이미 처리한 덮개·배너·dataset은 다시 쓰지 않는다', () => {
+  const win = setup('/direct/t/1/', REEL +
+    '<div id="bn" style="position:fixed"><svg aria-label="닫기" data-top="750"></svg></div>');
+  fixture(win);
+  const paused = [];
+  Object.defineProperty(win.HTMLMediaElement.prototype, 'paused', { get() { return false; }, configurable: true });
+  win.HTMLMediaElement.prototype.pause = function () { paused.push(this.id); };
+  win.__onlydm.scanHide();
+  const box = win.document.getElementById('box');
+  const bn = win.document.getElementById('bn');
+  assert.ok(box.hasAttribute('data-onlydm-locked'));
+  assert.ok(bn.hasAttribute('data-onlydm-hidden'));
+  const writes = [];
+  const obs = new win.MutationObserver((rs) => rs.forEach((r) => writes.push(r.attributeName)));
+  obs.observe(win.document.documentElement, { attributes: true, subtree: true });
+  win.__onlydm.updatePage();
+  win.__onlydm.scanHide();
+  assert.deepStrictEqual(obs.takeRecords().map((r) => r.attributeName), []);
+  assert.deepStrictEqual(writes, []);
 });

@@ -102,13 +102,27 @@
         if (emb) {
           e.preventDefault();
           e.stopPropagation();
+          allowDest(emb);
           if (opts.assign) opts.assign(emb); else win.location.assign(emb);
         }
       }
     }
 
+    function normUrl(u) {
+      try { var x = new win.URL(String(u), win.location.href); x.hash = ''; return x.href; } catch (e) { return String(u); }
+    }
+
+    // 이미 허용해 저장한 주소(lastAllowed)와 같으면 allow. 규칙은 이 한 곳에만 둔다.
     function verdict(url) {
-      return decideFn ? decideFn(url, getLast()) : 'allow';
+      if (!decideFn) return 'allow';
+      var last = getLast();
+      if (last && normUrl(url) === normUrl(last)) return 'allow';
+      return decideFn(url, last);
+    }
+
+    // 허용 판정이 난 목적지만 lastAllowed로 저장
+    function allowDest(dest) {
+      if (decideFn && decideFn(dest, win.location.href) === 'allow') setLast(dest);
     }
 
     function checkCurrent() {
@@ -148,9 +162,12 @@
       nav.addEventListener('navigate', function (e) {
         var dest = e.destination && e.destination.url;
         if (!dest || !e.cancelable || !decideFn) return;
-        if (decideFn(dest, win.location.href) === 'block') {
+        var dv = decideFn(dest, win.location.href);
+        if (dv === 'block') {
           e.preventDefault();
           showToast();
+        } else if (dv === 'allow') {
+          setLast(dest);
         }
       });
     }
@@ -160,6 +177,7 @@
     win.addEventListener('popstate', checkCurrent);
     ns.revert = revert;
     ns.checkCurrent = checkCurrent;
+    ns.check = function (url) { return verdict(url); };
     checkCurrent();
     return ns;
   }

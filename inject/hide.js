@@ -27,8 +27,9 @@
       back.push('html[data-onlydm-page=inbox] [role=button]:has(> div > svg[aria-label="' + l + '"])');
       back.push('html[data-onlydm-page=inbox] [role=button]:has(svg[aria-label="' + l + '"])');
     });
-    return back.join(',\n') + '{display:none !important}\n' +
-      'a[href="/"],a[href="/explore/"],a[href^="/explore/"],a[href="/reels/"]{display:none !important}\n' +
+    var keep = '{visibility:hidden !important;pointer-events:none !important}\n';
+    return back.join(',\n') + keep +
+      'a[href="/"],a[href="/explore/"],a[href^="/explore/"],a[href="/reels/"]' + keep +
       'html[data-onlydm-page=profile] main a[href*="/p/"],html[data-onlydm-page=profile] main a[href*="/reel/"]{display:none !important}\n' +
       '[data-onlydm-hidden]{display:none !important}\n';
   }
@@ -42,7 +43,8 @@
 
     function updatePage() {
       var k = pageKind(win.location.pathname, reserved);
-      if (doc.documentElement) doc.documentElement.setAttribute('data-onlydm-page', k);
+      var de = doc.documentElement;
+      if (de && de.getAttribute('data-onlydm-page') !== k) de.setAttribute('data-onlydm-page', k);
       return k;
     }
 
@@ -78,8 +80,8 @@
     function lockBox(box) {
       if (box.getAttribute('data-onlydm-locked')) return;
       box.setAttribute('data-onlydm-locked', '1');
-      box.style.overflowY = 'hidden';
-      box.style.touchAction = 'none';
+      if (box.style.overflowY !== 'hidden') box.style.overflowY = 'hidden';
+      if (box.style.touchAction !== 'none') box.style.touchAction = 'none';
       var top = box.scrollTop;
       box.addEventListener('scroll', function () {
         if (box.scrollTop !== top) box.scrollTop = top;
@@ -94,7 +96,7 @@
     function pauseExtras(box) {
       var vs = box.querySelectorAll('video');
       for (var i = 1; i < vs.length; i++) {
-        try { vs[i].pause(); } catch (e) { /* 무시 */ }
+        try { if (!vs[i].paused) vs[i].pause(); } catch (e) { /* 무시 */ }
       }
     }
 
@@ -108,7 +110,7 @@
       if (!doc.querySelector('video')) return;
       var divs = doc.querySelectorAll('div');
       for (var j = 0; j < divs.length; j++) {
-        if (divs[j].getAttribute('data-onlydm-locked') || isReelBox(divs[j])) {
+        if (divs[j].hasAttribute('data-onlydm-locked') || isReelBox(divs[j])) {
           lockBox(divs[j]);
           pauseExtras(divs[j]);
         }

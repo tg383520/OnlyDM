@@ -183,3 +183,30 @@ test('T9: replace 되돌리기는 토스트 요청을 남기고 다음 로드에
   assert.ok(f.w.document.querySelector('[data-onlydm-toast]'));
   assert.strictEqual(f.w.sessionStorage.getItem('onlydm.pendingToast'), null);
 });
+
+test('T11: DM에서 임베드 클릭 -> assign -> 새 문서 로드 검사가 allow', () => {
+  const opened = [];
+  const f = fresh('/direct/t/1/', { replace() {}, assign: (u) => opened.push(u) });
+  const ns = f.install();
+  const w = f.w;
+  click(w, link(w, '/p/ABC/'));
+  const emb = opened[0];
+  assert.strictEqual(emb, B + '/p/ABC/embed/captioned/');
+  // 새 문서: 같은 sessionStorage, 현재 주소가 임베드
+  const dom2 = new JSDOM('<!doctype html><body></body>', { url: emb });
+  dom2.window.sessionStorage.setItem('onlydm.lastAllowed', w.sessionStorage.getItem('onlydm.lastAllowed'));
+  const reverted = [];
+  dom2.window.__onlydm = { decide };
+  const ns2 = install(dom2.window, { replace: (u) => reverted.push(u) });
+  assert.deepStrictEqual(reverted, []);
+  assert.strictEqual(ns2.check(emb), 'allow');
+  assert.strictEqual(ns2.check(emb + '#x'), 'allow');
+  assert.strictEqual(decide(emb, emb), 'block'); // 규칙은 guard의 check에만 있다
+  assert.ok(ns);
+});
+
+test('T11: check는 lastAllowed와 다른 단일 항목 주소는 막는다', () => {
+  const f = fresh('/someone/', { replace() {} });
+  const ns = f.install();
+  assert.strictEqual(ns.check(B + '/p/ABC/'), 'block');
+});

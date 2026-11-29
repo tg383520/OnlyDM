@@ -239,8 +239,8 @@ class MainActivity : Activity() {
         private val INSTAGRAM_HOSTS = setOf(
             "instagram.com", "www.instagram.com", "m.instagram.com", "accountscenter.instagram.com"
         )
-        private const val CHECK_JS = "window.__onlydm&&window.__onlydm.decide?" +
-            "window.__onlydm.decide(location.href,sessionStorage.getItem('onlydm.lastAllowed')||''):'allow'"
+        private const val CHECK_JS = "window.__onlydm&&window.__onlydm.check?" +
+            "window.__onlydm.check(location.href):'allow'"
         private const val REVERT_JS = "window.__onlydm&&window.__onlydm.revert&&window.__onlydm.revert()"
         private const val CLOSE_OVERLAY_JS =
             "(window.__onlydm&&window.__onlydm.closeOverlay&&window.__onlydm.closeOverlay())?'1':'0'"
