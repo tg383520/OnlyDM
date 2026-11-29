@@ -5,7 +5,7 @@
       "id": "E1",
       "title": "준비: 앱 뼈대 + 테스트 게이트 + 알림 실험",
       "spec": "specs/E1.md",
-      "status": "open",
+      "status": "done",
       "created": "2026-11-29T13:18:57.148Z"
     }
   ],
@@ -57,7 +57,7 @@
       ],
       "base": "cb2ed3189690358c14ed43bfc817ed66947d4906",
       "author": "claude-implementer",
-      "commit": null,
+      "commit": "de1cff4",
       "calls": 1,
       "reviews": [
         {
