@@ -7,6 +7,13 @@
       "spec": "specs/E1.md",
       "status": "done",
       "created": "2026-11-29T13:18:57.148Z"
+    },
+    {
+      "id": "E2",
+      "title": "피드·릴스·탐색 차단",
+      "spec": "specs/E2.md",
+      "status": "open",
+      "created": "2026-11-29T14:01:27.871Z"
     }
   ],
   "tasks": [
@@ -168,6 +175,43 @@
       "authorVendors": [
         "anthropic"
       ]
+    },
+    {
+      "id": "T7",
+      "epic": "E2",
+      "title": "URL 정책 순수 함수 url-policy.js + 테스트",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "inject/url-policy.js의 decide(url, prevUrl)가 spec R1의 allow/block/external 규칙을 구현한다",
+        "npm test에 R1의 각 항목(DM, 로그인, 프로필, 예약어, DM에서 연 단일 릴스, 릴스 넘기기, 홈, 탐색, 외부, l.instagram.com)별 테스트가 있다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-29T14:01:28.000Z"
+    },
+    {
+      "id": "T8",
+      "epic": "E2",
+      "title": "정책 적용: 문서 시작 주입 + 히스토리 감시 + 되돌리기·안내 + 앱 쪽 확인",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "androidx.webkit addDocumentStartJavaScript로 instagram.com 계열 origin에만 core.js·url-policy.js를 주입한다",
+        "pushState/replaceState/popstate에서 block이면 직전 허용 주소(없으면 /direct/inbox/)로 replace하고 1.5초 안내를 띄운다는 jsdom 테스트가 있다",
+        "doUpdateVisitedHistory에서 evaluateJavascript로 decide를 호출해 block이면 되돌리고, external은 Intent로 브라우저에서 연다",
+        "addJavascriptInterface를 쓰지 않고, WebView 원격 디버깅은 debug 빌드에서만 켠다",
+        "npm test와 node scripts/android-build.mjs가 통과한다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-29T14:01:28.110Z"
     }
   ]
 }
