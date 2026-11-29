@@ -26,6 +26,7 @@ import android.webkit.CookieManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
+import android.widget.Toast
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.window.OnBackInvokedCallback
@@ -103,6 +104,24 @@ class MainActivity : Activity() {
                 fileCallback = callback
                 fileParams = params
                 return try {
+                    if (params.isCaptureEnabled) {
+                        if (Build.VERSION.SDK_INT < 29) {
+                            // API 28 이하는 카메라 저장 미지원(spec R2): 조용히 다른 동작을 하지 않는다.
+                            finishChooser(null)
+                            Toast.makeText(
+                                this@MainActivity,
+                                "이 기기에서는 카메라 바로 찍기를 지원하지 않아요",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            return true
+                        }
+                        val shot = createCameraIntents(arrayOf("image/*")).firstOrNull()
+                        if (shot != null) {
+                            @Suppress("DEPRECATION")
+                            startActivityForResult(shot, REQ_FILE)
+                            return true
+                        }
+                    }
                     val base = params.createIntent() // acceptTypes, 다중 선택 반영
                     val chooser = Intent(Intent.ACTION_CHOOSER)
                         .putExtra(Intent.EXTRA_INTENT, base)
@@ -259,14 +278,14 @@ class MainActivity : Activity() {
         }
     }
 
-    // 쿠키 헤더 없이 DownloadManager로 Pictures/OnlyDM에 저장한다.
+    // 쿠키 헤더 없이 DownloadManager로 Download/OnlyDM에 저장한다.
     private fun savePhoto(url: String) {
         try {
             val req = DownloadManager.Request(Uri.parse(url))
                 .setTitle("OnlyDM")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalPublicDir(
-                    Environment.DIRECTORY_PICTURES, "OnlyDM/OnlyDM_${System.currentTimeMillis()}.jpg"
+                    Environment.DIRECTORY_DOWNLOADS, "OnlyDM/OnlyDM_${System.currentTimeMillis()}.jpg"
                 )
             (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
         } catch (e: Exception) {
@@ -356,7 +375,15 @@ class MainActivity : Activity() {
         var uris: Array<Uri>? = null
         try {
             if (resultCode == RESULT_OK) {
-                uris = fileParams?.let { WebChromeClient.FileChooserParams.parseResult(resultCode, data) }
+                val picked = mutableListOf<Uri>()
+                data?.data?.let { picked.add(it) }
+                val clip = data?.clipData
+                if (clip != null) {
+                    for (i in 0 until clip.itemCount) {
+                        clip.getItemAt(i).uri?.let { if (it !in picked) picked.add(it) }
+                    }
+                }
+                uris = if (picked.isEmpty()) null else picked.toTypedArray()
                 if (uris == null || uris.isEmpty()) {
                     // 카메라 촬영: 데이터 없이 EXTRA_OUTPUT 항목에 저장된다. 내용이 있는 항목만 쓴다.
                     val shot = cameraUris.filter { cameraResultSize(it) > 0L }

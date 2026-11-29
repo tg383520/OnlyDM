@@ -541,7 +541,7 @@
       "epic": "E3",
       "title": "사진 여러 장 결과 처리 + 카메라 버튼 + 저장 위치 Download",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "onActivityResult가 data.data와 data.clipData의 모든 항목을 Uri 배열로 웹에 넘긴다(parseResult만 의존하지 않음)",
         "inject에 카메라 버튼 주입 코드가 있고, aria-label '사진 또는 동영상 추가'/'Add photo or video' 버튼 옆에 한 번만 붙는다. 누르면 input[type=file]에 capture 속성을 붙여 click하고 바로 제거한다. jsdom 테스트로 확인",
@@ -549,12 +549,44 @@
         "사진 저장 위치가 Environment.DIRECTORY_DOWNLOADS 아래 OnlyDM 폴더다",
         "게이트(npm test, android-build) 통과"
       ],
-      "base": null,
-      "author": null,
+      "base": "da6935e0790cf51f0f7b7655f7464d71d36c101e",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-29T15:12:38.480Z"
+      "calls": 2,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-29T15:15:28.676Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-29T15:16:40.074Z"
+        }
+      ],
+      "created": "2026-11-29T15:12:38.480Z",
+      "updated": "2026-11-29T15:16:52.792Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "android/app/src/main/java/app/onlydm/MainActivity.kt:106 | `params.isCaptureEnabled` launches the camera directly only on Android 10+; on Android 9 and below it falls through to the chooser, so the acceptance criterion is not met on those versions. | Handle capture-enabled requests directly on supported Android versions below 29 too, using an appropriate output URI.",
+          "status": "resolved",
+          "round": 1
+        }
+      ]
     }
   ]
 }
