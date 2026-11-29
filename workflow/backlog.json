@@ -23,7 +23,7 @@
       ],
       "base": "6c3fc5ba1bd9d742bd0b5240b5da3b30c65b67cb",
       "author": "claude-implementer",
-      "commit": null,
+      "commit": "1cb2744",
       "calls": 1,
       "reviews": [
         {
@@ -48,19 +48,34 @@
       "epic": "E1",
       "title": "Kotlin 웹뷰 앱 뼈대",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "android/ 에 app.onlydm 패키지 Kotlin 앱이 있고 gradlew assembleDebug가 성공한다",
         "MainActivity가 instagram.com/direct/inbox/를 열고 쿠키를 flush해 로그인을 유지한다",
         "로드 완료 시 assets의 core.js를 주입하고, inject/가 빌드 때 assets로 복사된다",
         "Log 호출에 쿠키·URL 쿼리·메시지 내용이 없다"
       ],
-      "base": null,
-      "author": null,
+      "base": "cb2ed3189690358c14ed43bfc817ed66947d4906",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-29T13:18:57.518Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-29T13:37:09.730Z"
+        }
+      ],
+      "created": "2026-11-29T13:18:57.518Z",
+      "updated": "2026-11-29T13:37:21.767Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     }
   ]
 }

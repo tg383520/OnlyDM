@@ -1,0 +1,74 @@
+package app.onlydm
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.graphics.Bitmap
+import android.os.Bundle
+import android.util.Log
+import android.webkit.CookieManager
+import android.webkit.WebView
+import android.webkit.WebViewClient
+
+class MainActivity : Activity() {
+    private lateinit var webView: WebView
+    private var coreJs: String? = null
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        webView = WebView(this)
+        setContentView(webView)
+
+        webView.settings.javaScriptEnabled = true
+        webView.settings.domStorageEnabled = true
+        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String?) {
+                CookieManager.getInstance().flush()
+                injectCore(view)
+            }
+
+            override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+                // 로그에 URL을 남기지 않는다(쿼리·쿠키 보호).
+            }
+        }
+
+        if (savedInstanceState == null) {
+            webView.loadUrl(START_URL)
+        } else {
+            webView.restoreState(savedInstanceState)
+        }
+    }
+
+    private fun injectCore(view: WebView) {
+        val js = coreJs ?: try {
+            assets.open("core.js").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } catch (e: java.io.IOException) {
+            Log.w(TAG, "core.js load failed: ${e.javaClass.simpleName}")
+            return
+        }.also { coreJs = it }
+        view.evaluateJavascript(js, null)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        webView.saveState(outState)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        CookieManager.getInstance().flush()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
+    }
+
+    companion object {
+        private const val TAG = "OnlyDM"
+        private const val START_URL = "https://www.instagram.com/direct/inbox/"
+    }
+}
