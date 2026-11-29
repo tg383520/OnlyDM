@@ -1,5 +1,51 @@
 {
   "version": 1,
-  "epics": [],
-  "tasks": []
+  "epics": [
+    {
+      "id": "E1",
+      "title": "준비: 앱 뼈대 + 테스트 게이트 + 알림 실험",
+      "spec": "specs/E1.md",
+      "status": "open",
+      "created": "2026-11-29T13:18:57.148Z"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "epic": "E1",
+      "title": "npm test 게이트와 inject/core.js",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "npm test가 inject/ 테스트를 실행해 통과한다",
+        "core.js를 두 번 실행해도 초기화가 한 번만 일어난다는 테스트가 있다",
+        "readUnreadFromTitle이 숫자 있는/없는 제목을 처리하는 테스트가 있다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-29T13:18:57.330Z"
+    },
+    {
+      "id": "T2",
+      "epic": "E1",
+      "title": "Kotlin 웹뷰 앱 뼈대",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "android/ 에 app.onlydm 패키지 Kotlin 앱이 있고 gradlew assembleDebug가 성공한다",
+        "MainActivity가 instagram.com/direct/inbox/를 열고 쿠키를 flush해 로그인을 유지한다",
+        "로드 완료 시 assets의 core.js를 주입하고, inject/가 빌드 때 assets로 복사된다",
+        "Log 호출에 쿠키·URL 쿼리·메시지 내용이 없다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-29T13:18:57.518Z"
+    }
+  ]
 }
