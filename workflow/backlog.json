@@ -389,6 +389,27 @@
         "anthropic"
       ],
       "issues": []
+    },
+    {
+      "id": "T12",
+      "epic": "E2",
+      "title": "하단 탭 줄 전체 숨김 + 공유 게시물을 대화방 위 창(iframe)으로 열기",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "하단 탭 줄(a[href=\"/\"], /explore/, /reels/, /direct/inbox/ 링크를 함께 담은 가장 가까운 공통 조상)을 화면 종류와 무관하게 숨긴다 — 클래스명 없이, 테스트 포함",
+        "DM에서 단일 항목 링크를 누르면 이동하지 않고, 대화방 위 전체 화면 창에 iframe(src=/<kind>/<id>/embed/captioned/, sandbox=\"allow-scripts allow-same-origin\", allow-top-navigation·allow-popups 없음)을 띄운다. 창 왼쪽 위에 닫기 버튼(DESIGN.md 톤)",
+        "__onlydm.closeOverlay()가 이 창도 닫는다(앱 뒤로가기로 닫힘). 창을 닫으면 대화방 스크롤 위치가 그대로다(이동·새로고침 없음)",
+        "임베드 창이 열려 있는 동안 배경 대화방은 스크롤되지 않는다",
+        "jsdom 테스트: 클릭 시 location 변경 없음, iframe 속성(sandbox 값 정확히), closeOverlay true 후 제거, 탭 줄 숨김",
+        "npm test와 node scripts/android-build.mjs가 통과한다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-29T14:45:58.607Z"
     }
   ]
 }
