@@ -121,6 +121,25 @@
       "authorVendors": [
         "anthropic"
       ]
+    },
+    {
+      "id": "T5",
+      "epic": null,
+      "title": "T4 재수정: 인셋 padding을 WebView가 아닌 감싸는 FrameLayout에 적용",
+      "size": "quick",
+      "status": "todo",
+      "acceptance": [
+        "WebView를 FrameLayout 컨테이너에 MATCH_PARENT로 넣고 setContentView(컨테이너)",
+        "OnApplyWindowInsetsListener는 컨테이너에 걸고 systemBars·displayCutout·ime 인셋을 컨테이너 padding으로 적용, API 30+에서는 WindowInsets.CONSUMED를 반환",
+        "WebView 자체에는 setPadding/인셋 리스너가 없다",
+        "npm test와 node scripts/android-build.mjs가 통과한다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-29T13:53:21.310Z"
     }
   ]
 }
