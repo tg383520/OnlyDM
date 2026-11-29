@@ -10,6 +10,8 @@
   function install(win, opts) {
     opts = opts || {};
     var ns = win.__onlydm = win.__onlydm || {};
+    // 임베드 뷰어 iframe 안에서는 검사하지 않는다(되돌리기 방지)
+    if (win.top !== win) return ns;
     if (ns._guard) return ns;
     ns._guard = true;
 
@@ -102,8 +104,12 @@
         if (emb) {
           e.preventDefault();
           e.stopPropagation();
-          allowDest(emb);
-          if (opts.assign) opts.assign(emb); else win.location.assign(emb);
+          if (typeof ns.openViewer === 'function') {
+            ns.openViewer(new win.URL(emb).pathname);
+          } else {
+            allowDest(emb);
+            if (opts.assign) opts.assign(emb); else win.location.assign(emb);
+          }
         }
       }
     }

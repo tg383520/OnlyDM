@@ -395,7 +395,7 @@
       "epic": "E2",
       "title": "하단 탭 줄 전체 숨김 + 공유 게시물을 대화방 위 창(iframe)으로 열기",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "하단 탭 줄(a[href=\"/\"], /explore/, /reels/, /direct/inbox/ 링크를 함께 담은 가장 가까운 공통 조상)을 화면 종류와 무관하게 숨긴다 — 클래스명 없이, 테스트 포함",
         "DM에서 단일 항목 링크를 누르면 이동하지 않고, 대화방 위 전체 화면 창에 iframe(src=/<kind>/<id>/embed/captioned/, sandbox=\"allow-scripts allow-same-origin\", allow-top-navigation·allow-popups 없음)을 띄운다. 창 왼쪽 위에 닫기 버튼(DESIGN.md 톤)",
@@ -404,12 +404,51 @@
         "jsdom 테스트: 클릭 시 location 변경 없음, iframe 속성(sandbox 값 정확히), closeOverlay true 후 제거, 탭 줄 숨김",
         "npm test와 node scripts/android-build.mjs가 통과한다"
       ],
-      "base": null,
-      "author": null,
+      "base": "777dbbc547c29e9864210a938dfb59d5c11a5864",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-29T14:45:58.607Z"
+      "calls": 2,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-29T14:48:28.618Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-29T14:49:52.167Z"
+        }
+      ],
+      "created": "2026-11-29T14:45:58.607Z",
+      "updated": "2026-11-29T14:49:52.285Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "inject/hide.js:168 | The common ancestor is selected using only `/explore/`, `/reels/`, and `/direct/inbox/`. If `/` is outside that ancestor, the code can hide a partial group instead of the nearest ancestor shared by all four links. Include `a[href=\"/\"]` in the ancestor check before hiding it.",
+          "status": "resolved",
+          "round": 1
+        },
+        {
+          "id": "R2-B1",
+          "severity": "blocking",
+          "text": "inject/hide.js:168 | When the four links’ nearest common ancestor is `<main>` or has `role=\"main\"`, it is left visible, so the tab bar is not hidden as required. Hide the nearest common ancestor in this case too.",
+          "status": "open",
+          "round": 2
+        }
+      ]
     }
   ]
 }

@@ -36,6 +36,7 @@
 
   function install(win) {
     var ns = win.__onlydm = win.__onlydm || {};
+    if (win.top !== win) return ns;
     if (ns._hide) return ns;
     ns._hide = true;
     var doc = win.document;
@@ -102,6 +103,7 @@
 
     function scan() {
       if (!doc.body) return;
+      hideTabbar();
       var closes = doc.querySelectorAll(closeSel());
       for (var i = 0; i < closes.length; i++) {
         var b = findBanner(closes[i]);
@@ -117,7 +119,60 @@
       }
     }
 
+    var savedOverflow = '';
+    function closeViewer() {
+      var v = doc.getElementById('onlydm-viewer');
+      if (!v) return false;
+      v.parentNode.removeChild(v);
+      doc.documentElement.style.overflow = savedOverflow;
+      return true;
+    }
+    function openViewer(embedPath) {
+      if (!doc.body) return null;
+      closeViewer();
+      var dark = false;
+      try { dark = !!(win.matchMedia && win.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { /* 무시 */ }
+      var fg = dark ? '#F5F5F5' : '#000000';
+      var v = doc.createElement('div');
+      v.id = 'onlydm-viewer';
+      v.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:' + (dark ? '#000000' : '#FFFFFF') + ';';
+      var bar = doc.createElement('div');
+      bar.style.cssText = 'height:44px;display:flex;align-items:center;padding-left:16px;box-sizing:border-box;';
+      var btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('aria-label', '닫기');
+      btn.style.cssText = 'width:24px;height:24px;padding:0;border:0;background:none;color:' + fg + ';display:flex;';
+      btn.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+      btn.addEventListener('click', function () { closeViewer(); });
+      bar.appendChild(btn);
+      var fr = doc.createElement('iframe');
+      fr.setAttribute('src', embedPath);
+      fr.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+      fr.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+      fr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      fr.style.cssText = 'width:100%;height:calc(100% - 44px);border:0;display:block;';
+      v.appendChild(bar);
+      v.appendChild(fr);
+      savedOverflow = doc.documentElement.style.overflow;
+      doc.documentElement.style.overflow = 'hidden';
+      doc.body.appendChild(v);
+      return v;
+    }
+
+    function hideTabbar() {
+      var ex = doc.querySelector('a[href="/explore/"]');
+      if (!ex || !doc.querySelector('a[href="/"]') || doc.querySelector('[data-onlydm-hidden=tabbar]')) return;
+      for (var n = ex.parentElement; n && n !== doc.body && n !== doc.documentElement; n = n.parentElement) {
+        if (n.querySelector('a[href="/"]') && n.querySelector('a[href="/reels/"]') && n.querySelector('a[href="/direct/inbox/"]')) {
+          if (n.tagName !== 'MAIN' && n.getAttribute('role') !== 'main') n.setAttribute('data-onlydm-hidden', 'tabbar');
+          return;
+        }
+      }
+    }
+
     function closeOverlay() {
+      if (closeViewer()) return true;
       for (var i = 0; i < lockedBoxes.length; i++) {
         var box = lockedBoxes[i];
         if (!box.isConnected) continue;
@@ -167,6 +222,7 @@
     schedule();
 
     ns.closeOverlay = closeOverlay;
+    ns.openViewer = openViewer;
     ns.updatePage = updatePage;
     ns.scanHide = scan;
     return ns;

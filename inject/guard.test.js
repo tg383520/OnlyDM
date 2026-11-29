@@ -210,3 +210,26 @@ test('T11: check는 lastAllowed와 다른 단일 항목 주소는 막는다', ()
   const ns = f.install();
   assert.strictEqual(ns.check(B + '/p/ABC/'), 'block');
 });
+
+test('T12: DM 단일 항목 클릭은 이동 없이 openViewer 호출', () => {
+  const opened = [];
+  const assigned = [];
+  const f = fresh('/direct/t/1/', { replace() {}, assign: (u) => assigned.push(u) });
+  f.w.__onlydm.openViewer = (p) => opened.push(p);
+  f.install();
+  const e = click(f.w, link(f.w, '/p/ABC/'));
+  assert.strictEqual(e.defaultPrevented, true);
+  assert.deepStrictEqual(opened, ['/p/ABC/embed/captioned/']);
+  assert.deepStrictEqual(assigned, []);
+  assert.strictEqual(f.w.location.pathname, '/direct/t/1/');
+});
+
+test('T12: iframe 안에서는 guard install 생략(되돌리기 없음)', () => {
+  const dom = new JSDOM('<!doctype html><body><iframe></iframe></body>', { url: B + '/direct/t/1/' });
+  const w = dom.window.document.querySelector('iframe').contentWindow;
+  w.__onlydm = { decide };
+  const reverted = [];
+  const ns = install(w, { replace: (u) => reverted.push(u) });
+  assert.strictEqual(ns._guard, undefined);
+  assert.deepStrictEqual(reverted, []);
+});

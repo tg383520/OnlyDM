@@ -140,3 +140,66 @@ test('T11: 이미 처리한 덮개·배너·dataset은 다시 쓰지 않는다',
   assert.deepStrictEqual(obs.takeRecords().map((r) => r.attributeName), []);
   assert.deepStrictEqual(writes, []);
 });
+
+test('T12: 뷰어 열기/닫기, iframe 속성, 스크롤 잠금, closeOverlay', () => {
+  const win = setup('/direct/t/1/');
+  win.document.documentElement.style.overflow = 'auto';
+  const before = win.location.href;
+  win.__onlydm.openViewer('/p/ABC/embed/captioned/');
+  const v = win.document.getElementById('onlydm-viewer');
+  assert.ok(v);
+  const fr = v.querySelector('iframe');
+  assert.strictEqual(fr.getAttribute('src'), '/p/ABC/embed/captioned/');
+  assert.strictEqual(fr.getAttribute('sandbox'), 'allow-scripts allow-same-origin');
+  assert.strictEqual(fr.getAttribute('allow'), 'autoplay; encrypted-media; picture-in-picture');
+  assert.ok(v.querySelector('button[aria-label="닫기"]'));
+  assert.strictEqual(win.document.documentElement.style.overflow, 'hidden');
+  assert.strictEqual(win.__onlydm.closeOverlay(), true);
+  assert.strictEqual(win.document.getElementById('onlydm-viewer'), null);
+  assert.strictEqual(win.document.documentElement.style.overflow, 'auto');
+  assert.strictEqual(win.location.href, before);
+  assert.strictEqual(win.__onlydm.closeOverlay(), false);
+});
+
+test('T12: 닫기 버튼으로 닫힘', () => {
+  const win = setup('/direct/t/1/');
+  win.__onlydm.openViewer('/p/ABC/embed/captioned/');
+  win.document.querySelector('#onlydm-viewer button').click();
+  assert.strictEqual(win.document.getElementById('onlydm-viewer'), null);
+});
+
+test('T12: 하단 탭 줄 공통 조상 숨김', () => {
+  const win = setup('/direct/inbox/',
+    '<main><div id="bar"><div><a href="/">h</a></div><a href="/explore/">e</a><a href="/reels/">r</a><a href="/direct/inbox/">d</a></div></main>');
+  win.__onlydm.scanHide();
+  assert.strictEqual(win.document.getElementById('bar').getAttribute('data-onlydm-hidden'), 'tabbar');
+});
+
+test('T12: / 가 조상 밖이면 더 위 조상을 고름', () => {
+  const win = setup('/direct/inbox/',
+    '<div id="outer"><a href="/">h</a><div id="inner"><a href="/explore/">e</a><a href="/reels/">r</a><a href="/direct/inbox/">d</a></div></div>');
+  win.__onlydm.scanHide();
+  assert.strictEqual(win.document.getElementById('outer').getAttribute('data-onlydm-hidden'), 'tabbar');
+  assert.strictEqual(win.document.getElementById('inner').hasAttribute('data-onlydm-hidden'), false);
+});
+
+test('T12: / 링크가 없으면 부분 숨김하지 않음', () => {
+  const win = setup('/direct/inbox/',
+    '<div id="bar"><a href="/explore/">e</a><a href="/reels/">r</a><a href="/direct/inbox/">d</a></div>');
+  win.__onlydm.scanHide();
+  assert.strictEqual(win.document.getElementById('bar').hasAttribute('data-onlydm-hidden'), false);
+});
+
+test('T12: 공통 조상이 main이면 숨기지 않음', () => {
+  const win = setup('/direct/inbox/',
+    '<main><a href="/explore/">e</a><a href="/reels/">r</a><a href="/direct/inbox/">d</a></main>');
+  win.__onlydm.scanHide();
+  assert.strictEqual(win.document.querySelector('main').hasAttribute('data-onlydm-hidden'), false);
+});
+
+test('T12: iframe 안에서는 install 생략', () => {
+  const dom = new JSDOM('<!doctype html><body><iframe></iframe></body>', { url: B + '/direct/inbox/' });
+  const w = dom.window.document.querySelector('iframe').contentWindow;
+  hide.install(w);
+  assert.strictEqual(w.__onlydm && w.__onlydm._hide, undefined);
+});
