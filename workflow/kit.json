@@ -1,5 +1,7 @@
 {
-  "gate": [],
+  "gate": [
+    "npm test"
+  ],
   "agyAllow": [],
   "pool": {},
   "koreanCheck": true
