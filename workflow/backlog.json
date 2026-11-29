@@ -15,18 +15,33 @@
       "epic": "E1",
       "title": "npm test 게이트와 inject/core.js",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "npm test가 inject/ 테스트를 실행해 통과한다",
         "core.js를 두 번 실행해도 초기화가 한 번만 일어난다는 테스트가 있다",
         "readUnreadFromTitle이 숫자 있는/없는 제목을 처리하는 테스트가 있다"
       ],
-      "base": null,
-      "author": null,
+      "base": "6c3fc5ba1bd9d742bd0b5240b5da3b30c65b67cb",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-29T13:18:57.330Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-29T13:28:10.809Z"
+        }
+      ],
+      "created": "2026-11-29T13:18:57.330Z",
+      "updated": "2026-11-29T13:28:23.824Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     },
     {
       "id": "T2",
