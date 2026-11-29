@@ -14,6 +14,7 @@ import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 
@@ -26,8 +27,16 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         webView = WebView(this)
-        setContentView(webView)
-        setupInsets()
+        val container = FrameLayout(this)
+        container.addView(
+            webView,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+        setContentView(container)
+        setupInsets(container)
 
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
@@ -60,7 +69,7 @@ class MainActivity : Activity() {
     }
 
     @Suppress("DEPRECATION")
-    private fun setupInsets() {
+    private fun setupInsets(container: FrameLayout) {
         val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
         window.setBackgroundDrawable(ColorDrawable(if (night) Color.BLACK else Color.WHITE))
@@ -71,7 +80,7 @@ class MainActivity : Activity() {
             window.insetsController?.setSystemBarsAppearance(if (night) 0 else mask, mask)
         }
 
-        webView.setOnApplyWindowInsetsListener { v, insets ->
+        container.setOnApplyWindowInsetsListener { v, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
                 val i = insets.getInsets(
                     WindowInsets.Type.systemBars() or
@@ -79,6 +88,7 @@ class MainActivity : Activity() {
                         WindowInsets.Type.ime()
                 )
                 v.setPadding(i.left, i.top, i.right, i.bottom)
+                WindowInsets.CONSUMED
             } else {
                 v.setPadding(
                     insets.systemWindowInsetLeft,
@@ -86,10 +96,10 @@ class MainActivity : Activity() {
                     insets.systemWindowInsetRight,
                     insets.systemWindowInsetBottom
                 )
+                insets.consumeSystemWindowInsets()
             }
-            insets
         }
-        webView.requestApplyInsets()
+        container.requestApplyInsets()
     }
 
     private fun injectCore(view: WebView) {
