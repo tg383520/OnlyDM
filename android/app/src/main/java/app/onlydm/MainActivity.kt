@@ -19,6 +19,9 @@ import android.view.WindowInsetsController
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.app.AlertDialog
+import android.app.DownloadManager
+import android.os.Environment
 import android.webkit.CookieManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -116,6 +119,20 @@ class MainActivity : Activity() {
                     true
                 }
             }
+        }
+
+        webView.setOnLongClickListener {
+            if (Build.VERSION.SDK_INT < 29) return@setOnLongClickListener false
+            val r = webView.hitTestResult
+            if (r.type != WebView.HitTestResult.IMAGE_TYPE &&
+                r.type != WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
+            ) return@setOnLongClickListener false
+            val url = r.extra
+            if (!SaveUrl.isAllowed(url)) return@setOnLongClickListener false
+            AlertDialog.Builder(this)
+                .setItems(arrayOf("사진 저장")) { _, _ -> savePhoto(url!!) }
+                .show()
+            true
         }
 
         if (Build.VERSION.SDK_INT >= 33) {
@@ -239,6 +256,21 @@ class MainActivity : Activity() {
             startActivity(intent)
         } catch (e: android.content.ActivityNotFoundException) {
             Log.w(TAG, "no browser")
+        }
+    }
+
+    // 쿠키 헤더 없이 DownloadManager로 Pictures/OnlyDM에 저장한다.
+    private fun savePhoto(url: String) {
+        try {
+            val req = DownloadManager.Request(Uri.parse(url))
+                .setTitle("OnlyDM")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(
+                    Environment.DIRECTORY_PICTURES, "OnlyDM/OnlyDM_${System.currentTimeMillis()}.jpg"
+                )
+            (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
+        } catch (e: Exception) {
+            Log.w(TAG, "save failed: ${e.javaClass.simpleName}")
         }
     }
 

@@ -507,19 +507,34 @@
       "epic": "E3",
       "title": "받은 사진 길게 눌러 저장",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "길게 누름이 IMAGE_TYPE/SRC_IMAGE_ANCHOR_TYPE일 때만 '사진 저장' 메뉴를 띄운다",
         "저장 주소 검사를 순수 함수로 분리: https이고 호스트가 cdninstagram.com·fbcdn.net 또는 그 하위 도메인일 때만 true(예: evilfbcdn.net, http 주소, fbcdn.net.evil.com은 false)",
         "DownloadManager로 Pictures/OnlyDM에 저장하고 쿠키 헤더를 붙이지 않는다. API 28 이하에서는 메뉴를 띄우지 않는다",
         "게이트(npm test, android-build) 통과"
       ],
-      "base": null,
-      "author": null,
+      "base": "64299fdbfd91c7039a9cd80d5d3f132b65641e27",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-29T14:59:37.581Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-29T15:05:15.568Z"
+        }
+      ],
+      "created": "2026-11-29T14:59:37.581Z",
+      "updated": "2026-11-29T15:05:27.951Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     }
   ]
 }
