@@ -283,6 +283,48 @@
           "round": 1
         }
       ]
+    },
+    {
+      "id": "T9",
+      "epic": "E2",
+      "title": "차단 개선: 클릭 전 차단, 새로고침 없는 되돌리기, 토스트 유지, 공유 게시물은 임베드로",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "guard가 캡처 단계 click에서 a[href]의 목적지를 decide로 판정해 block이면 preventDefault+stopPropagation+토스트(이동·렌더링 없음)",
+        "Navigation API가 있으면 navigate 이벤트에서 block 판정 시 e.preventDefault()로 취소하고, 없거나 취소 불가면 기존 pushState 감시로 폴백",
+        "이미 넘어간 경우 되돌리기는 history.back() 우선(새로고침 없음), 불가할 때만 location.replace이며 이때 토스트 표시 요청을 sessionStorage에 남겨 다음 로드에서 띄운다",
+        "DM(/direct/)에서 누른 /p/<id>/·/reel/<id>/·/<user>/(p|reel)/<id>/ 링크는 /<kind>/<id>/embed/captioned/ 로 열고, decide는 DM에서 연 embed·embed/captioned 경로를 allow, 임베드에서 나가는 단일 항목 링크는 block",
+        "jsdom 테스트: 클릭 차단(렌더링 콜백 미호출), navigate 취소, history.back 되돌리기, 새로고침 후 토스트, 임베드 변환",
+        "npm test와 node scripts/android-build.mjs가 통과한다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-29T14:29:12.176Z"
+    },
+    {
+      "id": "T10",
+      "epic": "E2",
+      "title": "화면 숨김 + 릴스 덮개 잠금·뒤로가기로 닫기",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "inject/hide.js(또는 css): docs/ig-web-structure.md 표의 요소를 클래스명 없이 숨긴다 — DM 목록에서만 돌아가기 버튼, 하단 홈·탐색·릴스 링크, 프로필 격자, 앱 사용 배너. 한국어·영어 라벨 둘 다",
+        "현재 화면 종류를 html[data-onlydm-page] (inbox|thread|profile|embed|other)로 표시하고 주소 변경 시 갱신",
+        "릴스 덮개(scroll-snap-type y + video를 담은 스크롤 상자)를 MutationObserver로 찾아 세로 스크롤·터치 넘기기를 잠근다",
+        "앱 뒤로가기는 먼저 evaluateJavascript로 __onlydm.closeOverlay()를 부르고, 덮개를 닫았으면(true) 웹 뒤로가기를 하지 않는다",
+        "jsdom 테스트: 픽스처 DOM에서 숨김 대상이 숨겨지고, 대화방의 돌아가기 버튼은 남고, 덮개 잠금과 closeOverlay가 동작",
+        "npm test와 node scripts/android-build.mjs가 통과한다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-29T14:29:12.290Z"
     }
   ]
 }
