@@ -535,6 +535,26 @@
         "anthropic"
       ],
       "issues": []
+    },
+    {
+      "id": "T15",
+      "epic": "E3",
+      "title": "사진 여러 장 결과 처리 + 카메라 버튼 + 저장 위치 Download",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "onActivityResult가 data.data와 data.clipData의 모든 항목을 Uri 배열로 웹에 넘긴다(parseResult만 의존하지 않음)",
+        "inject에 카메라 버튼 주입 코드가 있고, aria-label '사진 또는 동영상 추가'/'Add photo or video' 버튼 옆에 한 번만 붙는다. 누르면 input[type=file]에 capture 속성을 붙여 click하고 바로 제거한다. jsdom 테스트로 확인",
+        "onShowFileChooser에서 params.isCaptureEnabled가 true면 선택기 없이 ACTION_IMAGE_CAPTURE(EXTRA_OUTPUT=MediaStore 항목)를 바로 연다",
+        "사진 저장 위치가 Environment.DIRECTORY_DOWNLOADS 아래 OnlyDM 폴더다",
+        "게이트(npm test, android-build) 통과"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-29T15:12:38.480Z"
     }
   ]
 }
