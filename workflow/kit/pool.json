@@ -1,0 +1,77 @@
+{
+  "_comment": "Kit-owned (install -Update overwrites). Project overrides go in workflow/kit.json under \"pool\".",
+  "candidates": {
+    "agy-hydrogen": {
+      "disabled": true,
+      "_why_disabled": "Google Antigravity FAQ (2026-11): wrapping agy inside third-party agents such as Claude Code is not supported on consumer plans and can suspend the account. Re-enable only with a plan that allows it: workflow/kit.json {\"pool\":{\"candidates\":{\"agy-hydrogen\":{\"disabled\":false}}}}",
+      "vendor": "google",
+      "kind": "agy",
+      "model": "gemini-4-hydrogen-{effort}",
+      "service": "agy",
+      "blockHours": { "quota": 24, "auth": 720 }
+    },
+    "codex": {
+      "vendor": "openai",
+      "kind": "codex",
+      "service": "codex",
+      "blockHours": { "quota": 5, "auth": 720 }
+    },
+    "claude-implementer": {
+      "vendor": "anthropic",
+      "kind": "handoff",
+      "agent": "implementer"
+    },
+    "claude-reviewer": {
+      "vendor": "anthropic",
+      "kind": "handoff",
+      "agent": "diff-reviewer"
+    }
+  },
+  "ladders": {
+    "code": [
+      { "use": "codex", "effort": "medium" },
+      { "use": "agy-hydrogen", "effort": "medium" },
+      { "use": "claude-implementer" }
+    ],
+    "code-hard": [
+      { "use": "codex", "effort": "high" },
+      { "use": "agy-hydrogen", "effort": "high" },
+      { "use": "claude-implementer" }
+    ],
+    "code-claude": [
+      { "use": "claude-implementer" }
+    ],
+    "doc": [
+      { "use": "codex", "effort": "low" },
+      { "use": "agy-hydrogen", "effort": "low" }
+    ],
+    "doc-claude": [
+      { "use": "claude-implementer" }
+    ],
+    "review-claude": [
+      { "use": "claude-reviewer" }
+    ],
+    "review": [
+      { "use": "codex", "effort": "medium" },
+      { "use": "claude-reviewer" },
+      { "use": "agy-hydrogen", "effort": "medium" }
+    ]
+  },
+  "agyBaseAllow": [
+    "command(regex:^(rg|grep|egrep|fgrep|findstr|Select-String|Get-Content|Get-ChildItem|cat|type|dir|ls|head|tail|wc|sort|uniq)( .*)?$)",
+    "command(regex:^git (status|diff|log|show|ls-files|grep|rev-parse|blame)( .*)?$)",
+    "command(regex:^npm run compile( .*)?$)"
+  ],
+  "limits": {
+    "workTimeoutSec": 1800,
+    "reviewTimeoutSec": 900,
+    "gateTimeoutSec": 900,
+    "gateRetries": 2,
+    "maxReviewRounds": 3,
+    "escalateAfterRevisions": 2,
+    "codexLowPercent": 85,
+    "codexOutPercent": 98,
+    "codexSurplusMargin": 25
+  },
+  "_budget": "Codex budget mode (dispatch.mjs budgetMode/route): surplus = window time passed exceeds usage by codexSurplusMargin points, so Codex writes and Claude reviews; normal = Claude writes, Codex reviews; low (>= codexLowPercent) = Lite tasks stop at the gate and their cross review is deferred; out (>= codexOutPercent or blocked) = no Codex at all. Quick tasks never get an LLM review. Force a mode with \"budget\" in workflow/kit.json."
+}
