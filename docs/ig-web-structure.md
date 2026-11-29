@@ -18,6 +18,13 @@ WebView 원격 디버깅(debug 빌드)으로 구조만 관찰. 이름·메시지
 | 릴스 덮개 | 넘기기 | `overflow-y: scroll; scroll-snap-type: y mandatory`이고 `video`를 담은 div. 영상 3개 미리 쌓임 |
 | 릴스 덮개 | 닫기 | 덮개 안 왼쪽 위 `svg[aria-label="닫기"]`의 `[role=button]` |
 
+## 대화방 입력줄 (2026-11-30)
+- 입력줄 = `[role=textbox][contenteditable]`를 담은 column div의 부모(flex row). 그 부모가 둥근 상자(border-radius 22px).
+- 빈 상태 오른쪽 버튼 묶음: `음성 클립`, 숨은 `input[type=file]`(accept `.png,.jpg,.jpeg`, multiple — **동영상 안 받음**), `사진 또는 동영상 추가`, `GIF 또는 스티커를 선택하세요`.
+- 글자를 치면 묶음 전체가 `보내기` 버튼 하나로 바뀌고 `input[type=file]`이 사라진다. 묶음 안에 넣은 노드는 남아서 깨진다 → 주입 버튼은 입력줄 첫 자식에.
+- 입력창에 `paste` 이벤트(DataTransfer에 이미지 파일)를 보내면 첨부 미리보기를 만든다(입력 중 첨부 경로).
+- 갤러리 여러 장은 한 장씩 따로 보내진다(웹 동작).
+
 ## 임베드
 - `/p/<id>/embed/`: 이미지만, 다음 콘텐츠 없음(페이지 높이 = 화면).
 - `/p/<id>/embed/captioned/`: 작성자·설명 포함. 좋아요 수는 미확인. 안의 링크는 `target=_blank`로 원본 게시물·작성자 프로필.
