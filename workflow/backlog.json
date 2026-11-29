@@ -593,7 +593,7 @@
       "epic": "E3",
       "title": "카메라 버튼을 입력창 왼쪽 끝으로 옮기고 입력 중 깨짐 수정",
       "size": "quick",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "카메라 버튼은 [role=textbox][contenteditable]를 담은 입력줄(flex row)의 첫 자식으로 한 번만 들어간다. 사진 버튼 묶음 안에는 넣지 않는다(글자를 치면 인스타가 그 묶음을 보내기 버튼으로 바꾸는데 남은 카메라 버튼이 세로로 쌓여 깨졌다)",
         "html[data-onlydm-page=thread]에서만 붙는다",
@@ -601,12 +601,27 @@
         "모양: 지름 32px 안팎 파란 원(#0095F6) 안에 흰 카메라 아이콘, 입력 글자와 8px 간격",
         "jsdom 테스트: 첫 자식 위치, 중복 없음, 사진 묶음이 보내기 버튼으로 바뀐 DOM에서도 깨지지 않음(카메라가 묶음 안에 없음)"
       ],
-      "base": null,
-      "author": null,
+      "base": "be9c4a302c5f20b9c6cfa13d747ff7343abb62b5",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-29T15:25:18.525Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-29T15:27:54.492Z"
+        }
+      ],
+      "created": "2026-11-29T15:25:18.525Z",
+      "updated": "2026-11-29T15:28:07.387Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     }
   ]
 }
