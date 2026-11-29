@@ -223,7 +223,10 @@ class MainActivity : Activity() {
     }
 
     private fun handleBack() {
-        if (webView.canGoBack()) webView.goBack() else moveTaskToBack(true)
+        webView.evaluateJavascript(CLOSE_OVERLAY_JS) { result ->
+            if (result == "\"1\"") return@evaluateJavascript
+            if (webView.canGoBack()) webView.goBack() else moveTaskToBack(true)
+        }
     }
 
     companion object {
@@ -239,6 +242,8 @@ class MainActivity : Activity() {
         private const val CHECK_JS = "window.__onlydm&&window.__onlydm.decide?" +
             "window.__onlydm.decide(location.href,sessionStorage.getItem('onlydm.lastAllowed')||''):'allow'"
         private const val REVERT_JS = "window.__onlydm&&window.__onlydm.revert&&window.__onlydm.revert()"
+        private const val CLOSE_OVERLAY_JS =
+            "(window.__onlydm&&window.__onlydm.closeOverlay&&window.__onlydm.closeOverlay())?'1':'0'"
         private const val START_URL = "https://www.instagram.com/direct/inbox/"
     }
 }

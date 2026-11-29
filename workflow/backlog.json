@@ -325,7 +325,7 @@
       "epic": "E2",
       "title": "화면 숨김 + 릴스 덮개 잠금·뒤로가기로 닫기",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "inject/hide.js(또는 css): docs/ig-web-structure.md 표의 요소를 클래스명 없이 숨긴다 — DM 목록에서만 돌아가기 버튼, 하단 홈·탐색·릴스 링크, 프로필 격자, 앱 사용 배너. 한국어·영어 라벨 둘 다",
         "현재 화면 종류를 html[data-onlydm-page] (inbox|thread|profile|embed|other)로 표시하고 주소 변경 시 갱신",
@@ -334,12 +334,27 @@
         "jsdom 테스트: 픽스처 DOM에서 숨김 대상이 숨겨지고, 대화방의 돌아가기 버튼은 남고, 덮개 잠금과 closeOverlay가 동작",
         "npm test와 node scripts/android-build.mjs가 통과한다"
       ],
-      "base": null,
-      "author": null,
+      "base": "a784cdd66ad225173764e88b469e0f14023a78e2",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-29T14:29:12.290Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-29T14:35:10.816Z"
+        }
+      ],
+      "created": "2026-11-29T14:29:12.290Z",
+      "updated": "2026-11-29T14:35:23.573Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     }
   ]
 }

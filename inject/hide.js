@@ -1,0 +1,182 @@
+(function (root) {
+  'use strict';
+
+  var CLOSE_LABELS = ['닫기', 'Close'];
+  var BACK_LABELS = ['돌아가기', 'Back'];
+  var FALLBACK_RESERVED = ['direct', 'accounts', 'explore', 'reels', 'reel', 'p', 'stories', 'tv'];
+
+  function closeSel() {
+    return CLOSE_LABELS.map(function (l) { return 'svg[aria-label="' + l + '"]'; }).join(',');
+  }
+
+  // 화면 종류: inbox | thread | profile | embed | other
+  function pageKind(pathname, reserved) {
+    var p = String(pathname || '/');
+    reserved = reserved || FALLBACK_RESERVED;
+    if (/\/embed(\/|$)/.test(p)) return 'embed';
+    if (p === '/direct' || p === '/direct/' || p.indexOf('/direct/inbox') === 0) return 'inbox';
+    if (p.indexOf('/direct/t/') === 0) return 'thread';
+    var segs = p.split('/').filter(function (x) { return x; });
+    if (segs.length === 1 && reserved.indexOf(segs[0].toLowerCase()) < 0) return 'profile';
+    return 'other';
+  }
+
+  function buildCss() {
+    var back = [];
+    BACK_LABELS.forEach(function (l) {
+      back.push('html[data-onlydm-page=inbox] [role=button]:has(> div > svg[aria-label="' + l + '"])');
+      back.push('html[data-onlydm-page=inbox] [role=button]:has(svg[aria-label="' + l + '"])');
+    });
+    return back.join(',\n') + '{display:none !important}\n' +
+      'a[href="/"],a[href="/explore/"],a[href^="/explore/"],a[href="/reels/"]{display:none !important}\n' +
+      'html[data-onlydm-page=profile] main a[href*="/p/"],html[data-onlydm-page=profile] main a[href*="/reel/"]{display:none !important}\n' +
+      '[data-onlydm-hidden]{display:none !important}\n';
+  }
+
+  function install(win) {
+    var ns = win.__onlydm = win.__onlydm || {};
+    if (ns._hide) return ns;
+    ns._hide = true;
+    var doc = win.document;
+    var reserved = ns.RESERVED_PATHS;
+
+    function updatePage() {
+      var k = pageKind(win.location.pathname, reserved);
+      if (doc.documentElement) doc.documentElement.setAttribute('data-onlydm-page', k);
+      return k;
+    }
+
+    function attachStyle() {
+      if (doc.getElementById('onlydm-hide')) return true;
+      var host = doc.head || doc.documentElement;
+      if (!host) return false;
+      var st = doc.createElement('style');
+      st.id = 'onlydm-hide';
+      st.textContent = buildCss();
+      host.appendChild(st);
+      return true;
+    }
+
+    function isFixed(el) {
+      try { return win.getComputedStyle(el).position === 'fixed'; } catch (e) { return false; }
+    }
+    function fixedAncestor(el) {
+      for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+        if (isFixed(n)) return n;
+      }
+      return null;
+    }
+
+    // 화면 아래쪽 fixed 상자 안의 닫기 svg -> 그 fixed 상자 (앱 사용 배너)
+    function findBanner(svg) {
+      var r = svg.getBoundingClientRect();
+      if (!(r.top > win.innerHeight - 200)) return null;
+      return fixedAncestor(svg);
+    }
+
+    var lockedBoxes = [];
+    function lockBox(box) {
+      if (box.getAttribute('data-onlydm-locked')) return;
+      box.setAttribute('data-onlydm-locked', '1');
+      box.style.overflowY = 'hidden';
+      box.style.touchAction = 'none';
+      var top = box.scrollTop;
+      box.addEventListener('scroll', function () {
+        if (box.scrollTop !== top) box.scrollTop = top;
+      });
+      lockedBoxes.push(box);
+    }
+    function isReelBox(div) {
+      var cs;
+      try { cs = win.getComputedStyle(div); } catch (e) { return false; }
+      return String(cs.scrollSnapType || '').indexOf('y') === 0 && !!div.querySelector('video');
+    }
+    function pauseExtras(box) {
+      var vs = box.querySelectorAll('video');
+      for (var i = 1; i < vs.length; i++) {
+        try { vs[i].pause(); } catch (e) { /* 무시 */ }
+      }
+    }
+
+    function scan() {
+      if (!doc.body) return;
+      var closes = doc.querySelectorAll(closeSel());
+      for (var i = 0; i < closes.length; i++) {
+        var b = findBanner(closes[i]);
+        if (b && !b.hasAttribute('data-onlydm-hidden')) b.setAttribute('data-onlydm-hidden', '1');
+      }
+      if (!doc.querySelector('video')) return;
+      var divs = doc.querySelectorAll('div');
+      for (var j = 0; j < divs.length; j++) {
+        if (divs[j].getAttribute('data-onlydm-locked') || isReelBox(divs[j])) {
+          lockBox(divs[j]);
+          pauseExtras(divs[j]);
+        }
+      }
+    }
+
+    function closeOverlay() {
+      for (var i = 0; i < lockedBoxes.length; i++) {
+        var box = lockedBoxes[i];
+        if (!box.isConnected) continue;
+        var fx = fixedAncestor(box) || box;
+        var svgs = fx.querySelectorAll(closeSel());
+        for (var k = 0; k < svgs.length; k++) {
+          if (svgs[k].getBoundingClientRect().top < 120) {
+            var btn = svgs[k].closest('[role=button]');
+            if (btn) { btn.click(); return true; }
+          }
+        }
+      }
+      return false;
+    }
+
+    var timer = null;
+    function schedule() {
+      if (timer) return;
+      timer = win.setTimeout(function () { timer = null; attachStyle(); scan(); }, 200);
+    }
+
+    // 주소 변경 갱신
+    ['pushState', 'replaceState'].forEach(function (name) {
+      var orig = win.history[name];
+      if (typeof orig !== 'function') return;
+      win.history[name] = function () {
+        var r = orig.apply(this, arguments);
+        updatePage();
+        schedule();
+        return r;
+      };
+    });
+    win.addEventListener('popstate', function () { updatePage(); schedule(); });
+    var nav = win.navigation;
+    if (nav && typeof nav.addEventListener === 'function') {
+      nav.addEventListener('navigatesuccess', function () { updatePage(); schedule(); });
+    }
+
+    updatePage();
+    attachStyle();
+    if (!doc.head || doc.readyState === 'loading') {
+      doc.addEventListener('DOMContentLoaded', function () { attachStyle(); updatePage(); scan(); }, { once: true });
+    }
+    if (typeof win.MutationObserver === 'function' && doc.documentElement) {
+      new win.MutationObserver(schedule).observe(doc.documentElement, { childList: true, subtree: true });
+    }
+    schedule();
+
+    ns.closeOverlay = closeOverlay;
+    ns.updatePage = updatePage;
+    ns.scanHide = scan;
+    return ns;
+  }
+
+  var api = { install: install, pageKind: pageKind, buildCss: buildCss };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+
+  if (root && typeof root === 'object') {
+    install(root);
+  }
+})(typeof window !== 'undefined' ? window : undefined);

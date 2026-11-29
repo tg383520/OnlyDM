@@ -19,8 +19,10 @@ test('번들 순서대로 한 window에서 실행하면 모든 API가 있고 cor
   assert.strictEqual(typeof ns.decide, 'function');
   assert.strictEqual(typeof ns.revert, 'function');
   assert.strictEqual(ns.initCount, 1);
+  assert.strictEqual(typeof ns.closeOverlay, 'function');
+  assert.strictEqual(dom.window.document.documentElement.dataset.onlydmPage, 'inbox');
 });
 
 test('순서 파일에 세 스크립트가 모두 있다', () => {
-  assert.deepStrictEqual([...order].sort(), ['core.js', 'guard.js', 'url-policy.js']);
+  assert.deepStrictEqual([...order].sort(), ['core.js', 'guard.js', 'hide.js', 'url-policy.js']);
 });
