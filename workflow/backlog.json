@@ -181,17 +181,49 @@
       "epic": "E2",
       "title": "URL 정책 순수 함수 url-policy.js + 테스트",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "inject/url-policy.js의 decide(url, prevUrl)가 spec R1의 allow/block/external 규칙을 구현한다",
         "npm test에 R1의 각 항목(DM, 로그인, 프로필, 예약어, DM에서 연 단일 릴스, 릴스 넘기기, 홈, 탐색, 외부, l.instagram.com)별 테스트가 있다"
       ],
-      "base": null,
-      "author": null,
+      "base": "4b1fba5cf8404dcb6293454a182e1f7136b3fe85",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-29T14:01:28.000Z"
+      "calls": 2,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-29T14:03:26.311Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-29T14:04:47.605Z"
+        }
+      ],
+      "created": "2026-11-29T14:01:28.000Z",
+      "updated": "2026-11-29T14:05:00.401Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "inject/url-policy.js:10 | `/reels/<id>/` is allowed whenever `prevUrl` is a DM route, but R1 only allows DM-linked `/reel/<id>/` and `/p/<id>/`, and requires `/reels…` to be blocked. | Remove `reels` from the DM-linked single-item allowlist and add a test that `/reels/<id>/` stays blocked from a DM.",
+          "status": "resolved",
+          "round": 1
+        }
+      ]
     },
     {
       "id": "T8",

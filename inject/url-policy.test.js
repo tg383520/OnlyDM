@@ -1,0 +1,87 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { decide, externalTarget, RESERVED_PATHS } = require('./url-policy');
+
+const B = 'https://www.instagram.com';
+const DM = B + '/direct/inbox/';
+
+test('DM 허용', () => {
+  assert.strictEqual(decide(B + '/direct/inbox/'), 'allow');
+  assert.strictEqual(decide(B + '/direct/t/123/'), 'allow');
+  assert.strictEqual(decide('https://m.instagram.com/direct/inbox/'), 'allow');
+});
+test('로그인·인증 허용', () => {
+  assert.strictEqual(decide(B + '/accounts/login/'), 'allow');
+  assert.strictEqual(decide(B + '/challenge/abc/'), 'allow');
+  assert.strictEqual(decide(B + '/two_factor/'), 'allow');
+  assert.strictEqual(decide('https://accountscenter.instagram.com/'), 'allow');
+});
+test('프로필', () => {
+  assert.strictEqual(decide(B + '/someone/'), 'allow');
+  assert.strictEqual(decide(B + '/someone'), 'allow');
+  assert.strictEqual(decide(B + '/someone/?hl=ko#x'), 'allow');
+  assert.strictEqual(decide(B + '/someone/reels/'), 'block');
+  assert.strictEqual(decide(B + '/someone/tagged/'), 'block');
+  assert.strictEqual(decide(B + '/someone/saved/'), 'block');
+});
+test('예약어는 프로필 아님', () => {
+  for (const w of ['explore', 'reels', 'stories', 'web', 'api', 'privacy', 'igtv', 'topics']) {
+    assert.strictEqual(decide(B + '/' + w + '/'), 'block', w);
+  }
+  assert.ok(RESERVED_PATHS.includes('direct'));
+});
+test('DM에서 연 단일 항목', () => {
+  for (const p of ['/reel/abc/', '/reels/abc/', '/p/abc/', '/tv/abc/']) {
+    assert.strictEqual(decide(B + p, DM), 'allow', p);
+    assert.strictEqual(decide(B + p), 'block', p);
+    assert.strictEqual(decide(B + p, B + '/someone/'), 'block', p);
+  }
+});
+// R1-B1 처리: 리뷰 지적은 spec 문구 문제였고 spec R1을 수정함. DM에서 연 /reels/<id>/는 allow가 맞다.
+test('R1-B1(spec 수정): DM에서 연 /reels/<id>/ 는 allow', () => {
+  assert.strictEqual(decide(B + '/reels/ABC/', B + '/direct/t/123/'), 'allow');
+});
+test('R1-B1(spec 수정): 릴스에서 다른 /reels/<id>/ 는 block', () => {
+  assert.strictEqual(decide(B + '/reels/DEF/', B + '/reels/ABC/'), 'block');
+});
+test('R1-B1(spec 수정): prevUrl 없음 또는 / 에서 /reels/<id>/ 는 block', () => {
+  assert.strictEqual(decide(B + '/reels/ABC/'), 'block');
+  assert.strictEqual(decide(B + '/reels/ABC/', ''), 'block');
+  assert.strictEqual(decide(B + '/reels/ABC/', B + '/'), 'block');
+});
+test('R1-B1(spec 수정): /reels/ 탭은 block', () => {
+  assert.strictEqual(decide(B + '/reels/'), 'block');
+  assert.strictEqual(decide(B + '/reels/', DM), 'block');
+});
+test('릴스 넘기기 차단', () => {
+  assert.strictEqual(decide(B + '/reel/b/', B + '/reel/a/'), 'block');
+  assert.strictEqual(decide(B + '/reels/b/', B + '/p/a/'), 'block');
+});
+test('홈·탐색', () => {
+  assert.strictEqual(decide(B + '/'), 'block');
+  assert.strictEqual(decide('https://instagram.com'), 'block');
+  assert.strictEqual(decide(B + '/explore/'), 'block');
+  assert.strictEqual(decide(B + '/explore/tags/x/'), 'block');
+  assert.strictEqual(decide(B + '/stories/x/1/'), 'block');
+});
+test('외부', () => {
+  assert.strictEqual(decide('https://example.com/'), 'external');
+  assert.strictEqual(decide('https://evilinstagram.com/'), 'external');
+  assert.strictEqual(decide('intent://x#Intent;end'), 'external');
+  assert.strictEqual(decide('mailto:a@b.c'), 'external');
+});
+test('내부 스킴 허용, 빈 값 차단', () => {
+  assert.strictEqual(decide('about:blank'), 'allow');
+  assert.strictEqual(decide('data:text/html,x'), 'allow');
+  assert.strictEqual(decide('blob:https://www.instagram.com/x'), 'allow');
+  assert.strictEqual(decide(''), 'block');
+  assert.strictEqual(decide(null), 'block');
+  assert.strictEqual(decide('not a url'), 'block');
+});
+test('l.instagram.com', () => {
+  const u = 'https://l.instagram.com/?u=' + encodeURIComponent('https://example.com/a?b=1') + '&e=x';
+  assert.strictEqual(decide(u), 'external');
+  assert.strictEqual(externalTarget(u), 'https://example.com/a?b=1');
+  assert.strictEqual(externalTarget('https://example.com/'), 'https://example.com/');
+});
