@@ -14,6 +14,13 @@
       "spec": "specs/E2.md",
       "status": "done",
       "created": "2026-11-29T14:01:27.871Z"
+    },
+    {
+      "id": "E3",
+      "title": "사진·동영상 보내기와 사진 저장",
+      "spec": "specs/E3.md",
+      "status": "open",
+      "created": "2026-11-29T14:59:37.363Z"
     }
   ],
   "tasks": [
@@ -459,6 +466,45 @@
         }
       ],
       "crossReview": "pending"
+    },
+    {
+      "id": "T13",
+      "epic": "E3",
+      "title": "파일 선택기·카메라로 사진·동영상 보내기",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "MainActivity에 WebChromeClient.onShowFileChooser가 있고 acceptTypes·다중 선택을 반영해 시스템 선택기를 연다",
+        "취소·실패·예외 경로 모두에서 filePathCallback에 null을 넘긴다(diff로 확인)",
+        "API 29 이상에서 MediaStore EXTRA_OUTPUT으로 사진·동영상 촬영 항목을 선택기에 함께 띄우고, 취소 시 빈 항목을 지운다. API 28 이하는 갤러리만",
+        "AndroidManifest에 CAMERA·저장소 권한을 추가하지 않는다",
+        "게이트(npm test, android-build) 통과"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-29T14:59:37.471Z"
+    },
+    {
+      "id": "T14",
+      "epic": "E3",
+      "title": "받은 사진 길게 눌러 저장",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "길게 누름이 IMAGE_TYPE/SRC_IMAGE_ANCHOR_TYPE일 때만 '사진 저장' 메뉴를 띄운다",
+        "저장 주소 검사를 순수 함수로 분리: https이고 호스트가 cdninstagram.com·fbcdn.net 또는 그 하위 도메인일 때만 true(예: evilfbcdn.net, http 주소, fbcdn.net.evil.com은 false)",
+        "DownloadManager로 Pictures/OnlyDM에 저장하고 쿠키 헤더를 붙이지 않는다. API 28 이하에서는 메뉴를 띄우지 않는다",
+        "게이트(npm test, android-build) 통과"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-29T14:59:37.581Z"
     }
   ]
 }
