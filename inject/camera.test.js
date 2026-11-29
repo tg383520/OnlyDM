@@ -50,7 +50,7 @@ test('thread 페이지가 아니면 붙지 않는다', () => {
   assert.strictEqual(win2.document.querySelectorAll('[data-onlydm-camera]').length, 0);
 });
 
-test('입력 중(보내기 버튼 묶음)에도 카메라는 묶음 밖 첫 자식이고 숨김 CSS가 있다', () => {
+test('입력 중(보내기 버튼 묶음)에도 카메라는 묶음 밖 첫 자식이고 숨김 CSS가 없다', () => {
   const win = setup(TYPING, 'ko');
   win.__onlydm.scanCamera();
   const row = win.document.getElementById('row');
@@ -58,9 +58,10 @@ test('입력 중(보내기 버튼 묶음)에도 카메라는 묶음 밖 첫 자�
   assert.strictEqual(win.document.getElementById('btns').querySelector('[data-onlydm-camera]'), null);
   assert.strictEqual(row.querySelector('input[type=file]'), null);
   const css = win.document.getElementById('onlydm-camera-style').textContent;
-  assert.ok(css.includes(':has(input[type=file])'));
+  assert.ok(!css.includes(':has('));
+  assert.ok(!css.includes('display:none'));
   assert.ok(css.includes('#0095F6'));
-  assert.ok(css.includes('display:none'));
+  assert.ok(css.includes('align-self:flex-end'));
 });
 
 test('영어 문서는 Camera', () => {
@@ -69,10 +70,45 @@ test('영어 문서는 Camera', () => {
   assert.strictEqual(win.document.querySelector('[data-onlydm-camera]').getAttribute('aria-label'), 'Camera');
 });
 
-test('파일 입력이 없으면 눌러도 아무 일 없다', () => {
+test('파일 입력이 없으면 숨은 입력을 하나만 만들고 change 시 textbox에 paste를 보낸다', () => {
+  const win = setup(TYPING, 'ko');
+  if (!win.DataTransfer) {
+    win.DataTransfer = function () { this.items = { add: (f) => { this.files.push(f); } }; this.files = []; };
+  }
+  if (!win.ClipboardEvent) {
+    win.ClipboardEvent = function (type, init) {
+      const e = new win.Event(type, init);
+      e.clipboardData = init.clipboardData;
+      return e;
+    };
+  }
+  win.__onlydm.scanCamera();
+  let got = null;
+  win.document.querySelector('[role=textbox]').addEventListener('paste', (e) => { got = e; });
+  assert.strictEqual(win.__onlydm.openCamera(), true);
+  assert.strictEqual(win.__onlydm.openCamera(), true);
+  const inputs = win.document.querySelectorAll('input[data-onlydm-camera-input]');
+  assert.strictEqual(inputs.length, 1);
+  assert.strictEqual(inputs[0].getAttribute('capture'), 'environment');
+  assert.strictEqual(inputs[0].getAttribute('accept'), 'image/*');
+  assert.strictEqual(inputs[0].style.display, 'none');
+  const file = new win.File(['x'], 'x.png', { type: 'image/png' });
+  Object.defineProperty(inputs[0], 'files', { value: [file], configurable: true });
+  inputs[0].dispatchEvent(new win.Event('change'));
+  assert.ok(got);
+  assert.strictEqual(got.bubbles, true);
+  assert.strictEqual(got.cancelable, true);
+  assert.strictEqual(got.clipboardData.files[0], file);
+});
+
+test('파일이 0개면 paste를 보내지 않는다', () => {
   const win = setup(TYPING, 'ko');
   win.__onlydm.scanCamera();
-  assert.strictEqual(win.__onlydm.openCamera(), false);
+  let n = 0;
+  win.document.querySelector('[role=textbox]').addEventListener('paste', () => { n++; });
+  win.__onlydm.openCamera();
+  win.document.querySelector('input[data-onlydm-camera-input]').dispatchEvent(new win.Event('change'));
+  assert.strictEqual(n, 0);
 });
 
 test('누르면 capture를 붙여 click하고 바로 제거한다', () => {

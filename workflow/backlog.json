@@ -628,19 +628,34 @@
       "epic": "E3",
       "title": "카메라 버튼 입력 중에도 유지 + 붙여넣기 첨부 + 세로 정렬",
       "size": "quick",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "입력줄에 input[type=file]이 없어도 카메라 버튼을 숨기지 않는다(:has 숨김 규칙 제거)",
         "누를 때 입력줄에 input[type=file]이 있으면 기존대로 capture 붙여 click. 없으면 문서에 하나만 만든 숨은 input[type=file](accept image/*, capture=environment)을 click하고, change 때 받은 파일을 DataTransfer에 담아 입력창 [role=textbox]에 ClipboardEvent('paste', bubbles, cancelable)로 보낸 뒤 입력값을 비운다",
         "카메라 원은 align-self:flex-end와 아래 여백으로 한 줄일 때 세로 가운데, 여러 줄일 때 맨 아래 줄에 맞는다",
         "jsdom 테스트: 입력 중 DOM에서 버튼이 보이고(숨김 CSS 없음), 숨은 입력 change 시 textbox에 paste 이벤트가 파일과 함께 간다, 숨은 입력이 두 번 생기지 않는다"
       ],
-      "base": null,
-      "author": null,
+      "base": "2bd79c20bbdea463be02e5c7251a4cf86fa03582",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-29T15:34:26.817Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-29T15:36:29.941Z"
+        }
+      ],
+      "created": "2026-11-29T15:34:26.817Z",
+      "updated": "2026-11-29T15:36:42.428Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     }
   ]
 }

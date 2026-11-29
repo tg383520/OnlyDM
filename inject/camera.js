@@ -19,9 +19,8 @@
     var doc = win.document;
 
     var CSS = '[' + MARK + ']{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:32px;height:32px;' +
-      'border-radius:50%;background:#0095F6;color:#FFFFFF;margin:0 8px 0 -4px;cursor:pointer;}\n' +
-      '[' + MARK + '] svg{width:19px;height:19px;}\n' +
-      'div:not(:has(input[type=file])) > [' + MARK + ']{display:none !important;}';
+      'border-radius:50%;background:#0095F6;color:#FFFFFF;margin:0 8px 6px -4px;align-self:flex-end;cursor:pointer;}\n' +
+      '[' + MARK + '] svg{width:19px;height:19px;}';
 
     function ensureStyle() {
       if (doc.getElementById('onlydm-camera-style')) return;
@@ -33,13 +32,52 @@
       host.appendChild(st);
     }
 
+    var INPUT_MARK = 'data-onlydm-camera-input';
+
+    function pasteFiles(files, row) {
+      if (!files || !files.length) return false;
+      if (typeof win.DataTransfer !== 'function' || typeof win.ClipboardEvent !== 'function') return false;
+      try {
+        var box = row && row.querySelector('[role=textbox][contenteditable]');
+        if (!box) return false;
+        var dt = new win.DataTransfer();
+        for (var i = 0; i < files.length; i++) dt.items.add(files[i]);
+        if (typeof box.focus === 'function') box.focus();
+        box.dispatchEvent(new win.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+        return true;
+      } catch (e) { return false; }
+    }
+
+    function hiddenInput() {
+      var input = doc.querySelector('input[' + INPUT_MARK + ']');
+      if (input) return input;
+      input = doc.createElement('input');
+      input.type = 'file';
+      input.setAttribute(INPUT_MARK, '1');
+      input.setAttribute('accept', 'image/*');
+      input.setAttribute('capture', 'environment');
+      input.style.display = 'none';
+      input.addEventListener('change', function () {
+        var cam = doc.querySelector('[' + MARK + ']');
+        var files = input.files ? Array.prototype.slice.call(input.files) : [];
+        if (files.length) pasteFiles(files, cam && cam.parentNode);
+        try { input.value = ''; } catch (e) {}
+      });
+      (doc.body || doc.documentElement).appendChild(input);
+      return input;
+    }
+
     function openCamera() {
       var cam = doc.querySelector('[' + MARK + ']');
       var row = cam && cam.parentNode;
       var input = row && row.querySelector('input[type=file]');
-      if (!input) return false;
-      input.setAttribute('capture', 'environment');
-      try { input.click(); } finally { input.removeAttribute('capture'); }
+      if (input) {
+        input.setAttribute('capture', 'environment');
+        try { input.click(); } finally { input.removeAttribute('capture'); }
+        return true;
+      }
+      if (!cam || !doc.body) return false;
+      hiddenInput().click();
       return true;
     }
 
