@@ -5,13 +5,13 @@
 <!-- map:facts:start (kit.mjs map generates this block; do not edit) -->
 ## 폴더 (깊이 2)
 ```
-android/  (27 files)
-  app/  (3 files)
+android/  (30 files)
+  app/  (6 files)
   gradle/  (2 files)
-docs/  (4 files)
-inject/  (2 files)
+docs/  (5 files)
+inject/  (10 files)
 scripts/  (1 files)
-specs/  (1 files)
+specs/  (2 files)
 wiki/  (2 files)
 workflow/  (9 files)
   kit/  (7 files)
@@ -31,45 +31,51 @@ package.json
 ```mermaid
 graph LR
   inject_core["inject/core"]
+  inject_guard["inject/guard"]
+  inject_hide["inject/hide"]
+  inject_url_policy["inject/url-policy"]
   scripts_android_build["scripts/android-build"]
 ```
-(화살표 = import. 테스트 파일 제외, 파일 2개, 의존 0개)
+(화살표 = import. 테스트 파일 제외, 파일 5개, 의존 0개)
 <!-- map:facts:end -->
 
 <!-- map:explain:start -->
 ## 이 앱과 바깥 세상
-인스타그램의 DM(다이렉트 메시지)만 쓰는 안드로이드 앱이다. 앱 안의 전체 화면 웹뷰(앱 속에 든 작은 브라우저)에 인스타그램 DM 페이지(`https://www.instagram.com/direct/inbox/`)를 띄우고, 그 위에 필요한 기능을 덧붙이는 구조다. 지금은 뼈대 단계라 화면을 띄우고 로그인을 유지하는 부분까지만 있다.
+인스타그램의 DM(다이렉트 메시지)만 쓰는 안드로이드 앱이다. 앱 안의 전체 화면 웹뷰(앱 속에 든 작은 브라우저)에 인스타그램을 띄우되, 피드·릴스·탐색으로 가는 길은 모두 막고 DM 화면과 그에 필요한 화면만 열어 준다. 막힌 이동은 직전에 허용된 DM 화면으로 되돌린다.
 
-- 사용자: 화면으로 로그인하고 메시지를 읽고 보낸다. 뒤로가기는 웹 기록을 먼저 따라간다.
-- 인스타그램 서버: 인터넷으로 DM 페이지를 받아 온다. 이 프로젝트 자체의 서버는 없다.
+- 사용자: 화면으로 로그인하고 메시지를 읽고 보낸다. 공유된 게시물·릴스는 DM 화면 위의 덮개(오버레이)로 열고 닫는다. 바깥 주소는 시스템 브라우저로 넘긴다.
+- 인스타그램 서버: 인터넷으로 DM 페이지와 게시물 임베드 페이지를 받아 온다. 이 프로젝트 자체의 서버는 없다.
 - 기기 저장소: 로그인 쿠키를 저장해 앱을 껐다 켜도 로그인이 유지된다. 로그에는 쿠키·URL·메시지 내용을 남기지 않는다.
-- 주입 스크립트: 페이지가 열리면 `inject/core.js`를 앱 안의 파일(assets)에서 읽어 웹페이지에 넣는다.
+- 주입 스크립트: 페이지를 그리기 전에 `inject/`의 네 파일을 `bundle-order.json` 순서대로 합쳐 웹페이지에 넣는다.
 
 ## 주요 모듈
 | 모듈 | 하는 일 | 없으면 깨지는 것 |
 |---|---|---|
-| `android/app/src/main/java/app/onlydm/MainActivity.kt` | 앱의 본체. 전체 화면 웹뷰를 만들고, 쿠키와 뒤로가기를 처리하고, 페이지가 열리면 core.js를 주입한다. | 앱을 켜도 DM 화면이 안 뜨고, 로그인 유지와 주입이 전부 멈춘다. |
-| `android/app/src/main/AndroidManifest.xml` | 앱 이름, 실행 시작점(런처 아이콘), 인터넷 권한을 선언한다. | 인터넷이 막혀 DM 페이지를 못 받아 오고, 아이콘으로 앱을 못 연다. |
-| `android/` 의 Gradle 설정 파일 (`build.gradle.kts`, `gradlew` 등) | 소스를 설치 파일(APK)로 묶는 빌드 설정. | APK를 만들 수 없어 Android 빌드 검사가 실패한다. |
-| `inject/core.js` | 웹페이지에 넣는 주입 스크립트. 두 번 들어가도 한 번만 초기화하고, 제목의 `(N)`에서 안 읽은 수를 읽는다. | 안 읽은 메시지 수를 알 수 없어, 알림 방식의 바탕이 빠진다. |
-| `inject/core.test.js` | core.js를 jsdom(가짜 브라우저 환경)에서 돌려 보는 테스트. | 주입 스크립트가 깨져도 `npm test`가 이를 잡지 못한다. |
+| `android/app/src/main/java/app/onlydm/MainActivity.kt` | 앱의 본체. 전체 화면 웹뷰를 만들고, 허용 주소 목록을 정하고, 주입 스크립트를 걸고, 쿠키와 뒤로가기(덮개를 먼저 닫음)를 처리한다. 방문 기록이 바뀔 때 한 번 더 확인해 되돌린다. | DM 화면이 안 뜨고, 차단이 안 걸려 피드·릴스로 새며, 로그인 유지도 멈춘다. |
+| `inject/url-policy.js` | 주소 하나를 보고 allow(열기)·block(막기)·external(바깥 브라우저) 중 하나를 정한다. 허용·차단 규칙이 이 파일 한 곳에만 있다. | 어떤 주소를 열지 판단할 기준이 없어 차단 전체가 무너진다. |
+| `inject/guard.js` | 주소가 바뀌거나 링크를 누르면 url-policy로 판정한다. 막힌 이동은 직전 허용 주소로 되돌리고 "DM만 사용할 수 있어요" 안내를 1.5초 띄운다. 게시물 링크는 임베드 뷰어로 연다. | 피드·릴스로 가는 이동을 되돌리지 못하고 안내도 안 뜬다. |
+| `inject/hide.js` | 화면 종류(DM 목록·대화방·프로필·임베드)를 가려내 DM 목록의 홈 버튼, 하단 탭, 프로필 게시물 격자, 릴스 넘기기를 숨기거나 잠근다. 임베드 뷰어(sandbox iframe)도 만든다. | 피드·릴스로 가는 버튼이 그대로 보이고, 게시물 창도 열리지 않는다. |
+| `inject/core.js` | 주입 스크립트의 바탕. 두 번 들어가도 한 번만 초기화하고, 제목의 `(N)`에서 안 읽은 수를 읽는다. | 안 읽은 메시지 수를 알 수 없어, 알림 방식의 바탕이 빠진다. |
+| `inject/bundle-order.json` | 합칠 네 파일의 순서(core, url-policy, guard, hide)를 적는다. 앱과 `bundle.test.js`가 같은 파일을 읽는다. | 합칠 스크립트 목록이 없어 차단과 숨김이 제대로 걸리지 않는다. |
+| `inject/*.test.js` | jsdom(가짜 브라우저 환경)에서 판정 표, 되돌리기, 숨김, 번들 순서를 검사한다. | `npm test`가 차단 규칙이 깨진 것을 잡지 못한다. |
 | `package.json` | `npm test` 명령과 테스트 도구(jsdom)를 정의한다. | `npm test`가 실행되지 않아 게이트의 첫 검사가 실패한다. |
 | `scripts/android-build.mjs` | Java와 Android SDK 위치를 찾고 `gradlew assembleDebug`로 디버그 APK를 만든다. | 게이트의 두 번째 검사(Android 빌드)가 돌지 않는다. |
 | `workflow/` (kit) | AI 작업자에게 일을 나누고 작업 상태(`backlog.json`)를 관리하는 도구. 게이트 명령은 `workflow/kit.json`에 있다. | 작업 목록과 완료 검사 절차가 사라져 작업 관리가 안 된다. |
-| `docs/PLAN.md`, `specs/E1.md` | 프로젝트 계획(에픽 순서)과 현재 에픽의 요구사항. | 무엇을 만들지 기준이 사라진다. |
+| `docs/PLAN.md`, `docs/ig-web-structure.md`, `specs/E2.md` | 프로젝트 계획, 인스타 웹 구조 관찰 기록(화면 요소를 잡는 근거), 현재 에픽(E2)의 요구사항. | 무엇을 막고 어떤 버튼을 숨길지 기준과 근거가 사라진다. |
 
-참고: 위 구조도에 화살표가 없는 것은 MainActivity.kt가 core.js를 코드로 가져오지 않고 파일로 읽어 넣기 때문이다.
+참고: 구조도의 화살표는 코드 import만 보여 준다. 주입 스크립트 네 개는 MainActivity.kt가 코드로 가져오지 않고 파일로 읽어 넣으므로 화살표가 없다.
 
 ## 용어집
 | 용어 | 뜻 |
 |---|---|
 | 웹뷰(WebView) | 앱 안에 들어 있는 작은 브라우저. 이 앱은 인스타그램 웹사이트를 여기에 띄운다. |
-| 주입 스크립트(inject) | 웹페이지가 열린 뒤 그 페이지 안에 넣어 실행하는 자바스크립트 파일. `inject/` 폴더에 있다. |
-| assets | 앱 설치 파일 안에 함께 담긴 파일 모음. 앱은 여기서 core.js를 읽어 웹페이지에 넣는다. |
-| 게이트 | 작업이 끝났다고 인정하려면 통과해야 하는 검사 명령 모음(`npm test`와 Android 빌드). |
-| 백로그 | 해야 할 작업과 상태를 적은 목록(`workflow/backlog.json`). 사람이 직접 고치지 않고 kit 도구로 바꾼다. |
+| 주입 스크립트(inject) | 웹페이지에 넣어 실행하는 자바스크립트 파일. `inject/` 폴더에 있고 `bundle-order.json` 순서로 합쳐진다. |
+| Navigation API | 브라우저가 페이지 이동(주소 변경)을 알려 주는 기능(`window.navigation`). `navigate` 이벤트에서 이동을 취소할 수 있어 피드로 가는 이동을 막는 데 쓴다. |
+| 임베드(embed) | 다른 곳에 끼워 넣도록 만든 축소판 페이지. 인스타의 `/p/<id>/embed/captioned/`는 게시물 하나를 작성자·설명과 함께 담는다. 이 앱은 게시물 링크를 이 주소로 바꿔 덮개 창에 연다. |
+| 오버레이(덮개) | 화면 위에 덮어 씌우는 창(`position: fixed`). 공유 릴스는 주소가 바뀌지 않고 덮개로 뜨므로, 뒤로가기는 DM 목록으로 간다. |
+| sandbox iframe | 웹페이지 안에 넣은 격리된 프레임(`<iframe sandbox>`). 팝업이나 위쪽 페이지 이동 같은 권한은 막고, 스크립트 실행과 같은 출처 접근만 허용한다. 임베드 뷰어가 이 방식을 쓴다. |
 | 에픽 | 큰 기능 단위. 계획서(PLAN)의 E0~E8이 백로그에서는 E1~E9로 번호가 한 칸씩 밀려 있다. |
-| 열어 둔 탭 방식 | 인스타 DM 탭을 계속 열어 두고 제목의 안 읽은 수 변화를 보고 알림을 띄우는 방식. 계획 단계이며 실험으로 확인 중이다. |
-| Doze | 안드로이드가 오래 안 쓴 기기를 깊은 절전 상태로 두는 기능. 이때는 알림이 늦으므로 15~30분 간격 확인으로 보완한다. |
+| 백로그 | 해야 할 작업과 상태를 적은 목록(`workflow/backlog.json`). 사람이 직접 고치지 않고 kit 도구로 바꾼다. |
+| 게이트 | 작업이 끝났다고 인정하려면 통과해야 하는 검사 명령 모음(`npm test`와 Android 빌드). |
 | APK | 안드로이드 앱 설치 파일. `assembleDebug`는 테스트용 디버그 APK를 만든다. |
 <!-- map:explain:end -->
