@@ -19,7 +19,7 @@
       "id": "E3",
       "title": "사진·동영상 보내기와 사진 저장",
       "spec": "specs/E3.md",
-      "status": "open",
+      "status": "done",
       "created": "2026-11-29T14:59:37.363Z"
     }
   ],
@@ -516,7 +516,7 @@
       ],
       "base": "64299fdbfd91c7039a9cd80d5d3f132b65641e27",
       "author": "claude-implementer",
-      "commit": null,
+      "commit": "ff69469",
       "calls": 1,
       "reviews": [
         {
