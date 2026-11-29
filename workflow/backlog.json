@@ -472,7 +472,7 @@
       "epic": "E3",
       "title": "파일 선택기·카메라로 사진·동영상 보내기",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "MainActivity에 WebChromeClient.onShowFileChooser가 있고 acceptTypes·다중 선택을 반영해 시스템 선택기를 연다",
         "취소·실패·예외 경로 모두에서 filePathCallback에 null을 넘긴다(diff로 확인)",
@@ -480,12 +480,27 @@
         "AndroidManifest에 CAMERA·저장소 권한을 추가하지 않는다",
         "게이트(npm test, android-build) 통과"
       ],
-      "base": null,
-      "author": null,
+      "base": "8206dabb2c668a7e91674e4a312c7189e2eba2fa",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-29T14:59:37.471Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-29T15:02:58.938Z"
+        }
+      ],
+      "created": "2026-11-29T14:59:37.471Z",
+      "updated": "2026-11-29T15:03:10.109Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     },
     {
       "id": "T14",
