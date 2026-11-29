@@ -51,7 +51,12 @@
       return segs.length >= 2 && prevIsDirect(prevUrl) ? 'allow' : 'block';
     }
     if (RESERVED.indexOf(first) >= 0) return 'block';
-    return segs.length === 1 ? 'allow' : 'block';
+    if (segs.length === 1) return 'allow';
+    // /<user>/(p|reel|tv)/<id>/ 도 단일 항목(DM에서 연 경우만 허용)
+    if (segs.length >= 3 && SINGLE.indexOf(segs[1].toLowerCase()) >= 0) {
+      return prevIsDirect(prevUrl) ? 'allow' : 'block';
+    }
+    return 'block';
   }
 
   // l.instagram.com/?u=<실제 주소> 의 실제 목적지. 없으면 입력 그대로.

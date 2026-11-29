@@ -289,7 +289,7 @@
       "epic": "E2",
       "title": "차단 개선: 클릭 전 차단, 새로고침 없는 되돌리기, 토스트 유지, 공유 게시물은 임베드로",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "guard가 캡처 단계 click에서 a[href]의 목적지를 decide로 판정해 block이면 preventDefault+stopPropagation+토스트(이동·렌더링 없음)",
         "Navigation API가 있으면 navigate 이벤트에서 block 판정 시 e.preventDefault()로 취소하고, 없거나 취소 불가면 기존 pushState 감시로 폴백",
@@ -298,12 +298,27 @@
         "jsdom 테스트: 클릭 차단(렌더링 콜백 미호출), navigate 취소, history.back 되돌리기, 새로고침 후 토스트, 임베드 변환",
         "npm test와 node scripts/android-build.mjs가 통과한다"
       ],
-      "base": null,
-      "author": null,
+      "base": "395fb9787a1eba95d4dde9d18c8fece7a691c22f",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-29T14:29:12.176Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-29T14:32:07.823Z"
+        }
+      ],
+      "created": "2026-11-29T14:29:12.176Z",
+      "updated": "2026-11-29T14:32:22.480Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     },
     {
       "id": "T10",

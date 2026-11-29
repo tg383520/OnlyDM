@@ -85,3 +85,16 @@ test('l.instagram.com', () => {
   assert.strictEqual(externalTarget(u), 'https://example.com/a?b=1');
   assert.strictEqual(externalTarget('https://example.com/'), 'https://example.com/');
 });
+test('T9: DM에서 embed 경로 allow, 임베드에서 나가는 단일 항목은 block', () => {
+  assert.strictEqual(decide(B + '/p/A/embed/captioned/', DM), 'allow');
+  assert.strictEqual(decide(B + '/reel/A/embed/', DM), 'allow');
+  assert.strictEqual(decide(B + '/p/A/embed/captioned/', B + '/'), 'block');
+  assert.strictEqual(decide(B + '/p/B/', B + '/p/A/embed/captioned/'), 'block');
+  assert.strictEqual(decide(B + '/someone/', B + '/p/A/embed/captioned/'), 'allow');
+});
+test('T9: /<user>/(p|reel)/<id>/ 는 DM에서만 allow', () => {
+  assert.strictEqual(decide(B + '/u/p/A/', DM), 'allow');
+  assert.strictEqual(decide(B + '/u/reel/A/', DM), 'allow');
+  assert.strictEqual(decide(B + '/u/p/A/'), 'block');
+  assert.strictEqual(decide(B + '/u/p/A/', B + '/p/X/embed/captioned/'), 'block');
+});

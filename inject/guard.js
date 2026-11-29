@@ -3,6 +3,7 @@
 
   var HOME = '/direct/inbox/';
   var KEY = 'onlydm.lastAllowed';
+  var PENDING = 'onlydm.pendingToast';
   var MSG = 'DM만 사용할 수 있어요';
 
   // win: window 또는 jsdom window. opts.replace: 테스트용 되돌리기 함수.
@@ -49,12 +50,61 @@
       }
     }
 
+    function replaceTo(target) {
+      try { win.sessionStorage.setItem(PENDING, '1'); } catch (e) { /* 무시 */ }
+      if (opts.replace) opts.replace(target); else win.location.replace(target);
+    }
+
     function revert() {
       var cur = win.location.href;
       var last = getLast();
       var target = !last || last === cur ? HOME : last;
       showToast();
-      if (opts.replace) opts.replace(target); else win.location.replace(target);
+      var canBack = last && last !== cur && win.history.length > 1 &&
+        decideFn && decideFn(last, '') !== 'block';
+      if (canBack) {
+        win.history.back();
+        // 새로고침 없는 되돌리기가 안 먹으면 마지막 수단
+        win.setTimeout(function () {
+          if (win.location.href === cur) replaceTo(target);
+        }, 600);
+        return;
+      }
+      replaceTo(target);
+    }
+
+    // 단일 항목 링크 -> /<kind>/<id>/embed/captioned/ (아니면 null)
+    function embedTarget(href) {
+      var u;
+      try { u = new win.URL(href, win.location.href); } catch (e) { return null; }
+      var segs = u.pathname.split('/').filter(function (x) { return x; });
+      var kinds = ['p', 'reel', 'reels', 'tv'];
+      var i = kinds.indexOf((segs[0] || '').toLowerCase()) >= 0 ? 0 : 1;
+      var k = (segs[i] || '').toLowerCase();
+      if (kinds.indexOf(k) < 0 || !segs[i + 1] || segs.length !== i + 2) return null;
+      return u.origin + '/' + (k === 'reels' ? 'reel' : k) + '/' + segs[i + 1] + '/embed/captioned/';
+    }
+
+    function onClick(e) {
+      var t = e.target;
+      if (t && t.nodeType === 3) t = t.parentElement;
+      var a = t && t.closest ? t.closest('a[href]') : null;
+      if (!a || !decideFn) return;
+      var v = decideFn(a.href, win.location.href);
+      if (v === 'block') {
+        e.preventDefault();
+        e.stopPropagation();
+        showToast();
+        return;
+      }
+      if (v === 'allow' && win.location.pathname.indexOf('/direct/') === 0) {
+        var emb = embedTarget(a.href);
+        if (emb) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (opts.assign) opts.assign(emb); else win.location.assign(emb);
+        }
+      }
     }
 
     function verdict(url) {
@@ -83,6 +133,26 @@
         }
         return orig.apply(this, arguments);
       };
+    }
+
+    try {
+      if (win.sessionStorage.getItem(PENDING)) {
+        win.sessionStorage.removeItem(PENDING);
+        showToast();
+      }
+    } catch (e) { /* 무시 */ }
+
+    win.document.addEventListener('click', onClick, true);
+    var nav = win.navigation;
+    if (nav && typeof nav.addEventListener === 'function') {
+      nav.addEventListener('navigate', function (e) {
+        var dest = e.destination && e.destination.url;
+        if (!dest || !e.cancelable || !decideFn) return;
+        if (decideFn(dest, win.location.href) === 'block') {
+          e.preventDefault();
+          showToast();
+        }
+      });
     }
 
     wrap('pushState');

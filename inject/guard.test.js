@@ -80,3 +80,106 @@ test('막힌 주소로의 popstate면 되돌리기 호출', () => {
   assert.deepStrictEqual(calls, [B + '/direct/inbox/']);
   assert.ok(toast(win));
 });
+
+function fresh(path, o) {
+  const dom = new JSDOM('<!doctype html><body></body>', { url: B + path });
+  const w = dom.window;
+  w.__onlydm = { decide };
+  return { dom, w, ns: null, install: () => install(w, o || { replace() {} }) };
+}
+function link(win, href) {
+  const a = win.document.createElement('a');
+  a.href = href;
+  win.document.body.appendChild(a);
+  return a;
+}
+function click(win, el) {
+  const ev = new win.MouseEvent('click', { bubbles: true, cancelable: true });
+  el.dispatchEvent(ev);
+  return ev;
+}
+
+test('T9: 클릭 단계에서 block 링크 차단, 렌더링 콜백 미호출', () => {
+  const { win, calls } = setup('/direct/inbox/');
+  let rendered = 0;
+  win.document.body.addEventListener('click', () => { rendered++; });
+  const ev = click(win, link(win, '/explore/'));
+  assert.strictEqual(ev.defaultPrevented, true);
+  assert.strictEqual(rendered, 0);
+  assert.strictEqual(win.location.pathname, '/direct/inbox/');
+  assert.strictEqual(calls.length, 0);
+  assert.ok(toast(win));
+});
+
+test('T9: DM의 게시물 링크는 embed/captioned 로 열림', () => {
+  const opened = [];
+  const f = fresh('/direct/t/1/', { replace() {}, assign: (u) => opened.push(u) });
+  f.install();
+  const w = f.w;
+  let rendered = 0;
+  w.document.body.addEventListener('click', () => { rendered++; });
+  const e1 = click(w, link(w, '/p/ABC/'));
+  click(w, link(w, '/reels/XYZ/'));
+  click(w, link(w, '/someone/reel/R1/'));
+  assert.strictEqual(e1.defaultPrevented, true);
+  assert.strictEqual(rendered, 0);
+  assert.deepStrictEqual(opened, [
+    B + '/p/ABC/embed/captioned/',
+    B + '/reel/XYZ/embed/captioned/',
+    B + '/reel/R1/embed/captioned/'
+  ]);
+});
+
+test('T9: 임베드 안 프로필 링크는 그대로, 단일 항목 링크는 차단', () => {
+  const f = fresh('/direct/t/1/', { replace() {}, assign() {} });
+  f.install();
+  const w = f.w;
+  f.dom.reconfigure({ url: B + '/p/ABC/embed/captioned/' });
+  const prof = click(w, link(w, '/someone/'));
+  assert.strictEqual(prof.defaultPrevented, false);
+  const item = click(w, link(w, '/p/OTHER/'));
+  assert.strictEqual(item.defaultPrevented, true);
+});
+
+test('T9: navigate 이벤트 취소 가능하면 취소', () => {
+  const f = fresh('/direct/inbox/');
+  const handlers = [];
+  f.w.navigation = { addEventListener: (n, h) => handlers.push(h) };
+  f.install();
+  let prevented = 0;
+  const ev = (url, cancelable) => ({ destination: { url }, cancelable, preventDefault() { prevented++; } });
+  handlers[0](ev(B + '/explore/', true));
+  handlers[0](ev(B + '/direct/t/1/', true));
+  handlers[0](ev(B + '/explore/', false));
+  assert.strictEqual(prevented, 1);
+  assert.ok(f.w.document.querySelector('[data-onlydm-toast]'));
+});
+
+test('T9: 이미 넘어간 경우 history.back 우선, 이후 안 되면 replace', () => {
+  const { win, calls, timers, dom } = setup('/direct/inbox/');
+  win.history.pushState({}, '', '/direct/t/1/');
+  let backs = 0;
+  win.history.back = () => { backs++; };
+  dom.reconfigure({ url: B + '/explore/' });
+  Object.defineProperty(win.history, 'length', { value: 3 });
+  win.dispatchEvent(new win.PopStateEvent('popstate'));
+  assert.strictEqual(backs, 1);
+  assert.strictEqual(calls.length, 0);
+  assert.ok(toast(win));
+  const fb = timers[timers.length - 1];
+  assert.strictEqual(fb.ms, 600);
+  fb.fn();
+  assert.strictEqual(calls.length, 1);
+});
+
+test('T9: replace 되돌리기는 토스트 요청을 남기고 다음 로드에서 표시', () => {
+  const { win, calls } = setup('/direct/inbox/');
+  win.history.pushState({}, '', '/explore/');
+  assert.strictEqual(calls.length, 1);
+  assert.strictEqual(win.sessionStorage.getItem('onlydm.pendingToast'), '1');
+  const f = fresh('/direct/inbox/');
+  f.w.sessionStorage.setItem('onlydm.pendingToast', '1');
+  f.install();
+  assert.ok(f.w.document.querySelector('[data-onlydm-toast]'));
+  assert.strictEqual(f.w.sessionStorage.getItem('onlydm.pendingToast'), null);
+});
