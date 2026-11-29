@@ -1,6 +1,7 @@
 {
   "gate": [
-    "npm test"
+    "npm test",
+    "node scripts/android-build.mjs"
   ],
   "agyAllow": [],
   "pool": {},
