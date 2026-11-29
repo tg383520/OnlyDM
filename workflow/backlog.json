@@ -426,6 +426,15 @@
           "notes": 0,
           "lowTrust": false,
           "at": "2026-11-29T14:49:52.167Z"
+        },
+        {
+          "round": 3,
+          "by": "claude-reviewer",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": true,
+          "at": "2026-11-29T14:50:34.227Z"
         }
       ],
       "created": "2026-11-29T14:45:58.607Z",
@@ -445,10 +454,11 @@
           "id": "R2-B1",
           "severity": "blocking",
           "text": "inject/hide.js:168 | When the four links’ nearest common ancestor is `<main>` or has `role=\"main\"`, it is left visible, so the tab bar is not hidden as required. Hide the nearest common ancestor in this case too.",
-          "status": "open",
+          "status": "resolved",
           "round": 2
         }
-      ]
+      ],
+      "crossReview": "pending"
     }
   ]
 }
