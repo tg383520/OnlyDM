@@ -22,12 +22,13 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private var coreJs: String? = null
     private var backCallback: OnBackInvokedCallback? = null
+    private lateinit var container: FrameLayout
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         webView = WebView(this)
-        val container = FrameLayout(this)
+        container = FrameLayout(this)
         container.addView(
             webView,
             FrameLayout.LayoutParams(
@@ -47,6 +48,7 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String?) {
                 CookieManager.getInstance().flush()
                 injectCore(view)
+                syncBackground()
             }
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
@@ -100,6 +102,29 @@ class MainActivity : Activity() {
             }
         }
         container.requestApplyInsets()
+    }
+
+    private val bgJs = "(function(){var b=document.body;var c=b?getComputedStyle(b).backgroundColor:'';" +
+        "if(!c||c==='rgba(0, 0, 0, 0)'||c==='transparent'){c=getComputedStyle(document.documentElement).backgroundColor;}return c;})()"
+
+    private fun syncBackground() {
+        webView.evaluateJavascript(bgJs) { raw ->
+            val color = CssColor.parse(CssColor.unquote(raw)) ?: return@evaluateJavascript
+            val opaque = color or (0xFF shl 24)
+            container.setBackgroundColor(opaque)
+            window.setBackgroundDrawable(ColorDrawable(opaque))
+            if (Build.VERSION.SDK_INT >= 30) {
+                val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                    WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                val light = CssColor.luminance(opaque) > 0.5
+                window.insetsController?.setSystemBarsAppearance(if (light) mask else 0, mask)
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        syncBackground()
     }
 
     private fun injectCore(view: WebView) {

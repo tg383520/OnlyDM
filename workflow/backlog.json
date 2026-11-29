@@ -150,7 +150,7 @@
       "epic": null,
       "title": "상태바·내비바 영역 색을 인스타 웹 배경색과 맞춤",
       "size": "quick",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "onPageFinished와 onResume에서 evaluateJavascript로 document.body(없으면 documentElement)의 computed backgroundColor를 읽어 컨테이너·창 배경색으로 적용한다(addJavascriptInterface는 쓰지 않는다)",
         "rgb()/rgba() 문자열을 색으로 바꾸는 순수 함수가 있고, 투명·파싱 실패면 기존 라이트/다크 기본색을 유지한다",
@@ -158,12 +158,16 @@
         "앱 테마가 기기 다크/라이트를 따라간다(Theme.DeviceDefault.DayNight 계열)",
         "npm test와 node scripts/android-build.mjs가 통과한다"
       ],
-      "base": null,
-      "author": null,
+      "base": "ed5e5e70f48fed23d4368644582a2ada4fbc5691",
+      "author": "claude-implementer",
       "commit": null,
       "calls": 0,
       "reviews": [],
-      "created": "2026-11-29T13:55:18.190Z"
+      "created": "2026-11-29T13:55:18.190Z",
+      "updated": "2026-11-29T13:56:09.436Z",
+      "authorVendors": [
+        "anthropic"
+      ]
     }
   ]
 }
