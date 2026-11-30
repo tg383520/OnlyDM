@@ -669,7 +669,7 @@
       "epic": "E4",
       "title": "릴스·게시물 공유 카드를 글자로 바꾸고 눌러도 안 열리게",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R1: jsdom 테스트에서 클립 아이콘 카드는 '릴스를 보냈습니다.', /p/ 링크 카드는 '게시물을 보냈습니다.'로 보이고 원래 카드 노드는 DOM에 남아 숨겨진다(영문 lang이면 영문 문구)",
         "R2: 바뀐 카드를 클릭해도 원래 카드의 클릭 핸들러가 호출되지 않는다는 테스트",
@@ -677,12 +677,44 @@
         "R6: 일반 사진 article과 글 메시지는 바뀌지 않는다는 테스트. 찾는 규칙(선택자·문구)은 한 상수 객체에 모여 있다",
         "inject/bundle-order.json과 bundle.test.js에 새 파일이 등록되고 npm test, android 빌드가 통과한다"
       ],
-      "base": null,
-      "author": null,
+      "base": "70b211b20a192eb9511c0a33bf7ecc9bb8c31782",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-30T13:01:39.659Z"
+      "calls": 2,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-30T13:04:51.463Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-30T13:06:06.213Z"
+        }
+      ],
+      "created": "2026-11-30T13:01:39.659Z",
+      "updated": "2026-11-30T13:06:19.192Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "inject/sharecard.js:7 | The Korean reel selector and replacement labels are mojibake, so Korean reel cards will not be detected and the Korean text will not match the required copy. | Restore the exact Korean strings in the selector and labels; update the tests to assert the required text.",
+          "status": "resolved",
+          "round": 1
+        }
+      ]
     },
     {
       "id": "T19",
