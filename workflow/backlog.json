@@ -21,6 +21,13 @@
       "spec": "specs/E3.md",
       "status": "done",
       "created": "2026-11-29T14:59:37.363Z"
+    },
+    {
+      "id": "E4",
+      "title": "공유 카드를 글자로 바꾸기",
+      "spec": "specs/E4.md",
+      "status": "open",
+      "created": "2026-11-30T13:01:39.567Z"
     }
   ],
   "tasks": [
@@ -656,6 +663,44 @@
         "anthropic"
       ],
       "issues": []
+    },
+    {
+      "id": "T18",
+      "epic": "E4",
+      "title": "릴스·게시물 공유 카드를 글자로 바꾸고 눌러도 안 열리게",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R1: jsdom 테스트에서 클립 아이콘 카드는 '릴스를 보냈습니다.', /p/ 링크 카드는 '게시물을 보냈습니다.'로 보이고 원래 카드 노드는 DOM에 남아 숨겨진다(영문 lang이면 영문 문구)",
+        "R2: 바뀐 카드를 클릭해도 원래 카드의 클릭 핸들러가 호출되지 않는다는 테스트",
+        "R3: 나중에 추가된 카드도 바뀌고, 같은 카드에 글자가 두 번 붙지 않는다는 테스트",
+        "R6: 일반 사진 article과 글 메시지는 바뀌지 않는다는 테스트. 찾는 규칙(선택자·문구)은 한 상수 객체에 모여 있다",
+        "inject/bundle-order.json과 bundle.test.js에 새 파일이 등록되고 npm test, android 빌드가 통과한다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-30T13:01:39.659Z"
+    },
+    {
+      "id": "T19",
+      "epic": "E4",
+      "title": "DM 목록 설정 버튼과 공유 카드 미리보기 모드",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R4: localStorage onlydm.sharePreview가 '1'이면 카드가 원래대로 보이고 클릭이 막히지 않으며, 값을 바꾸면 새로고침 없이 반영된다는 테스트. localStorage 접근 실패 시 꺼짐으로 동작",
+        "R5: html[data-onlydm-page=inbox]에서만 설정 버튼이 한 번만 생기고, 누르면 '공유 카드 미리보기' 토글이 있는 창이 열리며 토글이 값을 저장한다는 테스트",
+        "npm test, android 빌드 통과"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-30T13:01:39.751Z"
     }
   ]
 }
