@@ -66,7 +66,7 @@ class DmListenerService : NotificationListenerService() {
     private fun post(sbn: StatusBarNotification, m: DmNotif.Message) {
         val nm = getSystemService(NotificationManager::class.java) ?: return
         ensureChannel(nm)
-        val key = DmNotifLogic.chatKey(m.chat, m.sender)
+        val key = DmNotifLogic.messageKey(m.chat, m.sender, sbn.key)
         val tag = DmNotifLogic.notificationTag(key)
         val large = circular(sbn.notification.getLargeIcon())
         val entries = synchronized(history) {

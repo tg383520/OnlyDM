@@ -34,23 +34,27 @@ object ChatLookup {
             val req = Request(body, onFound)
             val view = live?.get()
             if (view == null) { enqueueHeadless(app, req); return@post }
+            // 처음 고른 웹뷰만 끝까지 쓴다. live가 바뀌어도 새 웹뷰로 넘어가지 않는다.
+            val chosen = WeakReference(view)
             view.evaluateJavascript(PAGE_JS) { raw ->
                 val page = LookupPlan.parseResult(raw)
-                when (LookupPlan.chooseSource(live?.get() != null, page)) {
-                    LookupPlan.Source.LIVE -> poll({ live?.get() }, req, 0) { name -> name?.let(onFound) }
+                when (LookupPlan.chooseSource(chosen.get() != null, page)) {
+                    LookupPlan.Source.LIVE ->
+                        poll({ chosen.get() }, req, 0, { enqueueHeadless(app, req) }) { name -> name?.let(onFound) }
                     LookupPlan.Source.HEADLESS -> enqueueHeadless(app, req)
                 }
             }
         }
     }
 
-    private fun poll(view: () -> WebView?, req: Request, attempt: Int, done: (String?) -> Unit) {
-        val v = view() ?: return done(null)
+    // gone: 고른 웹뷰가 사라졌을 때(done 대신) 한 번 불린다.
+    private fun poll(view: () -> WebView?, req: Request, attempt: Int, gone: () -> Unit, done: (String?) -> Unit) {
+        val v = view() ?: return gone()
         v.evaluateJavascript(OpenChatJs.buildFind(req.body)) { raw ->
             val name = LookupPlan.parseResult(raw)
             if (name != null) return@evaluateJavascript done(name)
             val delay = LookupPlan.nextDelay(attempt) ?: return@evaluateJavascript done(null)
-            main.postDelayed({ poll(view, req, attempt + 1, done) }, delay)
+            main.postDelayed({ poll(view, req, attempt + 1, gone, done) }, delay)
         }
     }
 
@@ -64,7 +68,8 @@ object ChatLookup {
         val req = queue.removeFirstOrNull()
         if (req == null) { busy = false; destroyHeadless(); return }
         busy = true
-        poll({ headless }, req, 0) { name ->
+        val h = headless
+        poll({ h }, req, 0, { next() }) { name ->
             name?.let(req.onFound)
             next()
         }

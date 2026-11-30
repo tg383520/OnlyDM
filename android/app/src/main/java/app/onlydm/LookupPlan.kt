@@ -24,6 +24,20 @@ object LookupPlan {
     fun nextDelay(attempt: Int): Long? =
         if ((attempt + 1) * INTERVAL_MS >= TIMEOUT_MS) null else INTERVAL_MS
 
+    enum class Dispatch { OPEN, LOAD_START, WAIT_FREE, WAIT_RETRY, GIVE_UP }
+
+    const val MAX_TRIES = 10
+    const val INBOX_WAIT_CAP_MS = 15000L
+
+    // 누르기 재시도 판단. tries는 지금까지 소비한 횟수. 주소가 받은편지함인데 표식이 아직이면 횟수를 쓰지 않고 총 15초까지 기다린다.
+    fun dispatchDecision(pageIsInbox: Boolean, urlIsInbox: Boolean, tries: Int, elapsedMs: Long): Dispatch = when {
+        pageIsInbox -> Dispatch.OPEN
+        urlIsInbox -> if (elapsedMs < INBOX_WAIT_CAP_MS) Dispatch.WAIT_FREE else Dispatch.GIVE_UP
+        tries >= MAX_TRIES -> Dispatch.GIVE_UP
+        tries == 0 -> Dispatch.LOAD_START
+        else -> Dispatch.WAIT_RETRY
+    }
+
     // 이름이 있고 알림이 아직 떠 있을 때만 갱신한다(지워진 알림은 되살리지 않는다).
     fun shouldUpdate(name: String?, stillActive: Boolean): Boolean = !name.isNullOrBlank() && stillActive
 

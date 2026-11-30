@@ -43,12 +43,14 @@ class MainActivity : Activity() {
     private var pendingChat: String? = null
     private var pendingIsPreview = false
     private var dispatchTries = 0
+    private var pendingSince = 0L
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pendingChat = chatNameOf(intent) ?: previewOf(intent)
         pendingIsPreview = chatNameOf(intent) == null && pendingChat != null
+        pendingSince = android.os.SystemClock.elapsedRealtime()
         webView = WebView(this)
         ChatLookup.setLive(webView)
         container = FrameLayout(this)
@@ -183,6 +185,7 @@ class MainActivity : Activity() {
         val name = byName ?: previewOf(intent) ?: return
         pendingChat = name
         pendingIsPreview = byName == null
+        pendingSince = android.os.SystemClock.elapsedRealtime()
         dispatchTries = 0
         dispatchPendingChat()
     }
@@ -198,17 +201,23 @@ class MainActivity : Activity() {
         val name = pendingChat ?: return
         webView.evaluateJavascript(PAGE_JS) { raw ->
             if (pendingChat != name) return@evaluateJavascript
-            if (raw == "\"inbox\"") {
-                pendingChat = null
-                webView.evaluateJavascript(if (pendingIsPreview) OpenChatJs.buildPreview(name) else OpenChatJs.build(name), null)
-            } else if (dispatchTries++ < 10) {
-                if (dispatchTries == 1 && webView.url?.contains("/direct/inbox") != true) {
+            val urlInbox = webView.url?.contains("/direct/inbox") == true
+            val elapsed = android.os.SystemClock.elapsedRealtime() - pendingSince
+            when (LookupPlan.dispatchDecision(raw == "\"inbox\"", urlInbox, dispatchTries, elapsed)) {
+                LookupPlan.Dispatch.OPEN -> {
+                    pendingChat = null
+                    webView.evaluateJavascript(if (pendingIsPreview) OpenChatJs.buildPreview(name) else OpenChatJs.build(name), null)
+                }
+                LookupPlan.Dispatch.LOAD_START -> {
+                    dispatchTries++
                     webView.loadUrl(START_URL) // 로드가 끝나면 onPageFinished가 다시 부른다
-                } else {
+                }
+                LookupPlan.Dispatch.WAIT_RETRY -> {
+                    dispatchTries++
                     webView.postDelayed({ dispatchPendingChat() }, 500)
                 }
-            } else {
-                pendingChat = null
+                LookupPlan.Dispatch.WAIT_FREE -> webView.postDelayed({ dispatchPendingChat() }, 500)
+                LookupPlan.Dispatch.GIVE_UP -> pendingChat = null
             }
         }
     }

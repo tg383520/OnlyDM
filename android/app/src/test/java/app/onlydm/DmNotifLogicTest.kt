@@ -39,4 +39,17 @@ class DmNotifLogicTest {
         assertEquals(0f, DmNotifLogic.circleOffsetY(40, 40), 0f)
         assertEquals(20f, DmNotifLogic.circleRadius(40), 0f)
     }
+
+    @Test fun anonymousMessagesGetDistinctStableKeys() {
+        val k1 = "0|com.android.chrome|1|p#https://www.instagram.com/#12345678901234|10"
+        val k2 = "0|com.android.chrome|1|p#https://www.instagram.com/#12345678901235|10"
+        val a = DmNotifLogic.messageKey(null, null, k1)
+        val b = DmNotifLogic.messageKey(null, " ", k2)
+        org.junit.Assert.assertNotEquals(DmNotifLogic.notificationTag(a), DmNotifLogic.notificationTag(b))
+        org.junit.Assert.assertEquals(
+            DmNotifLogic.notificationTag(a),
+            DmNotifLogic.notificationTag(DmNotifLogic.messageKey(null, null, k1))
+        )
+        org.junit.Assert.assertEquals("kim", DmNotifLogic.messageKey(null, "kim", k1))
+    }
 }

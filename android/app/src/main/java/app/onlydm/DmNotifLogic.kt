@@ -10,6 +10,12 @@ object DmNotifLogic {
     fun chatKey(chat: String?, sender: String?): String =
         chat?.takeIf { it.isNotBlank() } ?: sender?.takeIf { it.isNotBlank() } ?: FALLBACK_KEY
 
+    // 보낸 사람·채팅이 둘 다 없으면 메시지마다 다른 키(Chrome 알림 고유 sbn.key). 같은 알림은 같은 키.
+    fun messageKey(chat: String?, sender: String?, sbnKey: String): String {
+        val k = chatKey(chat, sender)
+        return if (k == FALLBACK_KEY) "anon:" + sbnKey else k
+    }
+
     const val DEFAULT_NAME = "Instagram"
 
     // 보낸 사람이 없거나 비면 "Instagram". Person 이름·대화 제목은 절대 비지 않는다.
