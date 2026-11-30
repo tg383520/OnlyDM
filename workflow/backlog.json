@@ -993,6 +993,42 @@
         "anthropic"
       ],
       "issues": []
+    },
+    {
+      "id": "T25",
+      "epic": "E5",
+      "title": "1:1 알림: 원형 사진·빈 이름 금지·미리보기로 채팅방 열기",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R9: 주입 JS에 findChatByPreview(body)가 있어 DM 목록에서 미리보기 잎 span 글자가 본문과 정확히 같은 줄의 span[title]을 돌려준다(안 읽음=이름 굵기 600 이상 우선, 그다음 위쪽). openChatByPreview(body)는 그 줄을 누른다. jsdom 테스트: 정확히 같음/부분 일치는 안 됨/안 읽음 우선/없으면 null",
+        "알림 intent에 채팅 이름이 없으면 본문을 extra(onlydm.preview)로 넣고, MainActivity는 이름이 없을 때 openChatByPreview를 부른다(JSONObject.quote로 안전하게, 순수 함수 단위 테스트)",
+        "보낸 사람이 없을 때 Person 이름·대화 제목이 빈 문자열이 아니라 'Instagram'이다. largeIcon과 Person 아이콘은 원형으로 잘라 넣는다(원형 자르기는 크기 계산 등 순수 부분 단위 테스트). 게이트 통과"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-30T14:19:34.875Z"
+    },
+    {
+      "id": "T26",
+      "epic": "E5",
+      "title": "1:1 알림 보낸 사람 이름 찾아 조용히 갱신 (살아 있는 웹뷰 또는 화면 없는 웹뷰)",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R8: 이름 없는 Message가 오면 알림을 먼저 띄운 뒤, MainActivity 웹뷰가 살아 있으면 그 웹뷰에서, 없으면 서비스가 만든 화면 없는 WebView(같은 쿠키, 주입 스크립트 포함)로 https://www.instagram.com/direct/inbox/ 를 불러 findChatByPreview(body)를 최대 약 8초 재시도한다. 끝나면(성공·실패) 화면 없는 WebView를 destroy한다",
+        "찾으면 같은 tag의 알림을 sender·chat을 채워 setOnlyAlertOnce(true)로 갱신하고 intent extra에 채팅 이름을 넣는다. 이미 앱에서 지워진 알림은 되살리지 않는다. 동시에 여러 건이 와도 화면 없는 WebView는 한 개만 쓴다",
+        "알림 내용·이름을 Log·파일에 쓰지 않는다. 결정 로직(어느 웹뷰를 쓸지, 재시도·타임아웃, 갱신 여부)은 순수 함수로 단위 테스트. 게이트 통과"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-30T14:19:34.973Z"
     }
   ]
 }
