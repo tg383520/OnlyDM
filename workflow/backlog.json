@@ -754,18 +754,50 @@
       "epic": "E4",
       "title": "공유 카드 숨기기를 CSS :has로 옮겨 깜빡임·화면 밀림 없애기",
       "size": "quick",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "카드 숨기기와 글자 표시는 JS 스캔·디바운스 없이 CSS만으로 된다: html[data-onlydm-page=thread]:not([data-onlydm-share-preview]) [role=article]:has(클립/Clip svg 또는 a[href^=\"/p/\"]) 규칙이 원래 내용을 숨기고 ::before(또는 동등한 CSS)로 ko/en 문구를 보인다. 테스트는 주입된 style 텍스트에 이 규칙과 RULES의 문구가 들어 있음을 확인한다",
         "누르기 막기는 클릭 시점에 이벤트 대상의 가장 가까운 [role=article]이 RULES에 맞는지 바로 검사한다(미리 표시해 둔 속성에 기대지 않음). 미리보기 켜짐이면 통과. 기존 R2·R3·R6·미리보기 테스트가 계속 통과한다",
         "인스타 DOM에 속성을 붙이거나 자식을 넣는 MutationObserver 스캔이 sharecard.js에서 없어지거나, 남는다면 화면에 영향을 주지 않는다. npm test와 android 빌드 통과"
       ],
-      "base": null,
-      "author": null,
+      "base": "db7e38363cc9de087b48e25413b9cc0389e462f4",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-30T13:13:02.639Z"
+      "calls": 2,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-30T13:15:23.863Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-30T13:16:51.863Z"
+        }
+      ],
+      "created": "2026-11-30T13:13:02.639Z",
+      "updated": "2026-11-30T13:17:00.020Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "inject/sharecard.js:42 | The Korean label selectors look for `[lang^=\"ko\" i]` below the `<html>` element, but `lang` is on `<html>` itself. Korean pages therefore fall back to the English labels. | Match the language attribute on the base `<html>` selector, or use a selector that checks the root element.",
+          "status": "resolved",
+          "round": 1
+        }
+      ]
     }
   ]
 }

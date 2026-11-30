@@ -11,20 +11,41 @@
       post: { ko: '게시물을 보냈습니다.', en: 'Sent a post.' }
     },
     page: 'thread',
-    markAttr: 'data-onlydm-share',
-    textAttr: 'data-onlydm-share-text',
     previewAttr: 'data-onlydm-share-preview'
   };
 
-  function isKo(doc) {
-    var lang = String((doc.documentElement && doc.documentElement.getAttribute('lang')) || '').toLowerCase();
-    return lang.indexOf('ko') === 0;
+  // CSS 문자열용 이스케이프(비ASCII는 \XXXX 로 바꿔 인코딩에 영향받지 않게 한다).
+  var BS = String.fromCharCode(92);
+  function cssString(str) {
+    var out = '';
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charAt(i), n = str.charCodeAt(i);
+      if (c === BS || c === '"') out += BS + c;
+      else if (n < 32 || n > 126) out += BS + n.toString(16) + ' ';
+      else out += c;
+    }
+    return '"' + out + '"';
   }
 
-  function kindOf(article) {
-    if (article.querySelector(RULES.reel)) return 'reel';
-    if (article.querySelector(RULES.post)) return 'post';
-    return null;
+  function buildCss() {
+    var base = 'html[data-onlydm-page=' + RULES.page + ']:not([' + RULES.previewAttr + '])';
+    var koBase = 'html[lang^="ko" i][data-onlydm-page=' + RULES.page + ']:not([' + RULES.previewAttr + '])';
+    var art = base + ' ' + RULES.article;
+    var reel = ':has(' + RULES.reel + ')';
+    var post = ':has(' + RULES.post + ')';
+    var any = ':is(' + reel + ', ' + post + ')';
+    var hide = art + any + ' > *{display:none !important;}\n';
+    var look = art + any + '::before{display:block;padding:8px 12px;font-size:14px;opacity:.7;}\n';
+    function txt(sel, str) { return sel + '::before{content:' + cssString(str) + ';}\n'; }
+    // 뒤에 오는 릴스 규칙이 게시물 규칙보다 우선한다.
+    return hide + look +
+      txt(art + post, RULES.text.post.en) + txt(art + reel, RULES.text.reel.en) +
+      txt(koBase + ' ' + RULES.article + post, RULES.text.post.ko) +
+      txt(koBase + ' ' + RULES.article + reel, RULES.text.reel.ko);
+  }
+
+  function isShareCard(article) {
+    return !!(article.querySelector(RULES.reel) || article.querySelector(RULES.post));
   }
 
   function install(win) {
@@ -33,80 +54,43 @@
     if (ns._sharecard) return ns;
     ns._sharecard = true;
     var doc = win.document;
-    var M = RULES.markAttr, T = RULES.textAttr, P = RULES.previewAttr;
+    var P = RULES.previewAttr;
     var HTML = doc.documentElement;
 
-    var CSS = '[' + M + ']>*:not([' + T + ']){display:none !important;pointer-events:none !important;}\n' +
-      '[' + T + ']{display:block;padding:8px 12px;font-size:14px;opacity:.7;}\n' +
-      'html[' + P + '] [' + M + ']>*:not([' + T + ']){display:revert !important;pointer-events:auto !important;}\n' +
-      'html[' + P + '] [' + T + ']{display:none !important;}';
-
-    function ensureStyle() {
-      if (doc.getElementById('onlydm-share-style')) return;
-      var host = doc.head || doc.documentElement;
-      if (!host) return;
+    var host = doc.head || HTML;
+    if (host && !doc.getElementById('onlydm-share-style')) {
       var st = doc.createElement('style');
       st.id = 'onlydm-share-style';
-      st.textContent = CSS;
+      st.textContent = buildCss();
       host.appendChild(st);
     }
 
-    function previewOn() { return !!HTML && HTML.hasAttribute(P); }
-
-    // 미리보기가 꺼져 있으면 바뀐 카드 안의 클릭은 원래 카드 핸들러에 닿지 않게 문서 캡처 단계에서 막는다.
+    // 클릭 시점에 가장 가까운 카드가 규칙에 맞는지 바로 검사한다.
     function block(e) {
-      if (previewOn()) return;
+      if (!HTML || HTML.hasAttribute(P)) return;
+      if (HTML.getAttribute('data-onlydm-page') !== RULES.page) return;
       var t = e.target;
       if (!t || typeof t.closest !== 'function') return;
-      if (t.closest('[' + M + ']')) { e.stopPropagation(); e.preventDefault(); }
+      var art = t.closest(RULES.article);
+      if (art && isShareCard(art)) { e.stopPropagation(); e.preventDefault(); }
     }
     ['click', 'auxclick', 'mousedown', 'mouseup', 'touchend', 'pointerup'].forEach(function (n) {
       doc.addEventListener(n, block, true);
     });
 
-    function scan() {
-      if (!doc.body || !HTML) return;
-      if (HTML.getAttribute('data-onlydm-page') !== RULES.page) return;
-      var arts = doc.querySelectorAll(RULES.article);
-      for (var i = 0; i < arts.length; i++) {
-        var a = arts[i];
-        if (a.hasAttribute(M)) continue;
-        if (a.parentNode && a.parentNode.closest && a.parentNode.closest('[' + M + ']')) continue;
-        var kind = kindOf(a);
-        if (!kind) continue;
-        ensureStyle();
-        var label = doc.createElement('div');
-        label.setAttribute(T, '1');
-        label.textContent = RULES.text[kind][isKo(doc) ? 'ko' : 'en'];
-        a.setAttribute(M, kind);
-        a.insertBefore(label, a.firstChild);
-      }
-    }
-
-    // T19가 미리보기 상태를 바꿀 때 쓴다.
     function setPreview(on) {
       if (!HTML) return;
       if (on) HTML.setAttribute(P, '1'); else HTML.removeAttribute(P);
     }
+    function noop() {}
 
-    var timer = null;
-    function schedule() {
-      if (timer) return;
-      timer = win.setTimeout(function () { timer = null; scan(); }, 200);
-    }
-
-    if (typeof win.MutationObserver === 'function' && HTML) {
-      new win.MutationObserver(schedule).observe(HTML, { childList: true, subtree: true });
-    }
-    schedule();
-
-    ns.scanShareCards = scan;
+    ns.scanShareCards = noop;
     ns.setSharePreview = setPreview;
-    ns.refreshShareCards = scan;
+    ns.refreshShareCards = noop;
     return ns;
   }
 
-  var api = { install: install, RULES: RULES };
+  var api = { install: install, RULES: RULES, buildCss: buildCss };
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
