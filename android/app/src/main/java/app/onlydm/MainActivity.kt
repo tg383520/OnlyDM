@@ -69,6 +69,7 @@ class MainActivity : Activity() {
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
 
         documentStartInstalled = installDocumentStart()
+        installBridge()
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -261,6 +262,106 @@ class MainActivity : Activity() {
         super.onResume()
         DmListenerService.clearOurs(this)
         syncBackground()
+        webView.evaluateJavascript(REFRESH_JS, null)
+    }
+
+    private fun installBridge() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+        try {
+            WebViewCompat.addWebMessageListener(
+                webView, "onlydmNative", setOf(BRIDGE_ORIGIN)
+            ) { _, message, sourceOrigin, isMainFrame, replyProxy ->
+                if (!isMainFrame || sourceOrigin.toString() != BRIDGE_ORIGIN) return@addWebMessageListener
+                when (val cmd = BridgeCommand.parse(message.data)) {
+                    is Command.Status -> replyProxy.postMessage(statusJson())
+                    is Command.Open -> openSetting(cmd.target)
+                    is Command.SetNotify ->
+                        getSharedPreferences(DmListenerService.PREFS, MODE_PRIVATE).edit()
+                            .putBoolean(DmListenerService.KEY_ENABLED, cmd.on).apply()
+                    null -> Unit
+                }
+            }
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "bridge failed: ${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun listenerGranted(): Boolean {
+        val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
+        if (Build.VERSION.SDK_INT >= 27) return nm.isNotificationListenerAccessGranted(listenerComponent())
+        val flat = android.provider.Settings.Secure.getString(contentResolver, "enabled_notification_listeners")
+        return flat?.split(":")?.any { it == listenerComponent().flattenToString() } == true
+    }
+
+    private fun listenerComponent() = android.content.ComponentName(this, DmListenerService::class.java)
+
+    private fun statusJson(): String {
+        val prefs = getSharedPreferences(DmListenerService.PREFS, MODE_PRIVATE)
+        val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
+        return org.json.JSONObject()
+            .put("notifyEnabled", prefs.getBoolean(DmListenerService.KEY_ENABLED, true))
+            .put("listenerGranted", listenerGranted())
+            .put("appNotifGranted", nm.areNotificationsEnabled())
+            .put("chromeChannelSeen", prefs.getString(DmListenerService.KEY_CHANNEL, null) != null)
+            .put("chromeLastSeen", prefs.getLong(DmListenerService.KEY_LAST_SEEN, 0L))
+            .toString()
+    }
+
+    private fun openSetting(target: String) {
+        val prefs = getSharedPreferences(DmListenerService.PREFS, MODE_PRIVATE)
+        val intent: Intent = when (target) {
+            "listener" ->
+                if (Build.VERSION.SDK_INT >= 30) {
+                    Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                        .putExtra(
+                            android.provider.Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                            listenerComponent().flattenToString()
+                        )
+                } else Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+            "appNotif" -> {
+                val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
+                if (Build.VERSION.SDK_INT >= 33 && !nm.areNotificationsEnabled()) {
+                    requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), REQ_NOTIF)
+                    return
+                }
+                Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+            }
+            "chromeChannel" -> {
+                val ch = prefs.getString(DmListenerService.KEY_CHANNEL, null)
+                if (ch != null) {
+                    Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, CHROME_PKG)
+                        .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, ch)
+                } else {
+                    Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, CHROME_PKG)
+                }
+            }
+            "chromeInstagram" -> {
+                val view = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/"))
+                    .addCategory(Intent.CATEGORY_BROWSABLE)
+                try {
+                    startActivity(Intent(view).setPackage(CHROME_PKG))
+                } catch (e: android.content.ActivityNotFoundException) {
+                    try { startActivity(view) } catch (e2: Exception) { Log.w(TAG, "open failed") }
+                } catch (e: Exception) {
+                    Log.w(TAG, "open failed: ${e.javaClass.simpleName}")
+                }
+                return
+            }
+            else -> return
+        }
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            Log.w(TAG, "open failed: ${e.javaClass.simpleName}")
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_NOTIF) webView.evaluateJavascript(REFRESH_JS, null)
     }
 
     private fun loadScripts(): String? {
@@ -465,6 +566,11 @@ class MainActivity : Activity() {
     companion object {
         private const val TAG = "OnlyDM"
         private const val REQ_FILE = 1301
+        private const val REQ_NOTIF = 1302
+        private const val BRIDGE_ORIGIN = "https://www.instagram.com"
+        private const val CHROME_PKG = "com.android.chrome"
+        private const val REFRESH_JS =
+            "window.__onlydm&&window.__onlydm.refreshNotifyStatus&&window.__onlydm.refreshNotifyStatus()"
         // 합치는 순서는 inject/bundle-order.json (assets)에 있고 inject/bundle.test.js가 같은 파일을 쓴다.
         private val ALLOWED_ORIGINS = setOf(
             "https://www.instagram.com", "https://instagram.com", "https://m.instagram.com",

@@ -124,3 +124,85 @@ test('R5 영어 화면에서는 영어 문구', () => {
   click(win, $(win, '#onlydm-settings-button'));
   assert.ok($(win, '[role=dialog]').textContent.includes('Share card preview'));
 });
+
+function fakeBridge(win) {
+  const sent = [];
+  const listeners = [];
+  win.onlydmNative = {
+    postMessage(m) { sent.push(m); },
+    addEventListener(type, fn) { if (type === 'message') listeners.push(fn); }
+  };
+  return { sent, reply(obj) { listeners.forEach((fn) => fn({ data: JSON.stringify(obj) })); } };
+}
+function openDlg(win) {
+  win.__onlydm.scanSettings();
+  click(win, $(win, '#onlydm-settings-button'));
+}
+const state = (win, t) => $(win, '[data-onlydm-check="' + t + '"]').getAttribute('data-onlydm-done');
+
+test('R6 창을 열면 status를 요청하고 응답대로 됨/안 됨이 표시된다', () => {
+  const win = setup('inbox');
+  const b = fakeBridge(win);
+  openDlg(win);
+  assert.deepStrictEqual(b.sent, ['{"cmd":"status"}']);
+  b.reply({ notifyEnabled: true, listenerGranted: true, appNotifGranted: false, chromeChannelSeen: false, chromeLastSeen: 0 });
+  assert.strictEqual($(win, '#onlydm-notify-toggle').getAttribute('aria-checked'), 'true');
+  assert.strictEqual(state(win, 'listener'), '1');
+  assert.strictEqual(state(win, 'appNotif'), '0');
+  assert.strictEqual(state(win, 'chromeChannel'), '0');
+  assert.strictEqual(state(win, 'chromeInstagram'), '0');
+  assert.ok($(win, '[role=dialog]').textContent.includes('아직 Chrome 인스타 알림을 받은 적 없음'));
+  b.reply({ notifyEnabled: false, listenerGranted: false, appNotifGranted: true, chromeChannelSeen: true, chromeLastSeen: 5 });
+  assert.strictEqual($(win, '#onlydm-notify-toggle').getAttribute('aria-checked'), 'false');
+  assert.strictEqual(state(win, 'listener'), '0');
+  assert.strictEqual(state(win, 'appNotif'), '1');
+  assert.strictEqual(state(win, 'chromeChannel'), '1');
+  assert.strictEqual(state(win, 'chromeInstagram'), '1');
+  assert.ok(!$(win, '[role=dialog]').textContent.includes('아직 Chrome'));
+});
+
+test('R6 열기 버튼은 정해진 JSON을 보내고 ③은 항상 누를 수 있다', () => {
+  const win = setup('inbox');
+  const b = fakeBridge(win);
+  openDlg(win);
+  for (const t of ['listener', 'appNotif', 'chromeChannel', 'chromeInstagram']) {
+    const btn = $(win, '[data-onlydm-open="' + t + '"]');
+    assert.ok(!btn.disabled);
+    click(win, btn);
+  }
+  assert.deepStrictEqual(b.sent.slice(1), [
+    '{"cmd":"open","target":"listener"}', '{"cmd":"open","target":"appNotif"}',
+    '{"cmd":"open","target":"chromeChannel"}', '{"cmd":"open","target":"chromeInstagram"}'
+  ]);
+  assert.strictEqual($(win, '[data-onlydm-open="chromeChannel"]').textContent, '확인하기');
+});
+
+test('R6 알림 스위치는 setNotify를 보낸다', () => {
+  const win = setup('inbox');
+  const b = fakeBridge(win);
+  openDlg(win);
+  b.reply({ notifyEnabled: true });
+  click(win, $(win, '#onlydm-notify-toggle'));
+  click(win, $(win, '#onlydm-notify-toggle'));
+  assert.deepStrictEqual(b.sent.slice(1), ['{"cmd":"setNotify","on":false}', '{"cmd":"setNotify","on":true}']);
+});
+
+test('R6 refreshNotifyStatus는 창이 열려 있을 때만 status를 다시 요청한다', () => {
+  const win = setup('inbox');
+  const b = fakeBridge(win);
+  win.__onlydm.refreshNotifyStatus();
+  assert.strictEqual(b.sent.length, 0);
+  openDlg(win);
+  win.__onlydm.refreshNotifyStatus();
+  assert.strictEqual(b.sent.length, 2);
+});
+
+test('R6 다리가 없으면 알림 구역이 비활성이고 안내가 보인다', () => {
+  const win = setup('inbox');
+  openDlg(win);
+  assert.ok($(win, '#onlydm-notify-toggle').disabled);
+  assert.ok($(win, '[data-onlydm-open="listener"]').disabled);
+  assert.ok($(win, '[data-onlydm-note]').textContent.length > 0);
+  click(win, $(win, '#onlydm-notify-toggle'));
+  assert.strictEqual($(win, '#onlydm-notify-toggle').getAttribute('aria-checked'), 'false');
+});

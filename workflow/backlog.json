@@ -966,18 +966,33 @@
       "epic": "E5",
       "title": "설정 창: 알림 켜기/끄기와 설정 점검 목록",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R7: addWebMessageListener가 origin https://www.instagram.com 만 허용하고, status / open(listener|appNotif|chromeChannel|chromeInstagram) / setNotify 외 명령은 무시한다. 명령 해석은 순수 함수로 단위 테스트",
         "R6: 톱니 설정 창에 '새 메시지 알림' 토글과 ①~④ 점검 항목(됨/안 됨 + 열기 버튼)이 있다. ③은 마지막으로 본 Chrome 인스타 채널 id로 ACTION_CHANNEL_NOTIFICATION_SETTINGS를 연다. ④는 Chrome으로 https://www.instagram.com/ 을 연다. jsdom 테스트로 상태에 따라 표시가 바뀜을 확인",
         "npm test와 android 빌드(단위 테스트 포함) 통과"
       ],
-      "base": null,
-      "author": null,
+      "base": "bd2692f9bd144534353bdcff3cf9a8a3230aa685",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-30T13:48:19.535Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-30T14:04:24.671Z"
+        }
+      ],
+      "created": "2026-11-30T13:48:19.535Z",
+      "updated": "2026-11-30T14:04:33.039Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     }
   ]
 }

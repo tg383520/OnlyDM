@@ -7,8 +7,22 @@
   var STYLE_ID = 'onlydm-settings-style';
 
   var TEXT = {
-    ko: { settings: '설정', preview: '공유 카드 미리보기', close: '닫기' },
-    en: { settings: 'Settings', preview: 'Share card preview', close: 'Close' }
+    ko: {
+      settings: '설정', preview: '공유 카드 미리보기', close: '닫기',
+      notify: '새 메시지 알림', open: '열기', verify: '확인하기', done: '됨', notDone: '안 됨',
+      checkListener: '알림 접근 허용', checkApp: 'OnlyDM 알림 권한',
+      checkChannel: 'Chrome 인스타 알림 무음', checkChrome: 'Chrome에서 인스타 로그인·알림 허용',
+      neverSeen: '아직 Chrome 인스타 알림을 받은 적 없음',
+      unavailable: '이 기기에서는 앱 설정 연결을 쓸 수 없어요'
+    },
+    en: {
+      settings: 'Settings', preview: 'Share card preview', close: 'Close',
+      notify: 'New message notifications', open: 'Open', verify: 'Check', done: 'Done', notDone: 'Not yet',
+      checkListener: 'Allow notification access', checkApp: 'OnlyDM notification permission',
+      checkChannel: 'Chrome Instagram notifications silent', checkChrome: 'Log in to Instagram in Chrome and allow notifications',
+      neverSeen: 'No Chrome Instagram notification received yet',
+      unavailable: 'App settings link is not available on this device'
+    }
   };
 
   function install(win) {
@@ -63,6 +77,132 @@
       if (d && d.parentNode) d.parentNode.removeChild(d);
     }
 
+    // ---- 새 메시지 알림 (네이티브 다리) ----
+    var lastStatus = null;
+    var bridgeHooked = false;
+
+    function bridge() { return win.onlydmNative || null; }
+    function send(obj) {
+      var b = bridge();
+      if (!b || typeof b.postMessage !== 'function') return;
+      try { b.postMessage(JSON.stringify(obj)); } catch (e) {}
+    }
+    function requestStatus() { send({ cmd: 'status' }); }
+
+    function onBridgeMessage(ev) {
+      var data = ev && ev.data;
+      if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { return; } }
+      if (!data || typeof data !== 'object') return;
+      lastStatus = data;
+      renderStatus();
+    }
+    function hookBridge() {
+      var b = bridge();
+      if (!b || bridgeHooked) return;
+      bridgeHooked = true;
+      if (typeof b.addEventListener === 'function') b.addEventListener('message', onBridgeMessage);
+      else b.onmessage = onBridgeMessage;
+    }
+
+    var ROWS = [
+      { target: 'listener', key: 'listenerGranted', label: 'checkListener' },
+      { target: 'appNotif', key: 'appNotifGranted', label: 'checkApp' },
+      { target: 'chromeChannel', key: 'chromeChannelSeen', label: 'checkChannel', confirm: true },
+      { target: 'chromeInstagram', key: 'chromeChannelSeen', label: 'checkChrome' }
+    ];
+
+    function buildNotifySection(tx) {
+      var sec = doc.createElement('div');
+      sec.setAttribute('data-onlydm-notify', '1');
+      var h = doc.createElement('div');
+      h.textContent = tx.notify;
+      h.style.fontWeight = 'bold';
+      h.style.marginTop = '8px';
+      sec.appendChild(h);
+      var available = !!bridge();
+      var row = doc.createElement('div');
+      row.setAttribute('data-onlydm-row', '1');
+      var label = doc.createElement('span');
+      label.textContent = tx.notify;
+      var sw = doc.createElement('button');
+      sw.type = 'button';
+      sw.id = 'onlydm-notify-toggle';
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('aria-label', tx.notify);
+      sw.setAttribute('aria-checked', 'false');
+      sw.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (sw.disabled) return;
+        var next = sw.getAttribute('aria-checked') !== 'true';
+        sw.setAttribute('aria-checked', next ? 'true' : 'false');
+        if (lastStatus) lastStatus.notifyEnabled = next;
+        send({ cmd: 'setNotify', on: next });
+      });
+      row.appendChild(label);
+      row.appendChild(sw);
+      sec.appendChild(row);
+      ROWS.forEach(function (r, i) {
+        var rw = doc.createElement('div');
+        rw.setAttribute('data-onlydm-row', '1');
+        rw.setAttribute('data-onlydm-check', r.target);
+        var txt = doc.createElement('span');
+        var name = doc.createElement('span');
+        name.textContent = (i + 1) + '. ' + tx[r.label];
+        var state = doc.createElement('span');
+        state.setAttribute('data-onlydm-state', '1');
+        state.style.display = 'block';
+        state.style.fontSize = '12px';
+        txt.appendChild(name);
+        txt.appendChild(state);
+        var btn = doc.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('data-onlydm-open', r.target);
+        btn.textContent = r.confirm ? tx.verify : tx.open;
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (btn.disabled) return;
+          send({ cmd: 'open', target: r.target });
+        });
+        rw.appendChild(txt);
+        rw.appendChild(btn);
+        sec.appendChild(rw);
+      });
+      var note = doc.createElement('div');
+      note.setAttribute('data-onlydm-note', '1');
+      note.style.fontSize = '12px';
+      sec.appendChild(note);
+      if (!available) {
+        sw.disabled = true;
+        var bs = sec.querySelectorAll('[data-onlydm-open]');
+        for (var i = 0; i < bs.length; i++) bs[i].disabled = true;
+        note.textContent = tx.unavailable;
+      }
+      return sec;
+    }
+
+    function renderStatus() {
+      var d = doc.getElementById(DLG_ID);
+      if (!d || !lastStatus) return;
+      var tx = t();
+      var s = lastStatus;
+      var sw = d.querySelector('#onlydm-notify-toggle');
+      if (sw) sw.setAttribute('aria-checked', s.notifyEnabled === false ? 'false' : 'true');
+      ROWS.forEach(function (r) {
+        var rw = d.querySelector('[data-onlydm-check="' + r.target + '"]');
+        if (!rw) return;
+        var st = rw.querySelector('[data-onlydm-state]');
+        var done = !!s[r.key];
+        rw.setAttribute('data-onlydm-done', done ? '1' : '0');
+        var msg = done ? tx.done : tx.notDone;
+        if (r.key === 'chromeChannelSeen' && !done) msg += ' · ' + tx.neverSeen;
+        st.textContent = msg;
+      });
+    }
+
+    function refreshNotifyStatus() {
+      if (doc.getElementById(DLG_ID)) requestStatus();
+    }
+
     function openDialog() {
       if (doc.getElementById(DLG_ID) || !doc.body) return;
       ensureStyle();
@@ -98,11 +238,15 @@
       close.textContent = tx.close;
       close.addEventListener('click', function (e) { e.stopPropagation(); closeDialog(); });
       panel.appendChild(row);
+      panel.appendChild(buildNotifySection(tx));
       panel.appendChild(close);
       panel.addEventListener('click', function (e) { e.stopPropagation(); });
       d.appendChild(panel);
       d.addEventListener('click', closeDialog);
       doc.body.appendChild(d);
+      hookBridge();
+      if (lastStatus) renderStatus();
+      requestStatus();
     }
 
     function makeButton() {
@@ -149,6 +293,7 @@
     }
     schedule();
 
+    ns.refreshNotifyStatus = refreshNotifyStatus;
     ns.scanSettings = scan;
     ns.setSharePreviewSetting = setPreview;
     return ns;
