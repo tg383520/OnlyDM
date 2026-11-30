@@ -1098,18 +1098,33 @@
       "epic": "E5",
       "title": "미리보기가 안 맞으면 맨 위 안 읽은 대화로 (보낸 사람 찾기·채팅방 열기)",
       "size": "quick",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "inject/openchat.js: findChatByPreview와 openChatByPreview가 미리보기 정확히 일치하는 줄이 없으면, 이름 span 굵기 600 이상인(안 읽은) 줄 중 맨 위 줄을 쓴다. 안 읽은 줄도 없으면 null/false. 정확히 일치가 있으면 그것이 우선(안 읽음 우선 규칙은 유지)",
         "jsdom 테스트: 일치 없음+안 읽은 줄 2개 → 위쪽 것, 일치 없음+안 읽은 줄 없음 → null, 아래쪽 정확 일치가 위쪽 안 읽은 줄(불일치)보다 우선. 기존 openchat 테스트 통과",
         "docs/ig-web-structure.md에 '안 읽은 메시지가 여러 개면 미리보기가 요약 문구로 바뀐다(2026-11-30 관찰)' 한 줄 추가. 게이트 통과"
       ],
-      "base": null,
-      "author": null,
+      "base": "867ca15542205e8b986e9fa65b086f57e1a7be8c",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-30T14:41:12.176Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-30T14:42:28.195Z"
+        }
+      ],
+      "created": "2026-11-30T14:41:12.176Z",
+      "updated": "2026-11-30T14:42:40.016Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     }
   ]
 }

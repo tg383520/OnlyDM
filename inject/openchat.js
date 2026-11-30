@@ -40,9 +40,11 @@
       var rows = doc.querySelectorAll('[role=button]');
       var best = null;
       var bestBold = false;
+      var firstUnread = null;
       for (var i = 0; i < rows.length; i++) {
         var titleSpan = rows[i].querySelector('span[title]');
         if (!titleSpan) continue;
+        if (!firstUnread && weight(titleSpan) >= 600) firstUnread = rows[i];
         var spans = rows[i].querySelectorAll('span');
         var hit = false;
         for (var j = 0; j < spans.length; j++) {
@@ -54,7 +56,8 @@
         var bold = weight(titleSpan) >= 600;
         if (!best || (bold && !bestBold)) { best = rows[i]; bestBold = bold; }
       }
-      return best;
+      // 일치하는 줄이 없으면(여러 개 안 읽음이면 요약 문구) 맨 위 안 읽은 줄.
+      return best || firstUnread;
     }
 
     function findChatByPreview(body) {

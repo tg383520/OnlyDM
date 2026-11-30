@@ -18,6 +18,8 @@ WebView 원격 디버깅(debug 빌드)으로 구조만 관찰. 이름·메시지
 | 릴스 덮개 | 넘기기 | `overflow-y: scroll; scroll-snap-type: y mandatory`이고 `video`를 담은 div. 영상 3개 미리 쌓임 |
 | 릴스 덮개 | 닫기 | 덮개 안 왼쪽 위 `svg[aria-label="닫기"]`의 `[role=button]` |
 
+DM 목록: 안 읽은 메시지가 여러 개면 미리보기가 요약 문구로 바뀐다(2026-11-30 관찰). 그래서 알림 본문과 안 맞으면 이름 굵기 600 이상인 맨 위 줄을 쓴다.
+
 ## 대화방 입력줄 (2026-11-30)
 - 입력줄 = `[role=textbox][contenteditable]`를 담은 column div의 부모(flex row). 그 부모가 둥근 상자(border-radius 22px).
 - 빈 상태 오른쪽 버튼 묶음: `음성 클립`, 숨은 `input[type=file]`(accept `.png,.jpg,.jpeg`, multiple — **동영상 안 받음**), `사진 또는 동영상 추가`, `GIF 또는 스티커를 선택하세요`.
