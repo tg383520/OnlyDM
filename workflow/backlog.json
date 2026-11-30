@@ -1059,6 +1059,24 @@
         "anthropic"
       ],
       "issues": []
+    },
+    {
+      "id": "T27",
+      "epic": "E5",
+      "title": "화면 없는 웹뷰에 화면 크기 주기 (이름 찾기 0줄 문제)",
+      "size": "quick",
+      "status": "todo",
+      "acceptance": [
+        "ChatLookup의 화면 없는 WebView가 만들어질 때 기기 화면 크기(DisplayMetrics 너비·높이, 0이면 411x840dp 상당)로 measure(EXACTLY)와 layout을 호출해 innerWidth·innerHeight가 0이 아니게 된다. 크기 계산은 순수 함수로 단위 테스트",
+        "디버그 빌드(FLAG_DEBUGGABLE)에서만 화면 없는 WebView도 WebView.setWebContentsDebuggingEnabled(true)로 검사할 수 있다(실기기 진단용). 릴리스 동작은 그대로",
+        "게이트(npm test, 단위 테스트, android 빌드) 통과"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-30T14:37:53.182Z"
     }
   ]
 }
