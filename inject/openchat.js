@@ -26,10 +26,46 @@
       return null;
     }
 
-    // 정확히 같은 이름의 대화 행을 눌러 연다. 목록이 늦게 뜨면 최대 8초 기다리고, 없으면 조용히 포기한다.
-    function openChatByName(name) {
-      var want = String(name == null ? '' : name).trim();
-      if (!want || !onInbox()) return Promise.resolve(false);
+    function weight(el) {
+      var w = 400;
+      try { w = parseInt(win.getComputedStyle(el).fontWeight, 10); } catch (e) { w = 400; }
+      if (isNaN(w)) w = /^bold/.test(String(el.style && el.style.fontWeight)) ? 700 : 400;
+      return w;
+    }
+
+    // 미리보기 잎 span 글자가 본문과 정확히 같은 줄의 이름. 안 읽음(굵기 600 이상)을 먼저, 그다음 위쪽.
+    function findRowByPreview(body) {
+      var want = String(body == null ? '' : body).trim();
+      if (!want || !onInbox()) return null;
+      var rows = doc.querySelectorAll('[role=button]');
+      var best = null;
+      var bestBold = false;
+      for (var i = 0; i < rows.length; i++) {
+        var titleSpan = rows[i].querySelector('span[title]');
+        if (!titleSpan) continue;
+        var spans = rows[i].querySelectorAll('span');
+        var hit = false;
+        for (var j = 0; j < spans.length; j++) {
+          var sp = spans[j];
+          if (sp === titleSpan || sp.children.length > 0) continue;
+          if (String(sp.textContent || '').trim() === want) { hit = true; break; }
+        }
+        if (!hit) continue;
+        var bold = weight(titleSpan) >= 600;
+        if (!best || (bold && !bestBold)) { best = rows[i]; bestBold = bold; }
+      }
+      return best;
+    }
+
+    function findChatByPreview(body) {
+      var row = findRowByPreview(body);
+      if (!row) return null;
+      var t = row.querySelector('span[title]');
+      return String(t.getAttribute('title') || '').trim() || null;
+    }
+
+    // 행을 찾을 때까지 최대 8초 기다렸다가 누른다. 없으면 조용히 포기한다.
+    function waitAndClick(find) {
       return new Promise(function (resolve) {
         var done = false;
         var obs = null;
@@ -42,7 +78,7 @@
           resolve(ok);
         }
         function attempt() {
-          var row = findRow(want);
+          var row = find();
           if (!row) return false;
           row.click();
           finish(true);
@@ -51,13 +87,28 @@
         if (attempt()) return;
         if (typeof win.MutationObserver === 'function' && doc.documentElement) {
           obs = new win.MutationObserver(function () { attempt(); });
-          obs.observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['title'] });
+          obs.observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['title'], characterData: true });
         }
         timer = win.setTimeout(function () { finish(false); }, WAIT_MS);
       });
     }
 
+    // 정확히 같은 이름의 대화 행을 눌러 연다.
+    function openChatByName(name) {
+      var want = String(name == null ? '' : name).trim();
+      if (!want || !onInbox()) return Promise.resolve(false);
+      return waitAndClick(function () { return findRow(want); });
+    }
+
+    function openChatByPreview(body) {
+      var want = String(body == null ? '' : body).trim();
+      if (!want || !onInbox()) return Promise.resolve(false);
+      return waitAndClick(function () { return findRowByPreview(want); });
+    }
+
     ns.openChatByName = openChatByName;
+    ns.findChatByPreview = findChatByPreview;
+    ns.openChatByPreview = openChatByPreview;
     return ns;
   }
 

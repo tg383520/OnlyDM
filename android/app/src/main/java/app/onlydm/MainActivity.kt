@@ -42,12 +42,14 @@ class MainActivity : Activity() {
     private var fileParams: WebChromeClient.FileChooserParams? = null
     private val cameraUris = mutableListOf<Uri>()
     private var pendingChat: String? = null
+    private var pendingIsPreview = false
     private var dispatchTries = 0
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pendingChat = chatNameOf(intent)
+        pendingChat = chatNameOf(intent) ?: previewOf(intent)
+        pendingIsPreview = chatNameOf(intent) == null && pendingChat != null
         webView = WebView(this)
         container = FrameLayout(this)
         container.addView(
@@ -177,14 +179,19 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val name = chatNameOf(intent) ?: return
+        val byName = chatNameOf(intent)
+        val name = byName ?: previewOf(intent) ?: return
         pendingChat = name
+        pendingIsPreview = byName == null
         dispatchTries = 0
         dispatchPendingChat()
     }
 
     private fun chatNameOf(i: Intent?): String? =
         i?.getStringExtra(DmListenerService.EXTRA_CHAT)?.takeIf { it.isNotBlank() }
+
+    private fun previewOf(i: Intent?): String? =
+        i?.getStringExtra(DmListenerService.EXTRA_PREVIEW)?.takeIf { it.isNotBlank() }
 
     // 받은편지함이 떠 있으면 JS 함수를 부르고 이름을 비운다. 아니면 받은편지함으로 가거나 잠시 뒤 다시 본다(이름은 로그에 남기지 않는다).
     private fun dispatchPendingChat() {
@@ -193,7 +200,7 @@ class MainActivity : Activity() {
             if (pendingChat != name) return@evaluateJavascript
             if (raw == "\"inbox\"") {
                 pendingChat = null
-                webView.evaluateJavascript(OpenChatJs.build(name), null)
+                webView.evaluateJavascript(if (pendingIsPreview) OpenChatJs.buildPreview(name) else OpenChatJs.build(name), null)
             } else if (dispatchTries++ < 10) {
                 if (dispatchTries == 1 && webView.url?.contains("/direct/inbox") != true) {
                     webView.loadUrl(START_URL) // 로드가 끝나면 onPageFinished가 다시 부른다

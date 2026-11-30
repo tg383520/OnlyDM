@@ -26,4 +26,17 @@ class DmNotifLogicTest {
         assertEquals(listOf(1, 2), DmNotifLogic.trim(listOf(1, 2)))
         assertEquals(listOf(3, 4, 5, 6, 7, 8), DmNotifLogic.trim((1..8).toList()))
     }
+
+    @Test fun displayNameFallsBackToInstagram() {
+        assertEquals("Instagram", DmNotifLogic.displayName(null))
+        assertEquals("Instagram", DmNotifLogic.displayName("  "))
+        assertEquals("kim", DmNotifLogic.displayName("kim"))
+    }
+
+    @Test fun circleMath() {
+        assertEquals(40, DmNotifLogic.circleSide(100, 40))
+        assertEquals(-30f, DmNotifLogic.circleOffsetX(100, 40), 0f)
+        assertEquals(0f, DmNotifLogic.circleOffsetY(40, 40), 0f)
+        assertEquals(20f, DmNotifLogic.circleRadius(40), 0f)
+    }
 }

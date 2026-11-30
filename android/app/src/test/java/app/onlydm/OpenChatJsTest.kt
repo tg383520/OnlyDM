@@ -2,6 +2,7 @@ package app.onlydm
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OpenChatJsTest {
@@ -21,6 +22,12 @@ class OpenChatJsTest {
         assertEquals(prefix + "\"a\\nb\")", js)
     }
 
+    @Test fun previewCallQuotesBody() {
+        val js = OpenChatJs.buildPreview("a\"</b>\n")
+        assertFalse(js.contains("\n"))
+        assertFalse(js.contains("</"))
+        assertTrue(js.startsWith("window.__onlydm&&window.__onlydm.openChatByPreview&&window.__onlydm.openChatByPreview(\"a\\\""))
+    }
     @Test fun scriptCloseTagIsEscaped() {
         val js = OpenChatJs.build("</script>")
         assertFalse(js.contains("</"))

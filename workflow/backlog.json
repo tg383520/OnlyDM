@@ -999,18 +999,33 @@
       "epic": "E5",
       "title": "1:1 알림: 원형 사진·빈 이름 금지·미리보기로 채팅방 열기",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R9: 주입 JS에 findChatByPreview(body)가 있어 DM 목록에서 미리보기 잎 span 글자가 본문과 정확히 같은 줄의 span[title]을 돌려준다(안 읽음=이름 굵기 600 이상 우선, 그다음 위쪽). openChatByPreview(body)는 그 줄을 누른다. jsdom 테스트: 정확히 같음/부분 일치는 안 됨/안 읽음 우선/없으면 null",
         "알림 intent에 채팅 이름이 없으면 본문을 extra(onlydm.preview)로 넣고, MainActivity는 이름이 없을 때 openChatByPreview를 부른다(JSONObject.quote로 안전하게, 순수 함수 단위 테스트)",
         "보낸 사람이 없을 때 Person 이름·대화 제목이 빈 문자열이 아니라 'Instagram'이다. largeIcon과 Person 아이콘은 원형으로 잘라 넣는다(원형 자르기는 크기 계산 등 순수 부분 단위 테스트). 게이트 통과"
       ],
-      "base": null,
-      "author": null,
+      "base": "d78e2e2c14977044518d21a4a9d5072b45db29e9",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-30T14:19:34.875Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-30T14:21:46.739Z"
+        }
+      ],
+      "created": "2026-11-30T14:19:34.875Z",
+      "updated": "2026-11-30T14:21:54.976Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     },
     {
       "id": "T26",

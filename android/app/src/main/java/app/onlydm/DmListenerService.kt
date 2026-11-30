@@ -7,6 +7,9 @@ import android.app.PendingIntent
 import android.app.Person
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Path
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.notification.NotificationListenerService
@@ -65,7 +68,7 @@ class DmListenerService : NotificationListenerService() {
         ensureChannel(nm)
         val key = DmNotifLogic.chatKey(m.chat, m.sender)
         val tag = DmNotifLogic.notificationTag(key)
-        val large = sbn.notification.getLargeIcon()
+        val large = circular(sbn.notification.getLargeIcon())
         val entries = synchronized(history) {
             val list = history.getOrPut(key) { mutableListOf() }
             list.add(Entry(m.sender, m.body, sbn.postTime, large))
@@ -74,17 +77,19 @@ class DmListenerService : NotificationListenerService() {
             trimmed.toList()
         }
 
-        val me = if (Build.VERSION.SDK_INT >= 28) Person.Builder().setName("").build() else null
+        val me = if (Build.VERSION.SDK_INT >= 28) Person.Builder().setName(DmNotifLogic.displayName(null)).build() else null
         val style = if (me != null) Notification.MessagingStyle(me) else
-            @Suppress("DEPRECATION") Notification.MessagingStyle("")
+            @Suppress("DEPRECATION") Notification.MessagingStyle(DmNotifLogic.displayName(null))
         val group = m.chat != null && m.chat != m.sender
         if (group) {
             style.setConversationTitle(m.chat)
             if (Build.VERSION.SDK_INT >= 28) style.setGroupConversation(true)
+        } else {
+            style.setConversationTitle(DmNotifLogic.displayName(m.chat ?: m.sender))
         }
         for (e in entries) {
             if (Build.VERSION.SDK_INT >= 28) {
-                val pb = Person.Builder().setName(e.sender ?: m.chat ?: "")
+                val pb = Person.Builder().setName(DmNotifLogic.displayName(e.sender ?: m.chat))
                 if (e.icon != null) pb.setIcon(e.icon)
                 style.addMessage(Notification.MessagingStyle.Message(e.body, e.time, pb.build()))
             } else {
@@ -95,7 +100,8 @@ class DmListenerService : NotificationListenerService() {
 
         val open = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        (m.chat ?: m.sender)?.let { open.putExtra(EXTRA_CHAT, it) }
+        val chatName = m.chat ?: m.sender
+        if (chatName != null) open.putExtra(EXTRA_CHAT, chatName) else open.putExtra(EXTRA_PREVIEW, m.body)
         // 대화마다 Intent가 달라지도록 data Uri에 키를 넣어 PendingIntent가 서로 덮어쓰지 않게 한다.
         open.data = android.net.Uri.Builder().scheme("onlydm").authority("chat").appendPath(key).build()
         val pi = PendingIntent.getActivity(
@@ -136,6 +142,29 @@ class DmListenerService : NotificationListenerService() {
         }
     }
 
+    // 큰 아이콘을 원형으로 자른다. 실패하면 원래 아이콘을 쓴다.
+    private fun circular(icon: Icon?): Icon? {
+        if (icon == null) return null
+        return try {
+            val d = icon.loadDrawable(this) ?: return icon
+            val w = d.intrinsicWidth.takeIf { it > 0 } ?: 128
+            val h = d.intrinsicHeight.takeIf { it > 0 } ?: 128
+            val side = DmNotifLogic.circleSide(w, h)
+            val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+            val c = Canvas(out)
+            val path = Path()
+            val r = DmNotifLogic.circleRadius(side)
+            path.addCircle(r, r, r, Path.Direction.CW)
+            c.clipPath(path)
+            c.translate(DmNotifLogic.circleOffsetX(w, side), DmNotifLogic.circleOffsetY(h, side))
+            d.setBounds(0, 0, w, h)
+            d.draw(c)
+            Icon.createWithBitmap(out)
+        } catch (e: Exception) {
+            icon
+        }
+    }
+
     private fun ensureChannel(nm: NotificationManager) {
         val name = if (Locale.getDefault().language == "ko") "새 메시지" else "New messages"
         nm.createNotificationChannel(
@@ -150,6 +179,7 @@ class DmListenerService : NotificationListenerService() {
         const val KEY_LAST_SEEN = "chrome_ig_last_seen"
         const val CHANNEL_ID = "dm"
         const val EXTRA_CHAT = "onlydm.chat"
+        const val EXTRA_PREVIEW = "onlydm.preview"
 
         private val history = HashMap<String, MutableList<Entry>>()
 
