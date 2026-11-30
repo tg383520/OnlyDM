@@ -934,17 +934,32 @@
       "epic": "E5",
       "title": "알림 누르면 그 채팅방 열기",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R5: 주입 JS에 채팅 이름으로 DM 목록 항목을 찾아 여는 함수가 있고 jsdom 테스트로 같은 이름 항목 클릭, 없으면 아무것도 안 함, 비슷한 이름(부분 일치)과 정확히 같은 이름을 구분함을 확인한다",
         "MainActivity가 알림 intent의 채팅 이름을 받아(onCreate·onNewIntent) 목록이 뜬 뒤 그 함수를 부르고, 이름은 JS 문자열로 안전하게 인코딩한다(JSONObject.quote 등). 게이트 통과"
       ],
-      "base": null,
-      "author": null,
+      "base": "57756121d2c8195e5213652b3acefab7be565c19",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-30T13:48:19.446Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-30T14:01:35.932Z"
+        }
+      ],
+      "created": "2026-11-30T13:48:19.446Z",
+      "updated": "2026-11-30T14:01:44.858Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     },
     {
       "id": "T24",

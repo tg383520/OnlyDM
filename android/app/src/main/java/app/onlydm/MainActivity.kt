@@ -41,10 +41,13 @@ class MainActivity : Activity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var fileParams: WebChromeClient.FileChooserParams? = null
     private val cameraUris = mutableListOf<Uri>()
+    private var pendingChat: String? = null
+    private var dispatchTries = 0
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingChat = chatNameOf(intent)
         webView = WebView(this)
         container = FrameLayout(this)
         container.addView(
@@ -86,6 +89,8 @@ class MainActivity : Activity() {
                 CookieManager.getInstance().flush()
                 if (!documentStartInstalled) injectScripts(view)
                 syncBackground()
+                dispatchTries = 0
+                dispatchPendingChat()
             }
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
@@ -161,10 +166,42 @@ class MainActivity : Activity() {
             )
         }
 
-        if (savedInstanceState == null) {
+        if (savedInstanceState == null || pendingChat != null) {
             webView.loadUrl(START_URL)
         } else {
             webView.restoreState(savedInstanceState)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val name = chatNameOf(intent) ?: return
+        pendingChat = name
+        dispatchTries = 0
+        dispatchPendingChat()
+    }
+
+    private fun chatNameOf(i: Intent?): String? =
+        i?.getStringExtra(DmListenerService.EXTRA_CHAT)?.takeIf { it.isNotBlank() }
+
+    // 받은편지함이 떠 있으면 JS 함수를 부르고 이름을 비운다. 아니면 받은편지함으로 가거나 잠시 뒤 다시 본다(이름은 로그에 남기지 않는다).
+    private fun dispatchPendingChat() {
+        val name = pendingChat ?: return
+        webView.evaluateJavascript(PAGE_JS) { raw ->
+            if (pendingChat != name) return@evaluateJavascript
+            if (raw == "\"inbox\"") {
+                pendingChat = null
+                webView.evaluateJavascript(OpenChatJs.build(name), null)
+            } else if (dispatchTries++ < 10) {
+                if (dispatchTries == 1 && webView.url?.contains("/direct/inbox") != true) {
+                    webView.loadUrl(START_URL) // 로드가 끝나면 onPageFinished가 다시 부른다
+                } else {
+                    webView.postDelayed({ dispatchPendingChat() }, 500)
+                }
+            } else {
+                pendingChat = null
+            }
         }
     }
 
@@ -441,6 +478,7 @@ class MainActivity : Activity() {
         private const val REVERT_JS = "window.__onlydm&&window.__onlydm.revert&&window.__onlydm.revert()"
         private const val CLOSE_OVERLAY_JS =
             "(window.__onlydm&&window.__onlydm.closeOverlay&&window.__onlydm.closeOverlay())?'1':'0'"
+        private const val PAGE_JS = "document.documentElement.getAttribute('data-onlydm-page')"
         private const val START_URL = "https://www.instagram.com/direct/inbox/"
     }
 }
