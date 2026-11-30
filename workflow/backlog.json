@@ -479,7 +479,7 @@
           "round": 2
         }
       ],
-      "crossReview": "pending"
+      "crossReview": "done"
     },
     {
       "id": "T13",
@@ -1165,7 +1165,7 @@
           "round": 1
         }
       ],
-      "crossReview": "pending"
+      "crossReview": "done"
     }
   ]
 }
