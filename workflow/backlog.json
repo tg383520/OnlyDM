@@ -811,18 +811,73 @@
       "epic": "E5",
       "title": "Kotlin 단위 테스트 게이트 + DmNotifParser",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R2: android에 JUnit 단위 테스트가 생기고 scripts/android-build.mjs가 testDebugUnitTest도 실행해 실패하면 게이트가 실패한다",
         "R1: DmNotifParser 테스트 — 다른 패키지/다른 사이트 채널은 Ignore, '읽지 않은 알림이 있습니다'는 Drop, 'A님이 B에: C'는 Message(A,B,C), 'A: C'는 Message(A,null,C), 모르는 인스타 문구는 본문 그대로 Message. 내용에 ':'가 더 있어도 첫 구분만 쓴다",
         "규칙(패키지, 채널 접두어 web:https://www.instagram.com, 일반 문구 목록, 정규식)이 한 객체에 모여 있다. npm test와 android 빌드 통과"
       ],
-      "base": null,
-      "author": null,
+      "base": "e770d9a86af34d96bbbfde13599c9c7140b3a661",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-30T13:48:19.273Z"
+      "calls": 3,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 2,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-30T13:51:01.524Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-30T13:52:32.538Z"
+        },
+        {
+          "round": 3,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-30T13:53:38.636Z"
+        }
+      ],
+      "created": "2026-11-30T13:48:19.273Z",
+      "updated": "2026-11-30T13:53:46.935Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "android/app/src/main/java/app/onlydm/DmNotifParser.kt:24 | Instagram 판단이 채널 ID와 subText 중 하나만 일치해도 통과합니다. 다른 채널인데 subText가 `www.instagram.com`이면 `Message`나 `Drop`으로 처리되어 “다른 채널은 Ignore” 기준을 어깁니다. 채널이 존재하면 Instagram 채널인지 먼저 확인하고, 채널이 없는 경우에만 subText를 대체 근거로 허용하세요. | 제안: 비 Instagram 채널이 주어졌을 때 subText가 일치해도 `Ignore`를 반환하도록 처리",
+          "status": "resolved",
+          "round": 1
+        },
+        {
+          "id": "R1-B2",
+          "severity": "blocking",
+          "text": "android/app/src/main/java/app/onlydm/DmNotifParser.kt:24 | `startsWith`는 `web:https://www.instagram.com.evil` 같은 다른 채널 ID도 Instagram 채널로 인정합니다. | 제안: 허용된 채널 형식과 정확히 일치하는지 확인하세요",
+          "status": "resolved",
+          "round": 1
+        },
+        {
+          "id": "R2-B1",
+          "severity": "blocking",
+          "text": "android/app/src/main/java/app/onlydm/DmNotifParser.kt:28 | Unrecognized text is returned after `trim()`, so its body is not preserved as-is when it has leading or trailing whitespace. | Preserve the original text for the unrecognized-message fallback.",
+          "status": "resolved",
+          "round": 2
+        }
+      ]
     },
     {
       "id": "T22",

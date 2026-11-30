@@ -36,7 +36,7 @@ if (!existsSync(lp) || readFileSync(lp, 'utf8') !== content) writeFileSync(lp, c
 
 const gradlew = join(androidDir, process.platform === 'win32' ? 'gradlew.bat' : 'gradlew');
 // Node는 셸 없이 .bat를 직접 실행하지 못하므로 cmd.exe에 인자 배열로 넘긴다.
-const cmd = process.platform === 'win32' ? [process.env.ComSpec || 'cmd.exe', ['/d', '/c', gradlew, 'assembleDebug', '--console=plain']] : [gradlew, ['assembleDebug', '--console=plain']];
+const cmd = process.platform === 'win32' ? [process.env.ComSpec || 'cmd.exe', ['/d', '/c', gradlew, 'testDebugUnitTest', 'assembleDebug', '--console=plain']] : [gradlew, ['testDebugUnitTest', 'assembleDebug', '--console=plain']];
 const r = spawnSync(cmd[0], cmd[1], {
   cwd: androidDir,
   env,
