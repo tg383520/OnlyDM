@@ -28,6 +28,13 @@
       "spec": "specs/E4.md",
       "status": "done",
       "created": "2026-11-30T13:01:39.567Z"
+    },
+    {
+      "id": "E5",
+      "title": "새 메시지 알림 (Chrome 웹 푸시 넘겨받기)",
+      "spec": "specs/E5.md",
+      "status": "open",
+      "created": "2026-11-30T13:48:19.189Z"
     }
   ],
   "tasks": [
@@ -798,6 +805,77 @@
           "round": 1
         }
       ]
+    },
+    {
+      "id": "T21",
+      "epic": "E5",
+      "title": "Kotlin 단위 테스트 게이트 + DmNotifParser",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R2: android에 JUnit 단위 테스트가 생기고 scripts/android-build.mjs가 testDebugUnitTest도 실행해 실패하면 게이트가 실패한다",
+        "R1: DmNotifParser 테스트 — 다른 패키지/다른 사이트 채널은 Ignore, '읽지 않은 알림이 있습니다'는 Drop, 'A님이 B에: C'는 Message(A,B,C), 'A: C'는 Message(A,null,C), 모르는 인스타 문구는 본문 그대로 Message. 내용에 ':'가 더 있어도 첫 구분만 쓴다",
+        "규칙(패키지, 채널 접두어 web:https://www.instagram.com, 일반 문구 목록, 정규식)이 한 객체에 모여 있다. npm test와 android 빌드 통과"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-30T13:48:19.273Z"
+    },
+    {
+      "id": "T22",
+      "epic": "E5",
+      "title": "알림 넘겨받기 서비스와 OnlyDM 알림",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R3: NotificationListenerService가 매니페스트에 BIND_NOTIFICATION_LISTENER_SERVICE로 선언되고, Chrome 인스타 알림이면 파싱보다 먼저 cancelNotification을 부른다. Ignore는 아무것도 안 한다. onListenerConnected에서 떠 있는 Chrome 인스타 알림을 정리한다",
+        "R4: 채널 dm(높은 중요도), 채팅방별 MessagingStyle + 묶음 요약, largeIcon 전달, 누르면 MainActivity(채팅 이름 extra 포함). 앱이 앞에 오면 OnlyDM DM 알림을 지운다. POST_NOTIFICATIONS 선언. 알림 끄기 설정(SharedPreferences)이면 Chrome 알림을 지우지도 띄우지도 않는다",
+        "알림 내용을 Log·파일에 쓰지 않는다(코드에 Log 호출 없음). 알림 만들기 로직 중 순수 부분(알림 id·묶음 키 계산 등)은 단위 테스트. 게이트 통과"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-30T13:48:19.358Z"
+    },
+    {
+      "id": "T23",
+      "epic": "E5",
+      "title": "알림 누르면 그 채팅방 열기",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R5: 주입 JS에 채팅 이름으로 DM 목록 항목을 찾아 여는 함수가 있고 jsdom 테스트로 같은 이름 항목 클릭, 없으면 아무것도 안 함, 비슷한 이름(부분 일치)과 정확히 같은 이름을 구분함을 확인한다",
+        "MainActivity가 알림 intent의 채팅 이름을 받아(onCreate·onNewIntent) 목록이 뜬 뒤 그 함수를 부르고, 이름은 JS 문자열로 안전하게 인코딩한다(JSONObject.quote 등). 게이트 통과"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-30T13:48:19.446Z"
+    },
+    {
+      "id": "T24",
+      "epic": "E5",
+      "title": "설정 창: 알림 켜기/끄기와 설정 점검 목록",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R7: addWebMessageListener가 origin https://www.instagram.com 만 허용하고, status / open(listener|appNotif|chromeChannel|chromeInstagram) / setNotify 외 명령은 무시한다. 명령 해석은 순수 함수로 단위 테스트",
+        "R6: 톱니 설정 창에 '새 메시지 알림' 토글과 ①~④ 점검 항목(됨/안 됨 + 열기 버튼)이 있다. ③은 마지막으로 본 Chrome 인스타 채널 id로 ACTION_CHANNEL_NOTIFICATION_SETTINGS를 연다. ④는 Chrome으로 https://www.instagram.com/ 을 연다. jsdom 테스트로 상태에 따라 표시가 바뀜을 확인",
+        "npm test와 android 빌드(단위 테스트 포함) 통과"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-11-30T13:48:19.535Z"
     }
   ]
 }
