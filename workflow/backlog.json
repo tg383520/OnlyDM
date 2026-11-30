@@ -1180,7 +1180,7 @@
       ],
       "base": "a7782638b7ababc688838d6199509adf2e632329",
       "author": "claude-implementer",
-      "commit": null,
+      "commit": "224ad36",
       "calls": 2,
       "reviews": [
         {
