@@ -4,6 +4,11 @@
     "node scripts/android-build.mjs"
   ],
   "agyAllow": [],
-  "pool": {},
-  "koreanCheck": true
+  "pool": {
+    "limits": {
+      "codexOutPercent": 101
+    }
+  },
+  "koreanCheck": true,
+  "_codexOut": "2026-11-30 사용자: Codex 한도를 0% 남을 때까지 검수에 써도 됨 → 사용량 %로는 소진 모드로 안 바꿈(실제 한도 차단 시에만 out)"
 }
