@@ -1131,17 +1131,41 @@
       "epic": "E5",
       "title": "안 읽은 대화가 하나일 때만 대체 규칙 쓰기 (동시 메시지 오인 방지)",
       "size": "quick",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "inject/openchat.js findRowByPreview: 미리보기 정확 일치가 없을 때, 안 읽은(이름 굵기 600 이상) 줄이 정확히 1개일 때만 그 줄을 쓰고, 2개 이상이면 null(추측하지 않음). 정확 일치 우선 규칙은 그대로",
         "jsdom 테스트 수정·추가: 일치 없음+안 읽은 줄 2개 → null(openChatByPreview는 false), 일치 없음+안 읽은 줄 1개 → 그 줄, 일치 있음+안 읽은 줄 여러 개 → 일치 줄. docs/ig-web-structure.md의 대체 규칙 설명을 '안 읽은 대화가 하나일 때만'으로 고친다. 게이트 통과"
       ],
-      "base": null,
-      "author": null,
+      "base": "edde4750652c82cd580133fc84d38852e51aa025",
+      "author": "claude-implementer",
       "commit": null,
       "calls": 0,
-      "reviews": [],
-      "created": "2026-11-30T14:42:49.880Z"
+      "reviews": [
+        {
+          "round": 1,
+          "by": "claude-reviewer",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 1,
+          "lowTrust": true,
+          "at": "2026-11-30T14:44:26.276Z"
+        }
+      ],
+      "created": "2026-11-30T14:42:49.880Z",
+      "updated": "2026-11-30T14:44:32.395Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-N1",
+          "severity": "note",
+          "text": "inject/openchat.js:44-60 | unreadCount counts only rows with span[title], same as the old firstUnread; rows are counted before the preview match check, so a matching unread row also increments the count. Harmless because the exact match (best) wins first.",
+          "status": "open",
+          "round": 1
+        }
+      ],
+      "crossReview": "pending"
     }
   ]
 }

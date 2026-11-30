@@ -41,10 +41,11 @@
       var best = null;
       var bestBold = false;
       var firstUnread = null;
+      var unreadCount = 0;
       for (var i = 0; i < rows.length; i++) {
         var titleSpan = rows[i].querySelector('span[title]');
         if (!titleSpan) continue;
-        if (!firstUnread && weight(titleSpan) >= 600) firstUnread = rows[i];
+        if (weight(titleSpan) >= 600) { unreadCount++; if (!firstUnread) firstUnread = rows[i]; }
         var spans = rows[i].querySelectorAll('span');
         var hit = false;
         for (var j = 0; j < spans.length; j++) {
@@ -56,8 +57,9 @@
         var bold = weight(titleSpan) >= 600;
         if (!best || (bold && !bestBold)) { best = rows[i]; bestBold = bold; }
       }
-      // 일치하는 줄이 없으면(여러 개 안 읽음이면 요약 문구) 맨 위 안 읽은 줄.
-      return best || firstUnread;
+      // 일치하는 줄이 없으면(여러 개 안 읽음이면 요약 문구) 안 읽은 줄이 정확히 1개일 때만 그 줄. 2개 이상이면 추측하지 않는다.
+      if (best) return best;
+      return unreadCount === 1 ? firstUnread : null;
     }
 
     function findChatByPreview(body) {

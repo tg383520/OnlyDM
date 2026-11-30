@@ -90,11 +90,23 @@ test('openChatByPreview는 그 줄을 누른다', async () => {
   assert.deepStrictEqual(win.clicks, ['b']);
 });
 
-test('findChatByPreview: 일치 없음 + 안 읽은 줄 2개 → 위쪽 안 읽은 줄', async () => {
+test('findChatByPreview: 일치 없음 + 안 읽은 줄 2개 → null (추측하지 않음)', async () => {
   const win = setup(prow('Read', 'a', 'x', false) + prow('U1', 'b', 'summary', true) + prow('U2', 'c', 'other', true));
+  assert.strictEqual(win.__onlydm.findChatByPreview('body'), null);
+  assert.strictEqual(await win.__onlydm.openChatByPreview('body'), false);
+  assert.deepStrictEqual(win.clicks, []);
+});
+
+test('findChatByPreview: 일치 없음 + 안 읽은 줄 1개 → 그 줄', async () => {
+  const win = setup(prow('Read', 'a', 'x', false) + prow('U1', 'b', 'summary', true));
   assert.strictEqual(win.__onlydm.findChatByPreview('body'), 'U1');
   assert.strictEqual(await win.__onlydm.openChatByPreview('body'), true);
   assert.deepStrictEqual(win.clicks, ['b']);
+});
+
+test('findChatByPreview: 일치 있음 + 안 읽은 줄 여러 개 → 일치 줄', () => {
+  const win = setup(prow('U1', 'a', 'summary', true) + prow('Match', 'b', 'body', true) + prow('U3', 'c', 'other', true));
+  assert.strictEqual(win.__onlydm.findChatByPreview('body'), 'Match');
 });
 
 test('findChatByPreview: 일치 없음 + 안 읽은 줄 없음 → null', () => {
