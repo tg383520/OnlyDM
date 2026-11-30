@@ -20,11 +20,13 @@ sealed class DmNotif {
 }
 
 object DmNotifParser {
+    fun isInstagram(channelId: String?, subText: String?): Boolean =
+        if (channelId != null) DmNotifRules.CHANNEL.matches(channelId)
+        else subText?.trim() == DmNotifRules.SUBTEXT_HOST
+
     fun parse(pkg: String, channelId: String?, subText: String?, title: String?, text: String?): DmNotif {
         if (pkg != DmNotifRules.PACKAGE) return DmNotif.Ignore
-        val isInstagram = if (channelId != null) DmNotifRules.CHANNEL.matches(channelId)
-        else subText?.trim() == DmNotifRules.SUBTEXT_HOST
-        if (!isInstagram) return DmNotif.Ignore
+        if (!isInstagram(channelId, subText)) return DmNotif.Ignore
         if (text == null || text.isBlank()) return DmNotif.Drop
         val t = text.trim()
         val bare = t.trimEnd('.', ' ', '\t', '\n')

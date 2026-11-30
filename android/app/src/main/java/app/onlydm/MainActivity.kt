@@ -222,6 +222,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        DmListenerService.clearOurs(this)
         syncBackground()
     }
 

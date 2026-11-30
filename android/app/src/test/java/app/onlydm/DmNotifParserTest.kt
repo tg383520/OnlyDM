@@ -1,6 +1,7 @@
 package app.onlydm
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DmNotifParserTest {
@@ -37,4 +38,10 @@ class DmNotifParserTest {
         assertEquals(DmNotif.Message(null, null, "  새 소식\n "), p("  새 소식\n "))
     @Test fun genericConstantEscapes() =
         assertEquals("읽지 않은 알림이 있습니다", DmNotifRules.GENERIC[0])
+
+    @Test fun isInstagramByChannelOrSubText() {
+        assertTrue(DmNotifParser.isInstagram("web:https://www.instagram.com;1", null))
+        assertTrue(DmNotifParser.isInstagram(null, " www.instagram.com "))
+        assertTrue(!DmNotifParser.isInstagram("other", "www.instagram.com"))
+    }
 }
