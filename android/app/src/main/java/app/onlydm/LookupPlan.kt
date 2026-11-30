@@ -9,6 +9,13 @@ object LookupPlan {
     const val INBOX_PAGE = "inbox"
     const val INBOX_URL = "https://www.instagram.com/direct/inbox/"
 
+    // 화면 없는 웹뷰 크기(px). 화면 크기가 0 이하이면 411x840dp 상당.
+    fun headlessSize(widthPx: Int, heightPx: Int, density: Float): Pair<Int, Int> {
+        if (widthPx > 0 && heightPx > 0) return Pair(widthPx, heightPx)
+        val d = if (density > 0f) density else 1f
+        return Pair((411 * d).toInt(), (840 * d).toInt())
+    }
+
     // 앱 웹뷰가 살아 있고 받은편지함이면 그 웹뷰, 아니면 화면 없는 웹뷰.
     fun chooseSource(hasLive: Boolean, livePage: String?): Source =
         if (hasLive && livePage == INBOX_PAGE) Source.LIVE else Source.HEADLESS

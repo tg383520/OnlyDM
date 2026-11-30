@@ -2,6 +2,8 @@ package app.onlydm
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.view.View
 import android.os.Handler
 import android.os.Looper
 import android.webkit.CookieManager
@@ -70,7 +72,17 @@ object ChatLookup {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun createHeadless(app: Context) {
+        if ((app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true)
+        }
         val v = WebView(app)
+        val dm = app.resources.displayMetrics
+        val (w, h) = LookupPlan.headlessSize(dm.widthPixels, dm.heightPixels, dm.density)
+        v.measure(
+            View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)
+        )
+        v.layout(0, 0, w, h)
         v.settings.javaScriptEnabled = true
         v.settings.domStorageEnabled = true
         v.settings.blockNetworkImage = true

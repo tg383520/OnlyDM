@@ -7,6 +7,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LookupPlanTest {
+    @Test fun headlessSizeUsesScreenWhenPositive() {
+        assertEquals(Pair(1080, 2400), LookupPlan.headlessSize(1080, 2400, 2.625f))
+    }
+
+    @Test fun headlessSizeFallsBackTo411x840dp() {
+        assertEquals(Pair(1078, 2205), LookupPlan.headlessSize(0, 0, 2.625f))
+        assertEquals(Pair(822, 1680), LookupPlan.headlessSize(0, 2400, 2f))
+        assertEquals(Pair(822, 1680), LookupPlan.headlessSize(1080, -1, 2f))
+        assertEquals(Pair(411, 840), LookupPlan.headlessSize(0, 0, 0f))
+    }
+
     @Test fun liveOnlyWhenAliveAndInbox() {
         assertEquals(LookupPlan.Source.LIVE, LookupPlan.chooseSource(true, "inbox"))
         assertEquals(LookupPlan.Source.HEADLESS, LookupPlan.chooseSource(true, "other"))
