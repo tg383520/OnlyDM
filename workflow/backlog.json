@@ -1032,18 +1032,33 @@
       "epic": "E5",
       "title": "1:1 알림 보낸 사람 이름 찾아 조용히 갱신 (살아 있는 웹뷰 또는 화면 없는 웹뷰)",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R8: 이름 없는 Message가 오면 알림을 먼저 띄운 뒤, MainActivity 웹뷰가 살아 있으면 그 웹뷰에서, 없으면 서비스가 만든 화면 없는 WebView(같은 쿠키, 주입 스크립트 포함)로 https://www.instagram.com/direct/inbox/ 를 불러 findChatByPreview(body)를 최대 약 8초 재시도한다. 끝나면(성공·실패) 화면 없는 WebView를 destroy한다",
         "찾으면 같은 tag의 알림을 sender·chat을 채워 setOnlyAlertOnce(true)로 갱신하고 intent extra에 채팅 이름을 넣는다. 이미 앱에서 지워진 알림은 되살리지 않는다. 동시에 여러 건이 와도 화면 없는 WebView는 한 개만 쓴다",
         "알림 내용·이름을 Log·파일에 쓰지 않는다. 결정 로직(어느 웹뷰를 쓸지, 재시도·타임아웃, 갱신 여부)은 순수 함수로 단위 테스트. 게이트 통과"
       ],
-      "base": null,
-      "author": null,
+      "base": "42dee45ef0232c25d18a2e1a379b0f1308948e85",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-11-30T14:19:34.973Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-11-30T14:25:44.152Z"
+        }
+      ],
+      "created": "2026-11-30T14:19:34.973Z",
+      "updated": "2026-11-30T14:25:51.863Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     }
   ]
 }

@@ -1,0 +1,104 @@
+package app.onlydm
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.webkit.CookieManager
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import java.lang.ref.WeakReference
+
+// 이름 없는 알림의 본문으로 DM 목록에서 채팅 이름을 찾는다. 모든 WebView 호출은 메인 스레드. 이름·본문은 기록하지 않는다.
+object ChatLookup {
+    private val main = Handler(Looper.getMainLooper())
+    private var live: WeakReference<WebView>? = null
+    private var headless: WebView? = null
+    private var headlessInjected = false
+    private var busy = false
+    private val queue = ArrayDeque<Request>()
+
+    private class Request(val body: String, val onFound: (String) -> Unit)
+
+    fun setLive(view: WebView) { live = WeakReference(view) }
+
+    fun clearLive(view: WebView) { if (live?.get() === view) live = null }
+
+    // 찾으면 메인 스레드에서 onFound(이름)을 부른다. 못 찾으면 아무것도 하지 않는다.
+    fun find(ctx: Context, body: String, onFound: (String) -> Unit) {
+        val app = ctx.applicationContext
+        main.post {
+            val req = Request(body, onFound)
+            val view = live?.get()
+            if (view == null) { enqueueHeadless(app, req); return@post }
+            view.evaluateJavascript(PAGE_JS) { raw ->
+                val page = LookupPlan.parseResult(raw)
+                when (LookupPlan.chooseSource(live?.get() != null, page)) {
+                    LookupPlan.Source.LIVE -> poll({ live?.get() }, req, 0) { name -> name?.let(onFound) }
+                    LookupPlan.Source.HEADLESS -> enqueueHeadless(app, req)
+                }
+            }
+        }
+    }
+
+    private fun poll(view: () -> WebView?, req: Request, attempt: Int, done: (String?) -> Unit) {
+        val v = view() ?: return done(null)
+        v.evaluateJavascript(OpenChatJs.buildFind(req.body)) { raw ->
+            val name = LookupPlan.parseResult(raw)
+            if (name != null) return@evaluateJavascript done(name)
+            val delay = LookupPlan.nextDelay(attempt) ?: return@evaluateJavascript done(null)
+            main.postDelayed({ poll(view, req, attempt + 1, done) }, delay)
+        }
+    }
+
+    private fun enqueueHeadless(app: Context, req: Request) {
+        queue.addLast(req)
+        if (headless == null) createHeadless(app)
+        if (!busy) next()
+    }
+
+    private fun next() {
+        val req = queue.removeFirstOrNull()
+        if (req == null) { busy = false; destroyHeadless(); return }
+        busy = true
+        poll({ headless }, req, 0) { name ->
+            name?.let(req.onFound)
+            next()
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun createHeadless(app: Context) {
+        val v = WebView(app)
+        v.settings.javaScriptEnabled = true
+        v.settings.domStorageEnabled = true
+        v.settings.blockNetworkImage = true
+        CookieManager.getInstance().setAcceptCookie(true)
+        headlessInjected = InjectBundle.installDocumentStart(app, v)
+        v.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                !LookupPlan.allowNavigation(request.url.toString())
+
+            override fun onPageFinished(view: WebView, url: String?) {
+                if (!headlessInjected) InjectBundle.inject(app, view)
+            }
+        }
+        headless = v
+        v.loadUrl(LookupPlan.INBOX_URL)
+    }
+
+    private fun destroyHeadless() {
+        val v = headless ?: return
+        headless = null
+        try {
+            v.stopLoading()
+            v.removeAllViews()
+            v.destroy()
+        } catch (e: RuntimeException) {
+            // 이미 정리됨
+        }
+    }
+
+    private const val PAGE_JS = "document.documentElement.getAttribute('data-onlydm-page')"
+}

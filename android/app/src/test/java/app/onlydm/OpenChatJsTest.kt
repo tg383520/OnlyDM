@@ -28,6 +28,11 @@ class OpenChatJsTest {
         assertFalse(js.contains("</"))
         assertTrue(js.startsWith("window.__onlydm&&window.__onlydm.openChatByPreview&&window.__onlydm.openChatByPreview(\"a\\\""))
     }
+    @Test fun findCallQuotesBody() {
+        val js = OpenChatJs.buildFind("a\"</b>")
+        assertFalse(js.contains("</"))
+        assertTrue(js.startsWith("window.__onlydm&&window.__onlydm.findChatByPreview&&window.__onlydm.findChatByPreview(\"a\\\""))
+    }
     @Test fun scriptCloseTagIsEscaped() {
         val js = OpenChatJs.build("</script>")
         assertFalse(js.contains("</"))

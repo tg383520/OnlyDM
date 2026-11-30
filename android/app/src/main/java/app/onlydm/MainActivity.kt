@@ -34,7 +34,6 @@ import android.window.OnBackInvokedDispatcher
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
-    private var scriptsJs: String? = null
     private var documentStartInstalled = false
     private var backCallback: OnBackInvokedCallback? = null
     private lateinit var container: FrameLayout
@@ -51,6 +50,7 @@ class MainActivity : Activity() {
         pendingChat = chatNameOf(intent) ?: previewOf(intent)
         pendingIsPreview = chatNameOf(intent) == null && pendingChat != null
         webView = WebView(this)
+        ChatLookup.setLive(webView)
         container = FrameLayout(this)
         container.addView(
             webView,
@@ -371,36 +371,9 @@ class MainActivity : Activity() {
         if (requestCode == REQ_NOTIF) webView.evaluateJavascript(REFRESH_JS, null)
     }
 
-    private fun loadScripts(): String? {
-        scriptsJs?.let { return it }
-        return try {
-            val order = assets.open("bundle-order.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val arr = org.json.JSONArray(order)
-            (0 until arr.length()).map { arr.getString(it) }.joinToString("\n;\n") { name ->
-                assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() }
-            }.also { scriptsJs = it }
-        } catch (e: java.io.IOException) {
-            Log.w(TAG, "inject load failed: ${e.javaClass.simpleName}")
-            null
-        }
-    }
+    private fun installDocumentStart(): Boolean = InjectBundle.installDocumentStart(this, webView)
 
-    private fun installDocumentStart(): Boolean {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return false
-        val js = loadScripts() ?: return false
-        return try {
-            WebViewCompat.addDocumentStartJavaScript(webView, js, ALLOWED_ORIGINS)
-            true
-        } catch (e: RuntimeException) {
-            Log.w(TAG, "document start failed: ${e.javaClass.simpleName}")
-            false
-        }
-    }
-
-    private fun injectScripts(view: WebView) {
-        val js = loadScripts() ?: return
-        view.evaluateJavascript(js, null)
-    }
+    private fun injectScripts(view: WebView) = InjectBundle.inject(this, view)
 
     // 외부로 열어야 하면 실제 목적지(Uri), instagram 계열이면 null. 목적지가 http/https가 아니면 빈 Uri.
     private fun externalTarget(uri: Uri): Uri? {
@@ -544,6 +517,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        ChatLookup.clearLive(webView)
         finishChooser(null)
         super.onDestroy()
     }
@@ -579,10 +553,6 @@ class MainActivity : Activity() {
         private const val REFRESH_JS =
             "window.__onlydm&&window.__onlydm.refreshNotifyStatus&&window.__onlydm.refreshNotifyStatus()"
         // 합치는 순서는 inject/bundle-order.json (assets)에 있고 inject/bundle.test.js가 같은 파일을 쓴다.
-        private val ALLOWED_ORIGINS = setOf(
-            "https://www.instagram.com", "https://instagram.com", "https://m.instagram.com",
-            "https://accountscenter.instagram.com"
-        )
         private val INSTAGRAM_HOSTS = setOf(
             "instagram.com", "www.instagram.com", "m.instagram.com", "accountscenter.instagram.com"
         )

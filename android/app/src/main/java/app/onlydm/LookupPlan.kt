@@ -1,0 +1,55 @@
+package app.onlydm
+
+// 순수 Kotlin: 보낸 사람 이름 찾기의 결정 로직. 이름·본문은 로그에 남기지 않는다.
+object LookupPlan {
+    enum class Source { LIVE, HEADLESS }
+
+    const val INTERVAL_MS = 500L
+    const val TIMEOUT_MS = 8000L
+    const val INBOX_PAGE = "inbox"
+    const val INBOX_URL = "https://www.instagram.com/direct/inbox/"
+
+    // 앱 웹뷰가 살아 있고 받은편지함이면 그 웹뷰, 아니면 화면 없는 웹뷰.
+    fun chooseSource(hasLive: Boolean, livePage: String?): Source =
+        if (hasLive && livePage == INBOX_PAGE) Source.LIVE else Source.HEADLESS
+
+    // attempt번째(0부터) 시도 뒤 다음 시도까지 기다릴 시간. 시간 제한을 넘으면 null(포기).
+    fun nextDelay(attempt: Int): Long? =
+        if ((attempt + 1) * INTERVAL_MS >= TIMEOUT_MS) null else INTERVAL_MS
+
+    // 이름이 있고 알림이 아직 떠 있을 때만 갱신한다(지워진 알림은 되살리지 않는다).
+    fun shouldUpdate(name: String?, stillActive: Boolean): Boolean = !name.isNullOrBlank() && stillActive
+
+    // 화면 없는 웹뷰는 https://www.instagram.com 안에서만 이동한다.
+    fun allowNavigation(url: String?): Boolean =
+        url != null && (url == "https://www.instagram.com" || url.startsWith("https://www.instagram.com/") ||
+            url.startsWith("https://www.instagram.com?") || url.startsWith("https://www.instagram.com#"))
+
+    // evaluateJavascript 결과: JSON 문자열이면 풀어서 주고, "null"·빈 값·문자열이 아니면 null.
+    fun parseResult(raw: String?): String? {
+        if (raw == null || raw.length < 2 || raw[0] != '"' || raw[raw.length - 1] != '"') return null
+        val sb = StringBuilder()
+        var i = 1
+        val end = raw.length - 1
+        while (i < end) {
+            val c = raw[i]
+            if (c != '\\') { sb.append(c); i++; continue }
+            if (i + 1 >= end) return null
+            when (val e = raw[i + 1]) {
+                '"', '\\', '/' -> { sb.append(e); i += 2 }
+                'n' -> { sb.append('\n'); i += 2 }
+                'r' -> { sb.append('\r'); i += 2 }
+                't' -> { sb.append('\t'); i += 2 }
+                'b' -> { sb.append('\b'); i += 2 }
+                'f' -> { sb.append('\u000c'); i += 2 }
+                'u' -> {
+                    if (i + 6 > end) return null
+                    val cp = raw.substring(i + 2, i + 6).toIntOrNull(16) ?: return null
+                    sb.append(cp.toChar()); i += 6
+                }
+                else -> return null
+            }
+        }
+        return sb.toString().trim().takeIf { it.isNotEmpty() }
+    }
+}

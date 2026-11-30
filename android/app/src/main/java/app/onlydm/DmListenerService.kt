@@ -61,7 +61,7 @@ class DmListenerService : NotificationListenerService() {
     private fun Notification.channelIdCompat(): String? =
         if (Build.VERSION.SDK_INT >= 26) channelId else null
 
-    private class Entry(val sender: String?, val body: String, val time: Long, val icon: Icon?)
+    private class Entry(var sender: String?, val body: String, val time: Long, val icon: Icon?)
 
     private fun post(sbn: StatusBarNotification, m: DmNotif.Message) {
         val nm = getSystemService(NotificationManager::class.java) ?: return
@@ -77,19 +77,48 @@ class DmListenerService : NotificationListenerService() {
             trimmed.toList()
         }
 
+        render(nm, tag, key, m.chat, m.sender, m.body, sbn.postTime, large, entries, false)
+        if (m.chat == null && m.sender == null) {
+            // 이름이 없으면 알림은 먼저 띄우고, 찾으면 같은 tag를 소리 없이 갱신한다.
+            ChatLookup.find(this, m.body) { name -> applyName(tag, key, m.body, name) }
+        }
+    }
+
+    // 찾은 이름으로 기록을 채우고, 알림이 아직 떠 있을 때만 같은 tag를 조용히 갱신한다.
+    private fun applyName(tag: String, key: String, body: String, name: String) {
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        val active = try {
+            nm.activeNotifications.any { it.tag == tag && it.id == DmNotifLogic.CHAT_ID }
+        } catch (e: RuntimeException) {
+            false
+        }
+        if (!LookupPlan.shouldUpdate(name, active)) return
+        val entries = synchronized(history) {
+            val list = history[key] ?: return
+            for (e in list) if (e.sender == null && e.body == body) e.sender = name
+            list.toList()
+        }
+        val last = entries.lastOrNull() ?: return
+        render(nm, tag, key, name, name, last.body, last.time, last.icon, entries, true)
+    }
+
+    private fun render(
+        nm: NotificationManager, tag: String, key: String, chat: String?, sender: String?, body: String,
+        postTime: Long, large: Icon?, entries: List<Entry>, update: Boolean
+    ) {
         val me = if (Build.VERSION.SDK_INT >= 28) Person.Builder().setName(DmNotifLogic.displayName(null)).build() else null
         val style = if (me != null) Notification.MessagingStyle(me) else
             @Suppress("DEPRECATION") Notification.MessagingStyle(DmNotifLogic.displayName(null))
-        val group = m.chat != null && m.chat != m.sender
+        val group = chat != null && chat != sender
         if (group) {
-            style.setConversationTitle(m.chat)
+            style.setConversationTitle(chat)
             if (Build.VERSION.SDK_INT >= 28) style.setGroupConversation(true)
         } else {
-            style.setConversationTitle(DmNotifLogic.displayName(m.chat ?: m.sender))
+            style.setConversationTitle(DmNotifLogic.displayName(chat ?: sender))
         }
         for (e in entries) {
             if (Build.VERSION.SDK_INT >= 28) {
-                val pb = Person.Builder().setName(DmNotifLogic.displayName(e.sender ?: m.chat))
+                val pb = Person.Builder().setName(DmNotifLogic.displayName(e.sender ?: if (update) null else chat))
                 if (e.icon != null) pb.setIcon(e.icon)
                 style.addMessage(Notification.MessagingStyle.Message(e.body, e.time, pb.build()))
             } else {
@@ -100,8 +129,8 @@ class DmListenerService : NotificationListenerService() {
 
         val open = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val chatName = m.chat ?: m.sender
-        if (chatName != null) open.putExtra(EXTRA_CHAT, chatName) else open.putExtra(EXTRA_PREVIEW, m.body)
+        val chatName = chat ?: sender
+        if (chatName != null) open.putExtra(EXTRA_CHAT, chatName) else open.putExtra(EXTRA_PREVIEW, body)
         // 대화마다 Intent가 달라지도록 data Uri에 키를 넣어 PendingIntent가 서로 덮어쓰지 않게 한다.
         open.data = android.net.Uri.Builder().scheme("onlydm").authority("chat").appendPath(key).build()
         val pi = PendingIntent.getActivity(
@@ -113,10 +142,11 @@ class DmListenerService : NotificationListenerService() {
             .setStyle(style)
             .setCategory(Notification.CATEGORY_MESSAGE)
             .setAutoCancel(true)
-            .setWhen(sbn.postTime)
+            .setWhen(postTime)
             .setShowWhen(true)
             .setGroup(DmNotifLogic.GROUP_KEY)
             .setContentIntent(pi)
+            .setOnlyAlertOnce(update)
         if (large != null) b.setLargeIcon(large)
         try {
             nm.notify(tag, DmNotifLogic.CHAT_ID, b.build())
@@ -136,7 +166,7 @@ class DmListenerService : NotificationListenerService() {
                     )
                 )
                 .build()
-            nm.notify(DmNotifLogic.SUMMARY_ID, summary)
+            if (!update) nm.notify(DmNotifLogic.SUMMARY_ID, summary)
         } catch (e: RuntimeException) {
             // 알림 권한이 없으면 조용히 건너뛴다.
         }
