@@ -33,7 +33,7 @@
       "id": "E5",
       "title": "새 메시지 알림 (Chrome 웹 푸시 넘겨받기)",
       "spec": "specs/E5.md",
-      "status": "open",
+      "status": "done",
       "created": "2026-11-30T13:48:19.189Z"
     }
   ],
@@ -974,7 +974,7 @@
       ],
       "base": "bd2692f9bd144534353bdcff3cf9a8a3230aa685",
       "author": "claude-implementer",
-      "commit": null,
+      "commit": "91f83a2",
       "calls": 1,
       "reviews": [
         {
