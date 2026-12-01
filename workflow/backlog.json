@@ -1278,17 +1278,32 @@
       "epic": "E6",
       "title": "오프라인·로딩 실패 화면",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R3: 메인 프레임 onReceivedError에서만 오류 화면을 보이고 하위 자원 오류는 무시한다(판단 로직 JUnit)",
         "R3: 다시 시도 버튼과 네트워크 복구 콜백이 실패한 주소를 다시 연다"
       ],
-      "base": null,
-      "author": null,
+      "base": "812bfd9d8d8aa68d1824458bf07ea3aff7042797",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-01T14:50:43.526Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-01T14:57:01.064Z"
+        }
+      ],
+      "created": "2026-12-01T14:50:43.526Z",
+      "updated": "2026-12-01T14:57:07.896Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     },
     {
       "id": "T33",

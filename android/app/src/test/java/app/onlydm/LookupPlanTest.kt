@@ -91,4 +91,9 @@ class LookupPlanTest {
         assertEquals(LookupPlan.Dispatch.WAIT_RETRY, LookupPlan.dispatchDecision(false, false, 1, 500))
         assertEquals(LookupPlan.Dispatch.GIVE_UP, LookupPlan.dispatchDecision(false, false, 10, 5000))
     }
+
+    @Test fun errorScreenOnlyForMainFrame() {
+        assertTrue(LookupPlan.showErrorScreen(true))
+        assertFalse(LookupPlan.showErrorScreen(false))
+    }
 }

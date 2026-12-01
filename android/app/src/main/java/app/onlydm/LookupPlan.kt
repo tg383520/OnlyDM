@@ -81,4 +81,7 @@ object LookupPlan {
         }
         return sb.toString().trim().takeIf { it.isNotEmpty() }
     }
+
+    // 오류 화면은 메인 프레임 로딩 실패에만 띄운다. 이미지·스크립트 같은 하위 자원 오류는 무시한다.
+    fun showErrorScreen(isMainFrame: Boolean): Boolean = isMainFrame
 }

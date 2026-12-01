@@ -9,6 +9,14 @@ import android.content.ContentValues
 import android.net.Uri
 import android.provider.MediaStore
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceError
+import android.net.ConnectivityManager
+import android.net.Network
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.webkit.RenderProcessGoneDetail
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -47,6 +55,9 @@ class MainActivity : Activity() {
     private var pendingSince = 0L
     private var renderRecoveries = 0
     private var webViewDestroyed = false
+    private var failedUrl: String? = null
+    private var errorView: View? = null
+    private var netCallback: ConnectivityManager.NetworkCallback? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,6 +73,8 @@ class MainActivity : Activity() {
             WebView.setWebContentsDebuggingEnabled(true)
         }
         setupWebView()
+
+        registerNetworkCallback()
 
         if (Build.VERSION.SDK_INT >= 33) {
             backCallback = OnBackInvokedCallback { handleBack() }
@@ -145,7 +158,14 @@ class MainActivity : Activity() {
                 return true
             }
 
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (!LookupPlan.showErrorScreen(request.isForMainFrame)) return
+                failedUrl = request.url.toString()
+                showErrorScreen()
+            }
+
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+                errorView?.visibility = View.GONE
                 // 로그에 URL을 남기지 않는다(쿼리·쿠키 보호).
                 if (!documentStartInstalled) injectScripts(view)
             }
@@ -209,6 +229,51 @@ class MainActivity : Activity() {
                 .setItems(arrayOf("사진 저장")) { _, _ -> savePhoto(url!!) }
                 .show()
             true
+        }
+    }
+
+    private fun showErrorScreen() {
+        val v = errorView ?: LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.WHITE)
+            isClickable = true
+            addView(TextView(context).apply {
+                text = "연결 안 됨"
+                textSize = 20f
+                setTextColor(Color.BLACK)
+                gravity = Gravity.CENTER
+            })
+            addView(Button(context).apply {
+                text = "다시 시도"
+                setOnClickListener { retryFailed() }
+            })
+            container.addView(this, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            errorView = this
+        }
+        v.visibility = View.VISIBLE
+        v.bringToFront()
+    }
+
+    private fun retryFailed() {
+        val url = failedUrl ?: return
+        failedUrl = null
+        webView.loadUrl(url)
+    }
+
+    private fun registerNetworkCallback() {
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                runOnUiThread { if (!isDestroyed && failedUrl != null) retryFailed() }
+            }
+        }
+        try {
+            cm.registerDefaultNetworkCallback(cb)
+            netCallback = cb
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "network callback failed: ${e.javaClass.simpleName}")
         }
     }
 
@@ -560,6 +625,14 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        netCallback?.let {
+            try {
+                (getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(it)
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "network callback unregister failed: ${e.javaClass.simpleName}")
+            }
+        }
+        netCallback = null
         ChatLookup.clearLive(webView)
         finishChooser(null)
         if (!webViewDestroyed) {
