@@ -11,6 +11,7 @@
     shareArticle: { kind: 'sel' },
     shareReel: { kind: 'sel' },
     sharePost: { kind: 'sel' },
+    storyTray: { kind: 'sel' },
     textReelKo: { kind: 'text' },
     textReelEn: { kind: 'text' },
     textPostKo: { kind: 'text' },

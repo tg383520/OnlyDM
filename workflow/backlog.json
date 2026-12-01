@@ -1456,17 +1456,32 @@
       "epic": "E6",
       "title": "스토리 줄 토글",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R7: 설정 대화상자에 스토리 줄 토글이 있고 기본은 숨김, 켜면 스토리 줄 숨김 규칙이 빠진다(jsdom 테스트)",
         "R7: 설정 값이 localStorage에 저장돼 다시 불러도 유지된다(테스트)"
       ],
-      "base": null,
-      "author": null,
+      "base": "cec9face80c3fc72300497c3b6c4d5ece2a6c38e",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-01T14:50:44.048Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-01T15:24:26.825Z"
+        }
+      ],
+      "created": "2026-12-01T14:50:44.048Z",
+      "updated": "2026-12-01T15:24:33.376Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     },
     {
       "id": "T37",

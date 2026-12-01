@@ -206,3 +206,46 @@ test('R6 다리가 없으면 알림 구역이 비활성이고 안내가 보인�
   click(win, $(win, '#onlydm-notify-toggle'));
   assert.strictEqual($(win, '#onlydm-notify-toggle').getAttribute('aria-checked'), 'false');
 });
+
+const STORY_ATTR = 'data-onlydm-story-show';
+const storyShown = (win) => win.document.documentElement.hasAttribute(STORY_ATTR);
+
+test('R7 스토리 줄 토글은 기본 숨김이고 켜면 속성이 붙어 규칙이 빠진다', () => {
+  const win = setup('inbox');
+  assert.ok(!storyShown(win));
+  const css = win.document.getElementById('onlydm-share-style').textContent;
+  assert.ok(css.includes('html[data-onlydm-page=inbox]:not([' + STORY_ATTR + ']) ul:has('));
+  assert.ok(css.includes('display:none'));
+  win.__onlydm.scanSettings();
+  click(win, $(win, '#onlydm-settings-button'));
+  const sw = $(win, '#onlydm-story-toggle');
+  assert.strictEqual(sw.getAttribute('aria-checked'), 'false');
+  click(win, sw);
+  assert.strictEqual(sw.getAttribute('aria-checked'), 'true');
+  assert.ok(storyShown(win));
+  click(win, sw);
+  assert.ok(!storyShown(win));
+});
+
+test('R7 스토리 설정은 localStorage에 저장돼 다시 불러도 유지되고 저장소 오류에도 죽지 않는다', () => {
+  const win = setup('inbox');
+  win.__onlydm.setStorySetting(true);
+  assert.strictEqual(win.localStorage.getItem('onlydm.showStories'), '1');
+  const dom2 = setup('inbox');
+  assert.ok(!storyShown(dom2));
+  const win3 = (() => { const w = setup('inbox'); return w; })();
+  win3.localStorage.setItem('onlydm.showStories', '1');
+  win3.__onlydm._settings = false;
+  delete win3.__onlydm._settings;
+  settings.install(win3);
+  assert.ok(storyShown(win3));
+  assert.doesNotThrow(() => setup('inbox', { broken: true }));
+});
+
+test('R7 안전 모드면 스토리 숨김 스타일이 없고 원격 규칙이 선택자를 바꾼다', () => {
+  const dom = new JSDOM('<!doctype html><html data-onlydm-safe="1"><body></body></html>', { url: 'https://www.instagram.com/' });
+  dom.window.__onlydm = {};
+  share.install(dom.window);
+  assert.ok(!dom.window.document.getElementById('onlydm-share-style'));
+  assert.ok(share.buildStoryCss(share.withRemote({ storyTray: 'ul.x' })).includes(' ul.x{display:none'));
+});

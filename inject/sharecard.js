@@ -11,6 +11,8 @@
       post: { ko: '게시물을 보냈습니다.', en: 'Sent a post.' }
     },
     page: 'thread',
+    story: 'ul:has(> li img):has(> li span):not(:has(span[title]))',
+    storyAttr: 'data-onlydm-story-show',
     previewAttr: 'data-onlydm-share-preview'
   };
 
@@ -39,6 +41,8 @@
         post: { ko: rr.textPostKo || RULES.text.post.ko, en: rr.textPostEn || RULES.text.post.en }
       },
       page: RULES.page,
+      story: rr.storyTray || RULES.story,
+      storyAttr: RULES.storyAttr,
       previewAttr: RULES.previewAttr
     };
   }
@@ -61,6 +65,12 @@
       txt(koBase + ' ' + R.article + reel, R.text.reel.ko);
   }
 
+  // 받은편지함 위 스토리(메모) 줄 숨김. 설정에서 켜면 html에 storyAttr가 붙어 규칙이 빠진다.
+  function buildStoryCss(R) {
+    R = R || RULES;
+    return 'html[data-onlydm-page=inbox]:not([' + R.storyAttr + ']) ' + R.story + '{display:none !important;}\n';
+  }
+
   function isShareCard(article, R) {
     return !!(article.querySelector(R.reel) || article.querySelector(R.post));
   }
@@ -79,7 +89,7 @@
     if (host && !HTML.hasAttribute('data-onlydm-safe') && !doc.getElementById('onlydm-share-style')) {
       var st = doc.createElement('style');
       st.id = 'onlydm-share-style';
-      st.textContent = buildCss(R);
+      st.textContent = buildCss(R) + buildStoryCss(R);
       host.appendChild(st);
     }
 
@@ -108,7 +118,7 @@
     return ns;
   }
 
-  var api = { install: install, RULES: RULES, buildCss: buildCss, withRemote: withRemote };
+  var api = { install: install, RULES: RULES, buildCss: buildCss, buildStoryCss: buildStoryCss, withRemote: withRemote };
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;

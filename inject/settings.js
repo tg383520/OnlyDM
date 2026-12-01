@@ -2,13 +2,15 @@
   'use strict';
 
   var KEY = 'onlydm.sharePreview';
+  var STORY_KEY = 'onlydm.showStories';
+  var STORY_ATTR = 'data-onlydm-story-show';
   var BTN_ID = 'onlydm-settings-button';
   var DLG_ID = 'onlydm-settings-dialog';
   var STYLE_ID = 'onlydm-settings-style';
 
   var TEXT = {
     ko: {
-      settings: '설정', preview: '공유 카드 미리보기', close: '닫기',
+      settings: '설정', stories: '스토리 줄 보기', preview: '공유 카드 미리보기', close: '닫기',
       notify: '새 메시지 알림', open: '열기', verify: '확인하기', done: '됨', notDone: '안 됨',
       checkListener: '알림 접근 허용', checkApp: 'OnlyDM 알림 권한',
       checkChannel: 'Chrome 인스타 알림 무음', checkChrome: 'Chrome에서 인스타 로그인·알림 허용',
@@ -16,7 +18,7 @@
       unavailable: '이 기기에서는 앱 설정 연결을 쓸 수 없어요'
     },
     en: {
-      settings: 'Settings', preview: 'Share card preview', close: 'Close',
+      settings: 'Settings', stories: 'Show stories row', preview: 'Share card preview', close: 'Close',
       notify: 'New message notifications', open: 'Open', verify: 'Check', done: 'Done', notDone: 'Not yet',
       checkListener: 'Allow notification access', checkApp: 'OnlyDM notification permission',
       checkChannel: 'Chrome Instagram notifications silent', checkChrome: 'Log in to Instagram in Chrome and allow notifications',
@@ -50,6 +52,15 @@
       if (typeof ns.refreshShareCards === 'function') ns.refreshShareCards();
     }
     function setPreview(on) { writePreview(!!on); applyPreview(!!on); }
+
+    function readStory() {
+      try { return win.localStorage.getItem(STORY_KEY) === '1'; } catch (e) { return false; }
+    }
+    function setStory(on) {
+      try { win.localStorage.setItem(STORY_KEY, on ? '1' : '0'); } catch (e) {}
+      if (!HTML) return;
+      if (on) HTML.setAttribute(STORY_ATTR, '1'); else HTML.removeAttribute(STORY_ATTR);
+    }
 
     var CSS = '#' + BTN_ID + '{position:fixed;right:16px;bottom:16px;width:40px;height:40px;border-radius:50%;' +
       'display:flex;align-items:center;justify-content:center;background:#0095F6;color:#FFFFFF;cursor:pointer;z-index:2147483000;}\n' +
@@ -232,12 +243,31 @@
       });
       row.appendChild(label);
       row.appendChild(sw);
+      var row2 = doc.createElement('div');
+      row2.setAttribute('data-onlydm-row', '1');
+      var label2 = doc.createElement('span');
+      label2.textContent = tx.stories;
+      var sw2 = doc.createElement('button');
+      sw2.type = 'button';
+      sw2.id = 'onlydm-story-toggle';
+      sw2.setAttribute('role', 'switch');
+      sw2.setAttribute('aria-label', tx.stories);
+      sw2.setAttribute('aria-checked', readStory() ? 'true' : 'false');
+      sw2.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var next = sw2.getAttribute('aria-checked') !== 'true';
+        sw2.setAttribute('aria-checked', next ? 'true' : 'false');
+        setStory(next);
+      });
+      row2.appendChild(label2);
+      row2.appendChild(sw2);
       var close = doc.createElement('button');
       close.type = 'button';
       close.setAttribute('data-onlydm-close', '1');
       close.textContent = tx.close;
       close.addEventListener('click', function (e) { e.stopPropagation(); closeDialog(); });
       panel.appendChild(row);
+      panel.appendChild(row2);
       panel.appendChild(buildNotifySection(tx));
       panel.appendChild(close);
       panel.addEventListener('click', function (e) { e.stopPropagation(); });
@@ -285,6 +315,7 @@
     }
 
     applyPreview(readPreview());
+    setStory(readStory());
 
     if (typeof win.MutationObserver === 'function' && HTML) {
       new win.MutationObserver(schedule).observe(HTML, {
@@ -296,6 +327,7 @@
     ns.refreshNotifyStatus = refreshNotifyStatus;
     ns.scanSettings = scan;
     ns.setSharePreviewSetting = setPreview;
+    ns.setStorySetting = setStory;
     return ns;
   }
 
