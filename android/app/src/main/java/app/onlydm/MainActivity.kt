@@ -32,6 +32,7 @@ import android.app.AlertDialog
 import android.app.DownloadManager
 import android.os.Environment
 import android.webkit.CookieManager
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -49,6 +50,7 @@ class MainActivity : Activity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var fileParams: WebChromeClient.FileChooserParams? = null
     private val cameraUris = mutableListOf<Uri>()
+    private var micRequest: PermissionRequest? = null
     private var pendingChat: String? = null
     private var pendingIsPreview = false
     private var dispatchTries = 0
@@ -173,6 +175,14 @@ class MainActivity : Activity() {
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                runOnUiThread { handleMicRequest(request) }
+            }
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                runOnUiThread { if (micRequest === request) micRequest = null }
+            }
+
             override fun onShowFileChooser(
                 view: WebView,
                 callback: ValueCallback<Array<Uri>>,
@@ -230,6 +240,31 @@ class MainActivity : Activity() {
                 .setItems(arrayOf("사진 저장")) { _, _ -> savePhoto(url!!) }
                 .show()
             true
+        }
+    }
+
+    private fun handleMicRequest(request: PermissionRequest) {
+        finishMic(false) // 대기 중인 요청이 있으면 거부한다(동시에 하나만)
+        if (isDestroyed) { request.deny(); return }
+        val held = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        when (MicPermission.decide(request.origin?.toString(), request.resources, held)) {
+            MicPermission.Decision.GRANT -> request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+            MicPermission.Decision.ASK -> {
+                micRequest = request
+                requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), REQ_MIC)
+            }
+            MicPermission.Decision.DENY -> request.deny()
+        }
+    }
+
+    private fun finishMic(grant: Boolean) {
+        val r = micRequest ?: return
+        micRequest = null
+        try {
+            if (grant) r.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else r.deny()
+        } catch (e: Exception) {
+            Log.w(TAG, "mic request failed: ${e.javaClass.simpleName}")
         }
     }
 
@@ -478,6 +513,9 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_NOTIF) webView.evaluateJavascript(REFRESH_JS, null)
+        if (requestCode == REQ_MIC) {
+            finishMic(grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED)
+        }
     }
 
     private fun installDocumentStart(): Boolean = InjectBundle.installDocumentStart(this, webView)
@@ -636,6 +674,7 @@ class MainActivity : Activity() {
         netCallback = null
         ChatLookup.clearLive(webView)
         finishChooser(null)
+        finishMic(false)
         if (!webViewDestroyed) {
             (webView.parent as? android.view.ViewGroup)?.removeView(webView)
             webView.destroy()
@@ -669,6 +708,7 @@ class MainActivity : Activity() {
         private const val TAG = "OnlyDM"
         private const val REQ_FILE = 1301
         private const val REQ_NOTIF = 1302
+        private const val REQ_MIC = 1303
         private const val BRIDGE_ORIGIN = "https://www.instagram.com"
         private const val CHROME_PKG = "com.android.chrome"
         private const val REFRESH_JS =

@@ -1424,17 +1424,32 @@
       "epic": "E6",
       "title": "음성 메시지 녹음 권한",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R6: onPermissionRequest가 https://www.instagram.com 출처의 AUDIO_CAPTURE만 RECORD_AUDIO 권한을 받은 뒤 허용하고 나머지는 거부한다(판단 로직 JUnit)",
         "R6: 매니페스트에 RECORD_AUDIO가 있고 권한 거부 시 요청을 deny한다"
       ],
-      "base": null,
-      "author": null,
+      "base": "b9dcfb90ca5b8b55029dc8711b706c77a55d116e",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-01T14:50:43.955Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-01T15:20:03.840Z"
+        }
+      ],
+      "created": "2026-12-01T14:50:43.955Z",
+      "updated": "2026-12-01T15:20:09.841Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     },
     {
       "id": "T36",
