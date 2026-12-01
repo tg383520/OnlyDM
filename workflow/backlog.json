@@ -1628,6 +1628,23 @@
         }
       ],
       "crossReview": "pending"
+    },
+    {
+      "id": "T40",
+      "epic": "E6",
+      "title": "웹뷰 녹음에 MODIFY_AUDIO_SETTINGS 권한 추가",
+      "size": "quick",
+      "status": "todo",
+      "acceptance": [
+        "매니페스트에 android.permission.MODIFY_AUDIO_SETTINGS가 선언된다(웹뷰 getUserMedia가 NotReadableError로 실패하던 원인)",
+        "매니페스트 권한 목록을 검사하는 JUnit 또는 빌드 테스트가 RECORD_AUDIO와 MODIFY_AUDIO_SETTINGS를 함께 확인한다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-01T15:52:21.092Z"
     }
   ]
 }
