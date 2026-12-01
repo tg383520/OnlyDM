@@ -38,6 +38,14 @@ object LookupPlan {
         else -> Dispatch.WAIT_RETRY
     }
 
+    enum class Recovery { RELOAD, SKIP }
+
+    const val MAX_RECOVERIES = 3
+
+    // 렌더러 종료 복구: 현재 웹뷰이고 화면이 살아 있고 연속 복구가 한도 미만일 때만 새 웹뷰로 다시 연다.
+    fun renderGoneAction(isCurrent: Boolean, activityDestroyed: Boolean, recoveries: Int): Recovery =
+        if (isCurrent && !activityDestroyed && recoveries < MAX_RECOVERIES) Recovery.RELOAD else Recovery.SKIP
+
     // 이름이 있고 알림이 아직 떠 있을 때만 갱신한다(지워진 알림은 되살리지 않는다).
     fun shouldUpdate(name: String?, stillActive: Boolean): Boolean = !name.isNullOrBlank() && stillActive
 

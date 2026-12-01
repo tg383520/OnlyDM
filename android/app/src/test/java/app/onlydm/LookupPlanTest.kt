@@ -18,6 +18,14 @@ class LookupPlanTest {
         assertEquals(Pair(411, 840), LookupPlan.headlessSize(0, 0, 0f))
     }
 
+    @Test fun renderGoneReloadsOnlyCurrentLiveUnderCap() {
+        assertEquals(LookupPlan.Recovery.RELOAD, LookupPlan.renderGoneAction(true, false, 0))
+        assertEquals(LookupPlan.Recovery.RELOAD, LookupPlan.renderGoneAction(true, false, 2))
+        assertEquals(LookupPlan.Recovery.SKIP, LookupPlan.renderGoneAction(true, false, 3))
+        assertEquals(LookupPlan.Recovery.SKIP, LookupPlan.renderGoneAction(false, false, 0))
+        assertEquals(LookupPlan.Recovery.SKIP, LookupPlan.renderGoneAction(true, true, 0))
+    }
+
     @Test fun liveOnlyWhenAliveAndInbox() {
         assertEquals(LookupPlan.Source.LIVE, LookupPlan.chooseSource(true, "inbox"))
         assertEquals(LookupPlan.Source.HEADLESS, LookupPlan.chooseSource(true, "other"))

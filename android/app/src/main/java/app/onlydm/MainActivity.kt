@@ -9,6 +9,7 @@ import android.content.ContentValues
 import android.net.Uri
 import android.provider.MediaStore
 import android.webkit.WebResourceRequest
+import android.webkit.RenderProcessGoneDetail
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import android.graphics.Bitmap
@@ -44,6 +45,8 @@ class MainActivity : Activity() {
     private var pendingIsPreview = false
     private var dispatchTries = 0
     private var pendingSince = 0L
+    private var renderRecoveries = 0
+    private var webViewDestroyed = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,9 +54,33 @@ class MainActivity : Activity() {
         pendingChat = chatNameOf(intent) ?: previewOf(intent)
         pendingIsPreview = chatNameOf(intent) == null && pendingChat != null
         pendingSince = android.os.SystemClock.elapsedRealtime()
+        container = FrameLayout(this)
+        setContentView(container)
+        setupInsets(container)
+
+        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true)
+        }
+        setupWebView()
+
+        if (Build.VERSION.SDK_INT >= 33) {
+            backCallback = OnBackInvokedCallback { handleBack() }
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback!!
+            )
+        }
+
+        if (savedInstanceState == null || pendingChat != null) {
+            webView.loadUrl(START_URL)
+        } else {
+            webView.restoreState(savedInstanceState)
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun setupWebView() {
         webView = WebView(this)
         ChatLookup.setLive(webView)
-        container = FrameLayout(this)
         container.addView(
             webView,
             FrameLayout.LayoutParams(
@@ -61,12 +88,6 @@ class MainActivity : Activity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
         )
-        setContentView(container)
-        setupInsets(container)
-
-        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
-            WebView.setWebContentsDebuggingEnabled(true)
-        }
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         CookieManager.getInstance().setAcceptCookie(true)
@@ -95,7 +116,33 @@ class MainActivity : Activity() {
                 if (!documentStartInstalled) injectScripts(view)
                 syncBackground()
                 dispatchTries = 0
+                renderRecoveries = 0
                 dispatchPendingChat()
+            }
+
+            // 렌더러가 죽어도 앱은 죽지 않는다. 죽은 웹뷰를 버리고 새 웹뷰로 DM 목록을 다시 연다.
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                val action = LookupPlan.renderGoneAction(view === webView, isDestroyed, renderRecoveries)
+                Log.w(TAG, "render process gone: $action")
+                if (action == LookupPlan.Recovery.RELOAD) {
+                    renderRecoveries++
+                    ChatLookup.clearLive(view)
+                    container.removeView(view)
+                    view.destroy()
+                    setupWebView()
+                    webView.loadUrl(START_URL)
+                } else {
+                    // 복구하지 않는 경우에도 죽은 웹뷰는 정리한다. 현재 웹뷰면 빈 화면이 남지 않도록 화면을 닫는다.
+                    val current = view === webView
+                    ChatLookup.clearLive(view)
+                    container.removeView(view)
+                    view.destroy()
+                    if (current) {
+                        webViewDestroyed = true
+                        if (!isDestroyed) finish()
+                    }
+                }
+                return true
             }
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
@@ -162,19 +209,6 @@ class MainActivity : Activity() {
                 .setItems(arrayOf("사진 저장")) { _, _ -> savePhoto(url!!) }
                 .show()
             true
-        }
-
-        if (Build.VERSION.SDK_INT >= 33) {
-            backCallback = OnBackInvokedCallback { handleBack() }
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback!!
-            )
-        }
-
-        if (savedInstanceState == null || pendingChat != null) {
-            webView.loadUrl(START_URL)
-        } else {
-            webView.restoreState(savedInstanceState)
         }
     }
 
@@ -528,6 +562,10 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         ChatLookup.clearLive(webView)
         finishChooser(null)
+        if (!webViewDestroyed) {
+            (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+            webView.destroy()
+        }
         super.onDestroy()
     }
 

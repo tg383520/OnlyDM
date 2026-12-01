@@ -1229,17 +1229,49 @@
       "epic": "E6",
       "title": "웹뷰 누수 정리와 렌더러 종료 복구",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R1: MainActivity.onDestroy가 WebView를 부모에서 떼고 destroy한다(ChatLookup.clearLive 뒤)",
         "R2: onRenderProcessGone이 true를 반환하고 죽은 WebView를 destroy한 뒤 새 WebView로 DM 목록을 다시 연다; 복구 판단 로직은 JUnit 테스트"
       ],
-      "base": null,
-      "author": null,
+      "base": "2ac06b6d2e3d449e5a1b3bfe6b85e9e6b638438f",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-01T14:50:43.388Z"
+      "calls": 2,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-01T14:53:44.413Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-01T14:54:59.763Z"
+        }
+      ],
+      "created": "2026-12-01T14:50:43.388Z",
+      "updated": "2026-12-01T14:55:11.814Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "android/app/src/main/java/app/onlydm/MainActivity.kt:133 | `SKIP` 경로에서 현재 WebView가 렌더러 종료 콜백의 대상이어도 파괴하지 않습니다. 복구 한도에 도달하면 죽은 WebView가 화면에 남습니다. `view !== webView` 조건 없이 종료된 WebView를 정리하고, 복구를 건너뛸 때 화면 상태도 처리하세요.",
+          "status": "resolved",
+          "round": 1
+        }
+      ]
     },
     {
       "id": "T32",

@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import java.lang.ref.WeakReference
@@ -99,6 +100,18 @@ object ChatLookup {
 
             override fun onPageFinished(view: WebView, url: String?) {
                 if (!headlessInjected) InjectBundle.inject(app, view)
+            }
+
+            // 렌더러가 죽으면 이 웹뷰만 버린다. 대기 중인 요청은 다음에 새 웹뷰로 이어 간다.
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                if (headless === view) {
+                    destroyHeadless()
+                    busy = false
+                    if (queue.isNotEmpty()) { createHeadless(app); next() }
+                } else {
+                    try { view.destroy() } catch (e: RuntimeException) { }
+                }
+                return true
             }
         }
         headless = v
