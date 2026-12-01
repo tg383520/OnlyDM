@@ -227,3 +227,18 @@ test('T12: iframe 안에서는 install 생략', () => {
   hide.install(w);
   assert.strictEqual(w.__onlydm && w.__onlydm._hide, undefined);
 });
+
+test('T39: 받은편지함 규칙은 계정 전환 시트·라디오·계정 추가 버튼을 숨기지 않는다', () => {
+  const win = setup('/direct/inbox/',
+    '<div role="presentation" style="position:fixed"><h1>계정 전환</h1>' +
+    '<span role="link"><img><span>name</span><input type="radio"></span>' +
+    '<div role="button">계정 추가하기</div></div>');
+  const css = win.document.getElementById('onlydm-hide').textContent;
+  const sels = css.split('\n').map((l) => l.replace(/\{.*$/, '')).filter((s) => s && s.indexOf('}') < 0);
+  for (const s of sels) {
+    let n = 0;
+    try { n = win.document.querySelectorAll(s).length; } catch (e) { n = 0; }
+    assert.strictEqual(n, 0, s);
+  }
+  assert.ok(!/presentation|radio|h1/i.test(css));
+});

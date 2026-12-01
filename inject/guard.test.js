@@ -233,3 +233,44 @@ test('T12: iframe 안에서는 guard install 생략(되돌리기 없음)', () =>
   assert.strictEqual(ns._guard, undefined);
   assert.deepStrictEqual(reverted, []);
 });
+
+test('T39 R12: 로그인 뒤 홈("/")에 내리면 로그인 화면이 아닌 /direct/inbox/로', () => {
+  const dom = new JSDOM('<!doctype html><body></body>', { url: B + '/accounts/login/', pretendToBeVisual: true });
+  const win = dom.window;
+  const calls = [];
+  win.__onlydm = { decide };
+  install(win, { replace: (u) => calls.push(u) });
+  assert.deepStrictEqual(calls, []); // 로그인 화면에서는 동작 안 함
+  win.history.pushState({}, '', '/');
+  assert.deepStrictEqual(calls, ['/direct/inbox/']);
+  assert.strictEqual(toast(win), null);
+});
+
+test('T39 R12: 보안 확인 뒤 막힌 곳에 내려도 /direct/inbox/', () => {
+  const dom = new JSDOM('<!doctype html><body></body>', { url: B + '/challenge/1/a/', pretendToBeVisual: true });
+  const win = dom.window;
+  const calls = [];
+  win.__onlydm = { decide };
+  install(win, { replace: (u) => calls.push(u) });
+  win.history.pushState({}, '', '/explore/');
+  assert.deepStrictEqual(calls, ['/direct/inbox/']);
+});
+
+test('T39 R12: 로그인 뒤 허용된 프로필 주소에 내려도 /direct/inbox/', () => {
+  const dom = new JSDOM('<!doctype html><body></body>', { url: B + '/accounts/login/', pretendToBeVisual: true });
+  const win = dom.window;
+  const calls = [];
+  win.__onlydm = { decide };
+  install(win, { replace: (u) => calls.push(u) });
+  win.history.pushState({}, '', '/accounts/onetap/');
+  assert.deepStrictEqual(calls, []);
+  win.history.pushState({}, '', '/someone/');
+  assert.deepStrictEqual(calls, ['/direct/inbox/']);
+  // 새 문서 로드로 프로필에 내린 경우
+  const d2 = new JSDOM('<!doctype html><body></body>', { url: B + '/someone/', pretendToBeVisual: true });
+  d2.window.sessionStorage.setItem('onlydm.lastAllowed', B + '/challenge/1/a/');
+  const c2 = [];
+  d2.window.__onlydm = { decide };
+  install(d2.window, { replace: (u) => c2.push(u) });
+  assert.deepStrictEqual(c2, ['/direct/inbox/']);
+});

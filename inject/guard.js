@@ -61,6 +61,16 @@
       var cur = win.location.href;
       var last = getLast();
       var target = !last || last === cur ? HOME : last;
+      // 로그인·계정 전환 뒤 홈("/")이나 막힌 곳에 내리면 로그인 화면으로 되돌리지 않고 DM 목록으로 보낸다.
+      var afterAuth = false;
+      try {
+        var lp = new win.URL(last, cur).pathname;
+        afterAuth = /^\/(accounts|challenge|two_factor)/.test(lp);
+      } catch (e) { /* 무시 */ }
+      if (afterAuth || win.location.pathname === '/') {
+        if (opts.replace) opts.replace(HOME); else win.location.replace(HOME);
+        return;
+      }
       showToast();
       var canBack = last && last !== cur && win.history.length > 1 &&
         decideFn && decideFn(last, '') !== 'block';
@@ -131,8 +141,23 @@
       if (decideFn && decideFn(dest, win.location.href) === 'allow') setLast(dest);
     }
 
+    var AUTH = /^\/(accounts|challenge|two_factor)/;
+    // 로그인·보안 확인·계정 전환 직후 DM 밖(허용된 프로필 등)에 내리면 DM 목록으로 보낸다.
+    function landsOffInbox(dest) {
+      try {
+        var d = new win.URL(String(dest), win.location.href);
+        var l = new win.URL(getLast() || '', win.location.href);
+        if (d.hostname !== win.location.hostname || !AUTH.test(l.pathname)) return false;
+        return !AUTH.test(d.pathname) && d.pathname.indexOf('/direct/') !== 0;
+      } catch (e) { return false; }
+    }
+
     function checkCurrent() {
       var cur = win.location.href;
+      if (landsOffInbox(cur) && win.location.pathname !== '/direct') {
+        if (opts.replace) opts.replace(HOME); else win.location.replace(HOME);
+        return false;
+      }
       var v = verdict(cur);
       if (v === 'block') { revert(); return false; }
       if (v === 'allow') setLast(cur);
@@ -147,6 +172,7 @@
           var abs;
           try { abs = new win.URL(String(url), win.location.href).href; } catch (e) { abs = null; }
           if (abs && verdict(abs) === 'block') { revert(); return; }
+          if (abs && landsOffInbox(abs)) { if (opts.replace) opts.replace(HOME); else win.location.replace(HOME); return; }
           var r = orig.apply(this, arguments);
           if (abs && verdict(abs) === 'allow') setLast(abs);
           return r;

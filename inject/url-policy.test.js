@@ -98,3 +98,13 @@ test('T9: /<user>/(p|reel)/<id>/ 는 DM에서만 allow', () => {
   assert.strictEqual(decide(B + '/u/p/A/'), 'block');
   assert.strictEqual(decide(B + '/u/p/A/', B + '/p/X/embed/captioned/'), 'block');
 });
+
+test('T39 R12: 로그인·계정 추가·보안 확인·전환 주소는 allow', () => {
+  for (const p of ['/accounts/login/', '/accounts/login/two_factor', '/accounts/onetap/', '/accounts/suspended/',
+    '/accounts/emailsignup/', '/challenge/123/abc/', '/two_factor/', '/two_factor/login/', '/api/v1/web/accounts/login/ajax/']) {
+    const want = p.indexOf('/api/') === 0 ? 'block' : 'allow';
+    assert.strictEqual(decide(B + p), want, p);
+  }
+  assert.strictEqual(decide('https://accountscenter.instagram.com/password_and_security/'), 'allow');
+  assert.strictEqual(decide(B + '/'), 'block');
+});

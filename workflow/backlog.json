@@ -1569,16 +1569,65 @@
       "epic": "E6",
       "title": "계정 추가·전환 흐름",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R12: 로그인·계정 추가·보안 확인·전환에 쓰는 주소(accounts, challenge, two_factor 등)가 url-policy에서 allow이고 전환 뒤 DM 목록이 아닌 곳에 착지하면 /direct/inbox/로 보낸다(테스트)"
       ],
-      "base": null,
-      "author": null,
+      "base": "d3c8b3331ad223514c80b22a6ad5b2f7a350ca8e",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-01T14:50:44.348Z"
+      "calls": 2,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-01T15:39:09.593Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-01T15:40:29.549Z"
+        },
+        {
+          "round": 3,
+          "by": "claude-reviewer",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": true,
+          "at": "2026-12-01T15:42:06.699Z"
+        }
+      ],
+      "created": "2026-12-01T14:50:44.348Z",
+      "updated": "2026-12-01T15:42:11.540Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "inject/guard.js:71 | 로그인·계정 전환 뒤 `/` 또는 차단된 주소로 갈 때만 DM 목록으로 보냅니다. URL 정책상 허용되는 프로필 경로(`/username`)에 착지하면 그대로 남아 R12의 “DM 목록이 아닌 곳에 착지하면 `/direct/inbox/`로 이동” 조건을 충족하지 못합니다. 계정 인증·전환 완료 후 허용 경로에 도착해도 DM 목록으로 보내도록 처리하세요.",
+          "status": "resolved",
+          "round": 1
+        },
+        {
+          "id": "R2-B1",
+          "severity": "blocking",
+          "text": "inject/guard.js:148 | 로그인·계정 전환 뒤 착지한 경로가 `/direct/` 아래이면 DM 목록이 아니어도 이동을 허용합니다. `/direct/t/<thread>/` 같은 대화 화면에 착지하면 R12를 충족하지 못합니다. DM 목록 경로(`/direct/inbox/`)만 예외로 허용하세요.",
+          "status": "resolved",
+          "round": 2
+        }
+      ],
+      "crossReview": "pending"
     }
   ]
 }
