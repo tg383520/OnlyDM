@@ -130,7 +130,7 @@ class DmListenerService : NotificationListenerService() {
         val open = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val chatName = chat ?: sender
-        if (chatName != null) open.putExtra(EXTRA_CHAT, chatName) else open.putExtra(EXTRA_PREVIEW, body)
+        for ((k, v) in DmNotifLogic.openExtras(false, chatName, body)) open.putExtra(k, v)
         // 대화마다 Intent가 달라지도록 data Uri에 키를 넣어 PendingIntent가 서로 덮어쓰지 않게 한다.
         open.data = android.net.Uri.Builder().scheme("onlydm").authority("chat").appendPath(key).build()
         val pi = PendingIntent.getActivity(
@@ -150,25 +150,51 @@ class DmListenerService : NotificationListenerService() {
         if (large != null) b.setLargeIcon(large)
         try {
             nm.notify(tag, DmNotifLogic.CHAT_ID, b.build())
-            val summary = Notification.Builder(this, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_stat_dm)
-                .setStyle(Notification.InboxStyle())
-                .setCategory(Notification.CATEGORY_MESSAGE)
-                .setAutoCancel(true)
-                .setGroup(DmNotifLogic.GROUP_KEY)
-                .setGroupSummary(true)
-                .setContentIntent(
-                    PendingIntent.getActivity(
-                        this, DmNotifLogic.SUMMARY_ID,
-                        Intent(this, MainActivity::class.java)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                    )
-                )
-                .build()
-            if (!update) nm.notify(DmNotifLogic.SUMMARY_ID, summary)
+            postSummary(nm, null)
         } catch (e: RuntimeException) {
             // 알림 권한이 없으면 조용히 건너뛴다.
+        }
+    }
+
+    // 요약 알림을 다시 띄운다. 활성 대화 알림이 2개 이상이면 "새 메시지 N개"를 보이고, 누르면 DM 목록(extra 없음)을 연다.
+    private fun postSummary(nm: NotificationManager, removedKey: String?) {
+        val count = nm.activeNotifications.count {
+            it.key != removedKey && it.id == DmNotifLogic.CHAT_ID && it.notification.group == DmNotifLogic.GROUP_KEY
+        }
+        if (count == 0) {
+            nm.cancel(DmNotifLogic.SUMMARY_ID)
+            return
+        }
+        val text = DmNotifLogic.summaryText(count)
+        val open = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        for ((k, v) in DmNotifLogic.openExtras(true, null, "")) open.putExtra(k, v)
+        val b = Notification.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_dm)
+            .setCategory(Notification.CATEGORY_MESSAGE)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setGroup(DmNotifLogic.GROUP_KEY)
+            .setGroupSummary(true)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    this, DmNotifLogic.SUMMARY_ID, open,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
+            )
+        if (text != null) b.setContentText(text).setStyle(Notification.InboxStyle().setSummaryText(text))
+        else b.setStyle(Notification.InboxStyle())
+        nm.notify(DmNotifLogic.SUMMARY_ID, b.build())
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        if (sbn.packageName != packageName || sbn.id != DmNotifLogic.CHAT_ID) return
+        if (sbn.notification.group != DmNotifLogic.GROUP_KEY) return
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        try {
+            postSummary(nm, sbn.key)
+        } catch (e: RuntimeException) {
+            // 무시
         }
     }
 

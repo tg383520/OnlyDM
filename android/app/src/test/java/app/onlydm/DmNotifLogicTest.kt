@@ -22,6 +22,20 @@ class DmNotifLogicTest {
         assertNotEquals(DmNotifLogic.SUMMARY_ID, DmNotifLogic.CHAT_ID)
     }
 
+    @Test fun summaryTextShowsCountOnlyFromTwo() {
+        assertEquals(null, DmNotifLogic.summaryText(0))
+        assertEquals(null, DmNotifLogic.summaryText(1))
+        assertEquals("새 메시지 2개", DmNotifLogic.summaryText(2))
+        assertEquals("새 메시지 5개", DmNotifLogic.summaryText(5))
+    }
+
+    @Test fun summaryOpensInboxWithoutChatOrPreviewExtras() {
+        assertTrue(DmNotifLogic.openExtras(true, "alice", "hi").isEmpty())
+        assertTrue(DmNotifLogic.openExtras(true, null, "hi").isEmpty())
+        assertEquals(mapOf(DmListenerService.EXTRA_CHAT to "alice"), DmNotifLogic.openExtras(false, "alice", "hi"))
+        assertEquals(mapOf(DmListenerService.EXTRA_PREVIEW to "hi"), DmNotifLogic.openExtras(false, null, "hi"))
+    }
+
     @Test fun trimKeepsLastN() {
         assertEquals(listOf(1, 2), DmNotifLogic.trim(listOf(1, 2)))
         assertEquals(listOf(3, 4, 5, 6, 7, 8), DmNotifLogic.trim((1..8).toList()))

@@ -1521,16 +1521,48 @@
       "epic": "E6",
       "title": "다중 미읽음 알림 요약",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R11: 이름을 특정 못 한 OnlyDM 알림이 2개 이상이면 같은 그룹의 요약 알림(새 메시지 N개)이 있고, 요약을 누르면 DM 목록이 열린다(로직 JUnit)"
       ],
-      "base": null,
-      "author": null,
+      "base": "407ed9f7fdfcd3c12ca2436aeb6fd0954ad6313e",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-01T14:50:44.240Z"
+      "calls": 2,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-01T15:35:21.545Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-01T15:36:46.860Z"
+        }
+      ],
+      "created": "2026-12-01T14:50:44.240Z",
+      "updated": "2026-12-01T15:36:53.067Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "android/app/src/test/java/app/onlydm/DmNotifLogicTest.kt:25 | The new JUnit test checks only summary text; it does not verify that tapping the summary opens the DM list, as R11 requires. | Add a unit-testable summary-intent routing decision and test that it opens the DM list without chat or preview extras.",
+          "status": "resolved",
+          "round": 1
+        }
+      ]
     },
     {
       "id": "T39",

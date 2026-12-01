@@ -33,6 +33,16 @@ object DmNotifLogic {
     // 대화별 알림 태그. 같은 키는 항상 같은 태그이고, 서로 다른 키는 절대 겹치지 않는다(문자열 그대로 사용).
     fun notificationTag(key: String): String = TAG_PREFIX + key
 
+    // 요약 알림 문구: 활성 대화 알림이 2개 이상일 때만 "새 메시지 N개", 아니면 null.
+    fun summaryText(count: Int): String? = if (count >= 2) "새 메시지 ${count}개" else null
+
+    // 알림을 눌렀을 때 MainActivity에 넘기는 extra. 요약은 아무것도 없어서 DM 목록이 열린다.
+    fun openExtras(summary: Boolean, chatName: String?, body: String): Map<String, String> = when {
+        summary -> emptyMap()
+        chatName != null -> mapOf(DmListenerService.EXTRA_CHAT to chatName)
+        else -> mapOf(DmListenerService.EXTRA_PREVIEW to body)
+    }
+
     fun <T> trim(history: List<T>, max: Int = MAX_HISTORY): List<T> =
         if (history.size <= max) history else history.subList(history.size - max, history.size)
 }
