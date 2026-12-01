@@ -35,6 +35,13 @@
       "spec": "specs/E5.md",
       "status": "done",
       "created": "2026-11-30T13:48:19.189Z"
+    },
+    {
+      "id": "E6",
+      "title": "안정성·선택 기능·자잘한 수정",
+      "spec": "specs/E6.md",
+      "status": "open",
+      "created": "2026-12-01T14:50:43.267Z"
     }
   ],
   "tasks": [
@@ -1216,6 +1223,158 @@
           "round": 1
         }
       ]
+    },
+    {
+      "id": "T31",
+      "epic": "E6",
+      "title": "웹뷰 누수 정리와 렌더러 종료 복구",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R1: MainActivity.onDestroy가 WebView를 부모에서 떼고 destroy한다(ChatLookup.clearLive 뒤)",
+        "R2: onRenderProcessGone이 true를 반환하고 죽은 WebView를 destroy한 뒤 새 WebView로 DM 목록을 다시 연다; 복구 판단 로직은 JUnit 테스트"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-01T14:50:43.388Z"
+    },
+    {
+      "id": "T32",
+      "epic": "E6",
+      "title": "오프라인·로딩 실패 화면",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R3: 메인 프레임 onReceivedError에서만 오류 화면을 보이고 하위 자원 오류는 무시한다(판단 로직 JUnit)",
+        "R3: 다시 시도 버튼과 네트워크 복구 콜백이 실패한 주소를 다시 연다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-01T14:50:43.526Z"
+    },
+    {
+      "id": "T33",
+      "epic": "E6",
+      "title": "안전 모드",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R4: 주입 스크립트 오류 또는 inbox 페이지에서 제한 시간 안에 목록을 못 찾으면 html에 안전 모드 표시가 붙고 hide 규칙이 적용되지 않는다(jsdom 테스트)",
+        "R4: 정상 페이지에서는 안전 모드가 켜지지 않는다(테스트)"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-01T14:50:43.675Z"
+    },
+    {
+      "id": "T34",
+      "epic": "E6",
+      "title": "원격 규칙 갱신(데이터만)",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R5: 원격 JSON은 스키마(허용 키·문자열 선택자)와 64KB 상한 검사를 통과할 때만 쓰고, 실패하면 마지막 정상 캐시 또는 내장 규칙을 쓴다(테스트)",
+        "R5: URL은 https 상수 1곳이며 원격 값은 코드로 실행되지 않는다(eval·Function·script 주입 없음)"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-01T14:50:43.833Z"
+    },
+    {
+      "id": "T35",
+      "epic": "E6",
+      "title": "음성 메시지 녹음 권한",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R6: onPermissionRequest가 https://www.instagram.com 출처의 AUDIO_CAPTURE만 RECORD_AUDIO 권한을 받은 뒤 허용하고 나머지는 거부한다(판단 로직 JUnit)",
+        "R6: 매니페스트에 RECORD_AUDIO가 있고 권한 거부 시 요청을 deny한다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-01T14:50:43.955Z"
+    },
+    {
+      "id": "T36",
+      "epic": "E6",
+      "title": "스토리 줄 토글",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R7: 설정 대화상자에 스토리 줄 토글이 있고 기본은 숨김, 켜면 스토리 줄 숨김 규칙이 빠진다(jsdom 테스트)",
+        "R7: 설정 값이 localStorage에 저장돼 다시 불러도 유지된다(테스트)"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-01T14:50:44.048Z"
+    },
+    {
+      "id": "T37",
+      "epic": "E6",
+      "title": "검색 뒤로가기·검색바 빈칸·새 메시지 키보드",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R8: inbox 검색 상태에서 뒤로가기 시 CLOSE_OVERLAY 경로가 검색을 닫고 앱을 백그라운드로 보내지 않는다(테스트)",
+        "R9: 검색 상태에서 검색바 왼쪽 빈칸을 만드는 요소가 숨겨지고 검색바가 가로를 채운다(테스트)",
+        "R10: 새 메시지 화면 검색창 포커스가 OnlyDM 스크립트 때문에 풀리지 않는다(원인 수정 + 테스트)"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-01T14:50:44.138Z"
+    },
+    {
+      "id": "T38",
+      "epic": "E6",
+      "title": "다중 미읽음 알림 요약",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R11: 이름을 특정 못 한 OnlyDM 알림이 2개 이상이면 같은 그룹의 요약 알림(새 메시지 N개)이 있고, 요약을 누르면 DM 목록이 열린다(로직 JUnit)"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-01T14:50:44.240Z"
+    },
+    {
+      "id": "T39",
+      "epic": "E6",
+      "title": "계정 추가·전환 흐름",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R12: 로그인·계정 추가·보안 확인·전환에 쓰는 주소(accounts, challenge, two_factor 등)가 url-policy에서 allow이고 전환 뒤 DM 목록이 아닌 곳에 착지하면 /direct/inbox/로 보낸다(테스트)"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-01T14:50:44.348Z"
     }
   ]
 }
