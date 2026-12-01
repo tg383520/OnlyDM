@@ -120,6 +120,30 @@ test('T11: 돌아가기/하단 링크는 visibility:hidden + pointer-events:none
   assert.ok(/a\[href\*="\/reel\/"\]\{display:none !important\}/.test(css));
 });
 
+test('T37 R9: 입력창 옆 돌아가기 버튼은 접고 입력창이 가로를 채운다', () => {
+  const win = setup('/direct/inbox/');
+  const css = win.document.getElementById('onlydm-hide').textContent;
+  assert.ok(/\[role=button\]:has\(svg\[aria-label="돌아가기"\]\):has\(~ input\)[^{]*\{display:none !important\}/.test(css));
+  assert.ok(/\[role=button\]:has\(svg\[aria-label="Back"\]\):has\(~ input\)\{display:none !important\}/.test(css));
+  assert.ok(/svg\[aria-label="Back"\]"?\]?\) ~ input\{flex:1 1 auto !important/.test(css));
+});
+
+test('T37 R8: 받은편지함 검색 줄의 돌아가기 버튼을 눌러 닫고 true', () => {
+  const win = setup('/direct/inbox/',
+    '<div><div id="b" role="button" aria-label="돌아가기"><svg aria-label="돌아가기"></svg></div><input type="text" placeholder="검색"></div>');
+  let clicks = 0;
+  win.document.getElementById('b').addEventListener('click', () => { clicks++; });
+  assert.strictEqual(win.__onlydm.closeOverlay(), true);
+  assert.strictEqual(clicks, 1);
+});
+
+test('T37 R8: 입력창이 없거나 다른 화면이면 false', () => {
+  let win = setup('/direct/inbox/', '<div><div role="button"><svg aria-label="돌아가기"></svg></div></div>');
+  assert.strictEqual(win.__onlydm.closeOverlay(), false);
+  win = setup('/direct/t/1/', '<div><div role="button"><svg aria-label="돌아가기"></svg></div><input></div>');
+  assert.strictEqual(win.__onlydm.closeOverlay(), false);
+});
+
 test('T11: 이미 처리한 덮개·배너·dataset은 다시 쓰지 않는다', () => {
   const win = setup('/direct/t/1/', REEL +
     '<div id="bn" style="position:fixed"><svg aria-label="닫기" data-top="750"></svg></div>');

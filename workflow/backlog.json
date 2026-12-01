@@ -1488,18 +1488,33 @@
       "epic": "E6",
       "title": "검색 뒤로가기·검색바 빈칸·새 메시지 키보드",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R8: inbox 검색 상태에서 뒤로가기 시 CLOSE_OVERLAY 경로가 검색을 닫고 앱을 백그라운드로 보내지 않는다(테스트)",
         "R9: 검색 상태에서 검색바 왼쪽 빈칸을 만드는 요소가 숨겨지고 검색바가 가로를 채운다(테스트)",
         "R10: 새 메시지 화면 검색창 포커스가 OnlyDM 스크립트 때문에 풀리지 않는다(원인 수정 + 테스트)"
       ],
-      "base": null,
-      "author": null,
+      "base": "a7fdb27798b076927394b788d1b7ae858b62ba55",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-01T14:50:44.138Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-01T15:33:09.246Z"
+        }
+      ],
+      "created": "2026-12-01T14:50:44.138Z",
+      "updated": "2026-12-01T15:33:15.479Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     },
     {
       "id": "T38",

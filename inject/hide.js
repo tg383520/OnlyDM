@@ -32,7 +32,16 @@
       back.push('html[data-onlydm-page=inbox] [role=button]:has(svg[aria-label="' + l + '"])');
     });
     var keep = '{visibility:hidden !important;pointer-events:none !important}\n';
+    // 검색 모드: 입력창 옆 돌아가기 버튼은 접어서 입력창이 가로를 채우게 한다.
+    var row = backLabels.map(function (l) {
+      return 'html[data-onlydm-page=inbox] [role=button]:has(svg[aria-label="' + l + '"]):has(~ input)';
+    });
+    var rowInput = backLabels.map(function (l) {
+      return 'html[data-onlydm-page=inbox] [role=button]:has(svg[aria-label="' + l + '"]) ~ input';
+    });
     return back.join(',\n') + keep +
+      row.join(',\n') + '{display:none !important}\n' +
+      rowInput.join(',\n') + '{flex:1 1 auto !important;min-width:0 !important;width:100% !important}\n' +
       'a[href="/"],a[href="/explore/"],a[href^="/explore/"],a[href="/reels/"]' + keep +
       'html[data-onlydm-page=profile] main a[href*="/p/"],html[data-onlydm-page=profile] main a[href*="/reel/"]{display:none !important}\n' +
       '[data-onlydm-hidden]{display:none !important}\n';
@@ -193,6 +202,18 @@
             var btn = svgs[k].closest('[role=button]');
             if (btn) { btn.click(); return true; }
           }
+        }
+      }
+      // 받은편지함 검색 모드: 입력창 옆 돌아가기 버튼을 눌러 검색을 닫는다.
+      if (updatePage() === 'inbox') {
+        var sel = backLabels.map(function (l) { return 'svg[aria-label="' + l + '"]'; }).join(',');
+        var bs = doc.querySelectorAll('[role=button]');
+        for (var j = 0; j < bs.length; j++) {
+          var b = bs[j];
+          if (!b.querySelector(sel)) continue;
+          var sib = b.nextElementSibling;
+          while (sib && sib.tagName !== 'INPUT') sib = sib.nextElementSibling;
+          if (sib) { b.click(); return true; }
         }
       }
       return false;
