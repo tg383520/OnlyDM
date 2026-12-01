@@ -58,7 +58,7 @@
     var HTML = doc.documentElement;
 
     var host = doc.head || HTML;
-    if (host && !doc.getElementById('onlydm-share-style')) {
+    if (host && !HTML.hasAttribute('data-onlydm-safe') && !doc.getElementById('onlydm-share-style')) {
       var st = doc.createElement('style');
       st.id = 'onlydm-share-style';
       st.textContent = buildCss();

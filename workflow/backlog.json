@@ -1310,17 +1310,65 @@
       "epic": "E6",
       "title": "안전 모드",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R4: 주입 스크립트 오류 또는 inbox 페이지에서 제한 시간 안에 목록을 못 찾으면 html에 안전 모드 표시가 붙고 hide 규칙이 적용되지 않는다(jsdom 테스트)",
         "R4: 정상 페이지에서는 안전 모드가 켜지지 않는다(테스트)"
       ],
-      "base": null,
-      "author": null,
+      "base": "b80c8c0b67ba6b895b194d6d03c9466f8c430d7e",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-01T14:50:43.675Z"
+      "calls": 3,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-01T15:00:15.876Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-01T15:01:57.946Z"
+        },
+        {
+          "round": 3,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-01T15:03:43.743Z"
+        }
+      ],
+      "created": "2026-12-01T14:50:43.675Z",
+      "updated": "2026-12-01T15:03:51.435Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "inject/core.js:45 | 안전 모드 타임아웃은 주입 시점의 경로가 `/direct` 또는 `/direct/inbox…`일 때만 시작됩니다. 다른 경로에서 SPA로 DM 목록에 이동하면 타임아웃이 설정되지 않아 목록을 못 찾아도 안전 모드가 켜지지 않습니다. 경로 변경을 감지해 inbox 진입 시 목록 탐색 타이머를 시작하도록 수정해 주세요.",
+          "status": "resolved",
+          "round": 1
+        },
+        {
+          "id": "R2-B1",
+          "severity": "blocking",
+          "text": "android/app/src/main/java/app/onlydm/InjectBundle.kt:27 | `core.js` is injected without an exception handler, so an error in the script that initializes safe mode can prevent both the badge and hide-rule removal from ever running. | Add a fallback that can activate safe mode if `core.js` itself throws.",
+          "status": "resolved",
+          "round": 2
+        }
+      ]
     },
     {
       "id": "T34",

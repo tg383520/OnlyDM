@@ -17,6 +17,11 @@ object InjectBundle {
 
     @Volatile private var cached: String? = null
 
+    // 모듈 하나가 던져도 나머지는 계속 돌고 안전 모드로 넘어간다. core.js도 같다(없으면 속성만 직접 붙인다).
+    fun wrap(src: String): String =
+        "try{\n" + src + "\n}catch(e){try{var o=window.__onlydm;if(o&&o.enterSafeMode)o.enterSafeMode();" +
+            "else document.documentElement.setAttribute('data-onlydm-safe','1')}catch(_){}}"
+
     fun load(ctx: Context): String? {
         cached?.let { return it }
         return try {
@@ -24,7 +29,7 @@ object InjectBundle {
             val order = assets.open("bundle-order.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
             val arr = org.json.JSONArray(order)
             (0 until arr.length()).map { arr.getString(it) }.joinToString("\n;\n") { name ->
-                assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() }
+                wrap(assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() })
             }.also { cached = it }
         } catch (e: java.io.IOException) {
             Log.w(TAG, "inject load failed: ${e.javaClass.simpleName}")

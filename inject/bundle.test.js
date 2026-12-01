@@ -26,3 +26,72 @@ test('번들 순서대로 한 window에서 실행하면 모든 API가 있고 cor
 test('순서 파일에 세 스크립트가 모두 있다', () => {
   assert.deepStrictEqual([...order].sort(), ['camera.js', 'core.js', 'guard.js', 'hide.js', 'openchat.js', 'settings.js', 'sharecard.js', 'url-policy.js']);
 });
+
+function load(url, body, js) {
+  const dom = new JSDOM('<!doctype html><body>' + body + '</body>', { url, runScripts: 'outside-only', pretendToBeVisual: true });
+  dom.window.eval(js || bundle);
+  return dom;
+}
+
+test('안전 모드: 정상 inbox에서는 켜지지 않고 hide 규칙이 있다', () => {
+  const dom = load('https://www.instagram.com/direct/inbox/', '<div role="button"><span title="a">a</span></div>');
+  const clock = dom.window;
+  return new Promise((r) => setTimeout(r, 700)).then(() => {
+    const d = clock.document;
+    assert.strictEqual(d.documentElement.hasAttribute('data-onlydm-safe'), false);
+    assert.ok(d.getElementById('onlydm-hide'));
+    assert.strictEqual(d.getElementById('onlydm-safe-badge'), null);
+    dom.window.close();
+  });
+});
+
+test('안전 모드: 오류가 나면 표시가 붙고 hide 규칙이 빠진다', () => {
+  const dom = load('https://www.instagram.com/direct/inbox/', '<div role="button"><span title="a">a</span></div>');
+  const d = dom.window.document;
+  assert.ok(d.getElementById('onlydm-hide'));
+  dom.window.__onlydm.enterSafeMode();
+  assert.strictEqual(d.documentElement.hasAttribute('data-onlydm-safe'), true);
+  assert.strictEqual(d.getElementById('onlydm-hide'), null);
+  assert.strictEqual(d.getElementById('onlydm-share-style'), null);
+  assert.strictEqual(d.getElementById('onlydm-safe-badge').textContent, '안전 모드');
+  dom.window.__onlydm.scanHide();
+  assert.ok(typeof dom.window.__onlydm.decide === 'function'); // 이동 차단은 유지
+  dom.window.close();
+});
+
+test('안전 모드: inbox에서 제한 시간 안에 목록이 없으면 켜진다', () => {
+  const dom = load('https://www.instagram.com/direct/inbox/', '');
+  const d = dom.window.document;
+  const { INBOX_TIMEOUT_MS } = require('./core.js');
+  const realSet = dom.window.setInterval;
+  assert.ok(INBOX_TIMEOUT_MS > 0);
+  // 타이머를 빨리 감기 위해 새 window에서 setInterval을 즉시 반복 호출로 바꾼다.
+  const dom2 = new JSDOM('<!doctype html><body></body>', { url: 'https://www.instagram.com/direct/inbox/', runScripts: 'outside-only' });
+  dom2.window.setInterval = (fn) => { for (let i = 0; i < 100; i++) fn(); return 1; };
+  dom2.window.eval(bundle);
+  assert.strictEqual(dom2.window.document.documentElement.hasAttribute('data-onlydm-safe'), true);
+  assert.strictEqual(dom2.window.document.getElementById('onlydm-hide'), null);
+  void realSet; dom.window.close(); dom2.window.close();
+});
+
+test('안전 모드: 페이지(인스타그램)의 window error 이벤트로는 켜지지 않는다', () => {
+  const dom = load('https://www.instagram.com/direct/inbox/', '<div role="button"><span title="a">a</span></div>');
+  dom.window.dispatchEvent(new dom.window.ErrorEvent('error', { message: 'ig boom' }));
+  assert.strictEqual(dom.window.document.documentElement.hasAttribute('data-onlydm-safe'), false);
+  assert.ok(dom.window.document.getElementById('onlydm-hide'));
+  dom.window.close();
+});
+
+test('안전 모드: 다른 경로에서 SPA로 inbox에 들어가 목록이 없으면 켜진다', () => {
+  const dom = new JSDOM('<!doctype html><body></body>', { url: 'https://www.instagram.com/', runScripts: 'outside-only' });
+  const ticks = [];
+  dom.window.setInterval = (fn) => { ticks.push(fn); return ticks.length; };
+  dom.window.clearInterval = () => {};
+  dom.window.eval(bundle);
+  assert.strictEqual(ticks.length, 0);
+  dom.window.history.pushState({}, '', '/direct/inbox/');
+  assert.ok(ticks.length >= 1);
+  for (let i = 0; i < 100; i++) ticks[ticks.length - 1]();
+  assert.strictEqual(dom.window.document.documentElement.hasAttribute('data-onlydm-safe'), true);
+  dom.window.close();
+});

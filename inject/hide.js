@@ -49,7 +49,10 @@
       return k;
     }
 
+    function isSafe() { return !!(doc.documentElement && doc.documentElement.hasAttribute('data-onlydm-safe')); }
+
     function attachStyle() {
+      if (isSafe()) return true;
       if (doc.getElementById('onlydm-hide')) return true;
       var host = doc.head || doc.documentElement;
       if (!host) return false;
@@ -102,7 +105,7 @@
     }
 
     function scan() {
-      if (!doc.body) return;
+      if (!doc.body || isSafe()) return;
       hideTabbar();
       var closes = doc.querySelectorAll(closeSel());
       for (var i = 0; i < closes.length; i++) {
