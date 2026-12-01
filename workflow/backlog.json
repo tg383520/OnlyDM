@@ -56,9 +56,9 @@
         "core.js를 두 번 실행해도 초기화가 한 번만 일어난다는 테스트가 있다",
         "readUnreadFromTitle이 숫자 있는/없는 제목을 처리하는 테스트가 있다"
       ],
-      "base": "6c3fc5ba1bd9d742bd0b5240b5da3b30c65b67cb",
+      "base": "6e3a5665f649f2f729a0a5c75e8c31419f3e851e",
       "author": "claude-implementer",
-      "commit": "1cb2744",
+      "commit": "3239ae3",
       "calls": 1,
       "reviews": [
         {
@@ -90,9 +90,9 @@
         "로드 완료 시 assets의 core.js를 주입하고, inject/가 빌드 때 assets로 복사된다",
         "Log 호출에 쿠키·URL 쿼리·메시지 내용이 없다"
       ],
-      "base": "cb2ed3189690358c14ed43bfc817ed66947d4906",
+      "base": "0fe7d4c2e6634da8f1f1a63ff839c6a6b7a764f1",
       "author": "claude-implementer",
-      "commit": "de1cff4",
+      "commit": "0f0c913",
       "calls": 1,
       "reviews": [
         {
@@ -123,9 +123,9 @@
         "webView.canGoBack()이면 webView.goBack(), 아니면 finish 대신 moveTaskToBack(true)로 앱을 백그라운드로 보낸다",
         "npm test와 node scripts/android-build.mjs가 통과한다"
       ],
-      "base": "f342cdc54bfa869174269a4c0bc31443b1ae431f",
+      "base": "17094266eaa8434bff5a198d4d0e2a65678365d8",
       "author": "claude-implementer",
-      "commit": "e5bae04",
+      "commit": "5c3608e",
       "calls": 0,
       "reviews": [],
       "created": "2026-11-29T13:50:09.440Z",
@@ -146,9 +146,9 @@
         "androidx 의존성을 추가하지 않는다",
         "npm test와 node scripts/android-build.mjs가 통과한다"
       ],
-      "base": "8a8de93e6b0b5b2301dd7f07612d1d5595b9713b",
+      "base": "16e9d641e0812e071a9840fed9059aa4127f0a99",
       "author": "claude-implementer",
-      "commit": "73cdd31",
+      "commit": "0ed55b7",
       "calls": 0,
       "reviews": [],
       "created": "2026-11-29T13:51:46.590Z",
@@ -169,9 +169,9 @@
         "WebView 자체에는 setPadding/인셋 리스너가 없다",
         "npm test와 node scripts/android-build.mjs가 통과한다"
       ],
-      "base": "7ca6c9e883e4a17d3b9e896c0c72a4bcacbc2614",
+      "base": "60566fd2962d6f9864198fcb039c31b2ec7117c3",
       "author": "claude-implementer",
-      "commit": "6276777",
+      "commit": "ea98c3e",
       "calls": 0,
       "reviews": [],
       "created": "2026-11-29T13:53:21.310Z",
@@ -193,9 +193,9 @@
         "앱 테마가 기기 다크/라이트를 따라간다(Theme.DeviceDefault.DayNight 계열)",
         "npm test와 node scripts/android-build.mjs가 통과한다"
       ],
-      "base": "ed5e5e70f48fed23d4368644582a2ada4fbc5691",
+      "base": "49e4777aa1fe572a0cfb511b5088de2526b444b8",
       "author": "claude-implementer",
-      "commit": "ec79044",
+      "commit": "7f89064",
       "calls": 0,
       "reviews": [],
       "created": "2026-11-29T13:55:18.190Z",
@@ -214,9 +214,9 @@
         "inject/url-policy.js의 decide(url, prevUrl)가 spec R1의 allow/block/external 규칙을 구현한다",
         "npm test에 R1의 각 항목(DM, 로그인, 프로필, 예약어, DM에서 연 단일 릴스, 릴스 넘기기, 홈, 탐색, 외부, l.instagram.com)별 테스트가 있다"
       ],
-      "base": "4b1fba5cf8404dcb6293454a182e1f7136b3fe85",
+      "base": "d71b58a12668322f9f20ca8c84e5fd6f58726949",
       "author": "claude-implementer",
-      "commit": "4b4fafc",
+      "commit": "87f49ad",
       "calls": 2,
       "reviews": [
         {
@@ -266,9 +266,9 @@
         "addJavascriptInterface를 쓰지 않고, WebView 원격 디버깅은 debug 빌드에서만 켠다",
         "npm test와 node scripts/android-build.mjs가 통과한다"
       ],
-      "base": "27639eea014af8e7a0f5402f27b8812d1a769679",
+      "base": "4d084bb05cfdbbbcf299af024d4d8a06d1100b9c",
       "author": "claude-implementer",
-      "commit": "900378b",
+      "commit": "54d33aa",
       "calls": 2,
       "reviews": [
         {
@@ -326,9 +326,9 @@
         "jsdom 테스트: 클릭 차단(렌더링 콜백 미호출), navigate 취소, history.back 되돌리기, 새로고침 후 토스트, 임베드 변환",
         "npm test와 node scripts/android-build.mjs가 통과한다"
       ],
-      "base": "395fb9787a1eba95d4dde9d18c8fece7a691c22f",
+      "base": "2e98e314578a2a28ba9c2c3e419c4faa94a94824",
       "author": "claude-implementer",
-      "commit": "dc5e389",
+      "commit": "87b33e0",
       "calls": 1,
       "reviews": [
         {
@@ -362,9 +362,9 @@
         "jsdom 테스트: 픽스처 DOM에서 숨김 대상이 숨겨지고, 대화방의 돌아가기 버튼은 남고, 덮개 잠금과 closeOverlay가 동작",
         "npm test와 node scripts/android-build.mjs가 통과한다"
       ],
-      "base": "a784cdd66ad225173764e88b469e0f14023a78e2",
+      "base": "c0469332eb937e00d5ee796f3cce4226f05dba67",
       "author": "claude-implementer",
-      "commit": "d01c15f",
+      "commit": "d16bdfd",
       "calls": 1,
       "reviews": [
         {
@@ -396,9 +396,9 @@
         "hide.js Observer는 이미 처리한 덮개·배너를 표시(data 속성)해 다시 스타일을 쓰지 않고, 값이 같으면 dataset·style을 다시 쓰지 않는다는 테스트가 있다",
         "npm test와 node scripts/android-build.mjs가 통과한다"
       ],
-      "base": "a63edcb0dbfd34c6878502d0b4ecf960c3310c17",
+      "base": "69476e4f72db6a5f05b946d5e21f529e9d70fd2f",
       "author": "claude-implementer",
-      "commit": "74e14ba",
+      "commit": "d3d9b0f",
       "calls": 1,
       "reviews": [
         {
@@ -432,9 +432,9 @@
         "jsdom 테스트: 클릭 시 location 변경 없음, iframe 속성(sandbox 값 정확히), closeOverlay true 후 제거, 탭 줄 숨김",
         "npm test와 node scripts/android-build.mjs가 통과한다"
       ],
-      "base": "777dbbc547c29e9864210a938dfb59d5c11a5864",
+      "base": "774bebc64a32244e4ec53d958cc6dee03eb826cc",
       "author": "claude-implementer",
-      "commit": "4268155",
+      "commit": "f35169a",
       "calls": 2,
       "reviews": [
         {
@@ -501,9 +501,9 @@
         "AndroidManifest에 CAMERA·저장소 권한을 추가하지 않는다",
         "게이트(npm test, android-build) 통과"
       ],
-      "base": "8206dabb2c668a7e91674e4a312c7189e2eba2fa",
+      "base": "ef1de0d3c50d818f8d02b4ebf3b9b2e8057a982d",
       "author": "claude-implementer",
-      "commit": "d5dbb35",
+      "commit": "7613144",
       "calls": 1,
       "reviews": [
         {
@@ -535,9 +535,9 @@
         "DownloadManager로 Pictures/OnlyDM에 저장하고 쿠키 헤더를 붙이지 않는다. API 28 이하에서는 메뉴를 띄우지 않는다",
         "게이트(npm test, android-build) 통과"
       ],
-      "base": "64299fdbfd91c7039a9cd80d5d3f132b65641e27",
+      "base": "804d5e83002016b6577d92aab6ef3ccdbf1cb43d",
       "author": "claude-implementer",
-      "commit": "ff69469",
+      "commit": "aafea50",
       "calls": 1,
       "reviews": [
         {
@@ -570,9 +570,9 @@
         "사진 저장 위치가 Environment.DIRECTORY_DOWNLOADS 아래 OnlyDM 폴더다",
         "게이트(npm test, android-build) 통과"
       ],
-      "base": "da6935e0790cf51f0f7b7655f7464d71d36c101e",
+      "base": "6753200697ae5014a5bafb7fd9a934085a661259",
       "author": "claude-implementer",
-      "commit": "abe991e",
+      "commit": "d738790",
       "calls": 2,
       "reviews": [
         {
@@ -622,9 +622,9 @@
         "모양: 지름 32px 안팎 파란 원(#0095F6) 안에 흰 카메라 아이콘, 입력 글자와 8px 간격",
         "jsdom 테스트: 첫 자식 위치, 중복 없음, 사진 묶음이 보내기 버튼으로 바뀐 DOM에서도 깨지지 않음(카메라가 묶음 안에 없음)"
       ],
-      "base": "be9c4a302c5f20b9c6cfa13d747ff7343abb62b5",
+      "base": "81e64712e20f4ecc2b11a203904788def594d53b",
       "author": "claude-implementer",
-      "commit": "8ddae85",
+      "commit": "fccee66",
       "calls": 1,
       "reviews": [
         {
@@ -656,9 +656,9 @@
         "카메라 원은 align-self:flex-end와 아래 여백으로 한 줄일 때 세로 가운데, 여러 줄일 때 맨 아래 줄에 맞는다",
         "jsdom 테스트: 입력 중 DOM에서 버튼이 보이고(숨김 CSS 없음), 숨은 입력 change 시 textbox에 paste 이벤트가 파일과 함께 간다, 숨은 입력이 두 번 생기지 않는다"
       ],
-      "base": "2bd79c20bbdea463be02e5c7251a4cf86fa03582",
+      "base": "005d85afd7bb52c039ecf4873d9a79ebcc4b8d4d",
       "author": "claude-implementer",
-      "commit": "630598f",
+      "commit": "e639685",
       "calls": 1,
       "reviews": [
         {
@@ -691,9 +691,9 @@
         "R6: 일반 사진 article과 글 메시지는 바뀌지 않는다는 테스트. 찾는 규칙(선택자·문구)은 한 상수 객체에 모여 있다",
         "inject/bundle-order.json과 bundle.test.js에 새 파일이 등록되고 npm test, android 빌드가 통과한다"
       ],
-      "base": "70b211b20a192eb9511c0a33bf7ecc9bb8c31782",
+      "base": "25ae35b105ce95f828017de0f6c716d20b874604",
       "author": "claude-implementer",
-      "commit": "5da9ce7",
+      "commit": "2483f0f",
       "calls": 2,
       "reviews": [
         {
@@ -741,9 +741,9 @@
         "R5: html[data-onlydm-page=inbox]에서만 설정 버튼이 한 번만 생기고, 누르면 '공유 카드 미리보기' 토글이 있는 창이 열리며 토글이 값을 저장한다는 테스트",
         "npm test, android 빌드 통과"
       ],
-      "base": "91812042090d60ad81eaaa8a7203591e1f0cf176",
+      "base": "fc2c1ac298b03f66e3956a07c36622ddaea3ea1b",
       "author": "claude-implementer",
-      "commit": "c336c98",
+      "commit": "c1fe156",
       "calls": 1,
       "reviews": [
         {
@@ -774,9 +774,9 @@
         "누르기 막기는 클릭 시점에 이벤트 대상의 가장 가까운 [role=article]이 RULES에 맞는지 바로 검사한다(미리 표시해 둔 속성에 기대지 않음). 미리보기 켜짐이면 통과. 기존 R2·R3·R6·미리보기 테스트가 계속 통과한다",
         "인스타 DOM에 속성을 붙이거나 자식을 넣는 MutationObserver 스캔이 sharecard.js에서 없어지거나, 남는다면 화면에 영향을 주지 않는다. npm test와 android 빌드 통과"
       ],
-      "base": "db7e38363cc9de087b48e25413b9cc0389e462f4",
+      "base": "648e3e1338a8b8ed0fbaba63a4f608d17f3f0fde",
       "author": "claude-implementer",
-      "commit": "a83e9c9",
+      "commit": "8ea2c67",
       "calls": 2,
       "reviews": [
         {
@@ -824,9 +824,9 @@
         "R1: DmNotifParser 테스트 — 다른 패키지/다른 사이트 채널은 Ignore, '읽지 않은 알림이 있습니다'는 Drop, 'A님이 B에: C'는 Message(A,B,C), 'A: C'는 Message(A,null,C), 모르는 인스타 문구는 본문 그대로 Message. 내용에 ':'가 더 있어도 첫 구분만 쓴다",
         "규칙(패키지, 채널 접두어 web:https://www.instagram.com, 일반 문구 목록, 정규식)이 한 객체에 모여 있다. npm test와 android 빌드 통과"
       ],
-      "base": "e770d9a86af34d96bbbfde13599c9c7140b3a661",
+      "base": "a4137f77cc6f6588fde9f686a0620057bf1f2631",
       "author": "claude-implementer",
-      "commit": "ec4911f",
+      "commit": "e4b1f50",
       "calls": 3,
       "reviews": [
         {
@@ -897,9 +897,9 @@
         "R4: 채널 dm(높은 중요도), 채팅방별 MessagingStyle + 묶음 요약, largeIcon 전달, 누르면 MainActivity(채팅 이름 extra 포함). 앱이 앞에 오면 OnlyDM DM 알림을 지운다. POST_NOTIFICATIONS 선언. 알림 끄기 설정(SharedPreferences)이면 Chrome 알림을 지우지도 띄우지도 않는다",
         "알림 내용을 Log·파일에 쓰지 않는다(코드에 Log 호출 없음). 알림 만들기 로직 중 순수 부분(알림 id·묶음 키 계산 등)은 단위 테스트. 게이트 통과"
       ],
-      "base": "d50fc26b893b4b35528526df01aea7d6c843046c",
+      "base": "27034aa553ef0c894537c7cbbf7c8a3d91b1235c",
       "author": "claude-implementer",
-      "commit": "81dcc1e",
+      "commit": "8f9e9a9",
       "calls": 2,
       "reviews": [
         {
@@ -946,9 +946,9 @@
         "R5: 주입 JS에 채팅 이름으로 DM 목록 항목을 찾아 여는 함수가 있고 jsdom 테스트로 같은 이름 항목 클릭, 없으면 아무것도 안 함, 비슷한 이름(부분 일치)과 정확히 같은 이름을 구분함을 확인한다",
         "MainActivity가 알림 intent의 채팅 이름을 받아(onCreate·onNewIntent) 목록이 뜬 뒤 그 함수를 부르고, 이름은 JS 문자열로 안전하게 인코딩한다(JSONObject.quote 등). 게이트 통과"
       ],
-      "base": "57756121d2c8195e5213652b3acefab7be565c19",
+      "base": "a9c129ea7416593344abdf971afcbf6fb69f524f",
       "author": "claude-implementer",
-      "commit": "7d00958",
+      "commit": "09e149d",
       "calls": 1,
       "reviews": [
         {
@@ -979,9 +979,9 @@
         "R6: 톱니 설정 창에 '새 메시지 알림' 토글과 ①~④ 점검 항목(됨/안 됨 + 열기 버튼)이 있다. ③은 마지막으로 본 Chrome 인스타 채널 id로 ACTION_CHANNEL_NOTIFICATION_SETTINGS를 연다. ④는 Chrome으로 https://www.instagram.com/ 을 연다. jsdom 테스트로 상태에 따라 표시가 바뀜을 확인",
         "npm test와 android 빌드(단위 테스트 포함) 통과"
       ],
-      "base": "bd2692f9bd144534353bdcff3cf9a8a3230aa685",
+      "base": "31f2169395d52bfef660b0a30de52f215d170a10",
       "author": "claude-implementer",
-      "commit": "91f83a2",
+      "commit": "420d3ef",
       "calls": 1,
       "reviews": [
         {
@@ -1012,9 +1012,9 @@
         "알림 intent에 채팅 이름이 없으면 본문을 extra(onlydm.preview)로 넣고, MainActivity는 이름이 없을 때 openChatByPreview를 부른다(JSONObject.quote로 안전하게, 순수 함수 단위 테스트)",
         "보낸 사람이 없을 때 Person 이름·대화 제목이 빈 문자열이 아니라 'Instagram'이다. largeIcon과 Person 아이콘은 원형으로 잘라 넣는다(원형 자르기는 크기 계산 등 순수 부분 단위 테스트). 게이트 통과"
       ],
-      "base": "d78e2e2c14977044518d21a4a9d5072b45db29e9",
+      "base": "50d1f9e244dc67147ad36078429aed05910c98d9",
       "author": "claude-implementer",
-      "commit": "026c32c",
+      "commit": "05e2b0a",
       "calls": 1,
       "reviews": [
         {
@@ -1045,9 +1045,9 @@
         "찾으면 같은 tag의 알림을 sender·chat을 채워 setOnlyAlertOnce(true)로 갱신하고 intent extra에 채팅 이름을 넣는다. 이미 앱에서 지워진 알림은 되살리지 않는다. 동시에 여러 건이 와도 화면 없는 WebView는 한 개만 쓴다",
         "알림 내용·이름을 Log·파일에 쓰지 않는다. 결정 로직(어느 웹뷰를 쓸지, 재시도·타임아웃, 갱신 여부)은 순수 함수로 단위 테스트. 게이트 통과"
       ],
-      "base": "42dee45ef0232c25d18a2e1a379b0f1308948e85",
+      "base": "fde8e063fdbbfd5b9e28663d4d050aa933041586",
       "author": "claude-implementer",
-      "commit": "19c6e40",
+      "commit": "0563c60",
       "calls": 1,
       "reviews": [
         {
@@ -1078,9 +1078,9 @@
         "디버그 빌드(FLAG_DEBUGGABLE)에서만 화면 없는 WebView도 WebView.setWebContentsDebuggingEnabled(true)로 검사할 수 있다(실기기 진단용). 릴리스 동작은 그대로",
         "게이트(npm test, 단위 테스트, android 빌드) 통과"
       ],
-      "base": "e295f008aca558a9c6376ba0c082eb41c9969506",
+      "base": "015f78a1635ce20bf91743dc22a2289992da8260",
       "author": "claude-implementer",
-      "commit": "125e92f",
+      "commit": "fbd83c0",
       "calls": 1,
       "reviews": [
         {
@@ -1111,9 +1111,9 @@
         "jsdom 테스트: 일치 없음+안 읽은 줄 2개 → 위쪽 것, 일치 없음+안 읽은 줄 없음 → null, 아래쪽 정확 일치가 위쪽 안 읽은 줄(불일치)보다 우선. 기존 openchat 테스트 통과",
         "docs/ig-web-structure.md에 '안 읽은 메시지가 여러 개면 미리보기가 요약 문구로 바뀐다(2026-11-30 관찰)' 한 줄 추가. 게이트 통과"
       ],
-      "base": "867ca15542205e8b986e9fa65b086f57e1a7be8c",
+      "base": "464667af45a123616e27db2479a17cec840ff208",
       "author": "claude-implementer",
-      "commit": "ee9ce2d",
+      "commit": "ffecf09",
       "calls": 1,
       "reviews": [
         {
@@ -1143,9 +1143,9 @@
         "inject/openchat.js findRowByPreview: 미리보기 정확 일치가 없을 때, 안 읽은(이름 굵기 600 이상) 줄이 정확히 1개일 때만 그 줄을 쓰고, 2개 이상이면 null(추측하지 않음). 정확 일치 우선 규칙은 그대로",
         "jsdom 테스트 수정·추가: 일치 없음+안 읽은 줄 2개 → null(openChatByPreview는 false), 일치 없음+안 읽은 줄 1개 → 그 줄, 일치 있음+안 읽은 줄 여러 개 → 일치 줄. docs/ig-web-structure.md의 대체 규칙 설명을 '안 읽은 대화가 하나일 때만'으로 고친다. 게이트 통과"
       ],
-      "base": "edde4750652c82cd580133fc84d38852e51aa025",
+      "base": "707137cfadd19128cee8a8fb1de3169b2befedff",
       "author": "claude-implementer",
-      "commit": "086595b",
+      "commit": "3f72f39",
       "calls": 0,
       "reviews": [
         {
@@ -1185,9 +1185,9 @@
         "P2: MainActivity dispatchPendingChat는 webView URL이 /direct/inbox 인데 페이지 표식이 아직 inbox가 아니면 재시도 횟수를 소비하지 않거나 더 긴 상한(예: 최대 15초)으로 기다린다. 재시도 판단은 순수 함수로 단위 테스트",
         "P2: ChatLookup은 요청마다 처음 고른 WebView 참조(살아 있는 것 또는 화면 없는 것)로만 poll하고, 도중에 live 참조가 바뀌어도 새 WebView로 넘어가지 않는다. 고른 live WebView가 사라지면 그 요청은 화면 없는 웹뷰로 넘긴다. 게이트 통과"
       ],
-      "base": "a7782638b7ababc688838d6199509adf2e632329",
+      "base": "663a9d79f0bea39e499f89558ec9f4fc7a1e2621",
       "author": "claude-implementer",
-      "commit": "224ad36",
+      "commit": "88c4cdc",
       "calls": 2,
       "reviews": [
         {
@@ -1234,9 +1234,9 @@
         "R1: MainActivity.onDestroy가 WebView를 부모에서 떼고 destroy한다(ChatLookup.clearLive 뒤)",
         "R2: onRenderProcessGone이 true를 반환하고 죽은 WebView를 destroy한 뒤 새 WebView로 DM 목록을 다시 연다; 복구 판단 로직은 JUnit 테스트"
       ],
-      "base": "2ac06b6d2e3d449e5a1b3bfe6b85e9e6b638438f",
+      "base": "93474d4b8f690bfc979a77e7060cc6e7283e0175",
       "author": "claude-implementer",
-      "commit": "9c3657f",
+      "commit": "a5ba14d",
       "calls": 2,
       "reviews": [
         {
@@ -1283,9 +1283,9 @@
         "R3: 메인 프레임 onReceivedError에서만 오류 화면을 보이고 하위 자원 오류는 무시한다(판단 로직 JUnit)",
         "R3: 다시 시도 버튼과 네트워크 복구 콜백이 실패한 주소를 다시 연다"
       ],
-      "base": "812bfd9d8d8aa68d1824458bf07ea3aff7042797",
+      "base": "48c6faf1d6aacaa9ba6c002362944ca4204d24bd",
       "author": "claude-implementer",
-      "commit": "0f701d5",
+      "commit": "f63e26b",
       "calls": 1,
       "reviews": [
         {
@@ -1315,9 +1315,9 @@
         "R4: 주입 스크립트 오류 또는 inbox 페이지에서 제한 시간 안에 목록을 못 찾으면 html에 안전 모드 표시가 붙고 hide 규칙이 적용되지 않는다(jsdom 테스트)",
         "R4: 정상 페이지에서는 안전 모드가 켜지지 않는다(테스트)"
       ],
-      "base": "b80c8c0b67ba6b895b194d6d03c9466f8c430d7e",
+      "base": "353b545a4f237f71228f573fcc36b88862bf60cb",
       "author": "claude-implementer",
-      "commit": "e826681",
+      "commit": "ce2dc47",
       "calls": 3,
       "reviews": [
         {
@@ -1380,9 +1380,9 @@
         "R5: 원격 JSON은 스키마(허용 키·문자열 선택자)와 64KB 상한 검사를 통과할 때만 쓰고, 실패하면 마지막 정상 캐시 또는 내장 규칙을 쓴다(테스트)",
         "R5: URL은 https 상수 1곳이며 원격 값은 코드로 실행되지 않는다(eval·Function·script 주입 없음)"
       ],
-      "base": "34a410db43f7bef1c8d331011fcf66d05d33e7da",
+      "base": "c5c103494cf22aa426cb84d571fddf244dbffad8",
       "author": "claude-implementer",
-      "commit": "1b51572",
+      "commit": "c220f39",
       "calls": 2,
       "reviews": [
         {
@@ -1429,9 +1429,9 @@
         "R6: onPermissionRequest가 https://www.instagram.com 출처의 AUDIO_CAPTURE만 RECORD_AUDIO 권한을 받은 뒤 허용하고 나머지는 거부한다(판단 로직 JUnit)",
         "R6: 매니페스트에 RECORD_AUDIO가 있고 권한 거부 시 요청을 deny한다"
       ],
-      "base": "b9dcfb90ca5b8b55029dc8711b706c77a55d116e",
+      "base": "e174e8058f2f392c6699295a362b8ea5786e7272",
       "author": "claude-implementer",
-      "commit": "39ed162",
+      "commit": "ea7acf9",
       "calls": 1,
       "reviews": [
         {
@@ -1461,9 +1461,9 @@
         "R7: 설정 대화상자에 스토리 줄 토글이 있고 기본은 숨김, 켜면 스토리 줄 숨김 규칙이 빠진다(jsdom 테스트)",
         "R7: 설정 값이 localStorage에 저장돼 다시 불러도 유지된다(테스트)"
       ],
-      "base": "cec9face80c3fc72300497c3b6c4d5ece2a6c38e",
+      "base": "5a7dad6ed17bcd94cea56feb272166ee2c14f9bd",
       "author": "claude-implementer",
-      "commit": "4c6fbf3",
+      "commit": "d04b1d5",
       "calls": 1,
       "reviews": [
         {
