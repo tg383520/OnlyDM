@@ -1375,17 +1375,49 @@
       "epic": "E6",
       "title": "원격 규칙 갱신(데이터만)",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R5: 원격 JSON은 스키마(허용 키·문자열 선택자)와 64KB 상한 검사를 통과할 때만 쓰고, 실패하면 마지막 정상 캐시 또는 내장 규칙을 쓴다(테스트)",
         "R5: URL은 https 상수 1곳이며 원격 값은 코드로 실행되지 않는다(eval·Function·script 주입 없음)"
       ],
-      "base": null,
-      "author": null,
+      "base": "34a410db43f7bef1c8d331011fcf66d05d33e7da",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-01T14:50:43.833Z"
+      "calls": 2,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-01T15:10:04.841Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-01T15:16:49.473Z"
+        }
+      ],
+      "created": "2026-12-01T14:50:43.833Z",
+      "updated": "2026-12-01T15:18:14.966Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "android/app/src/main/java/app/onlydm/RemoteRules.kt:19 | `URL` is empty, so `refreshOnce` always returns without fetching; remote rule updates cannot occur. | Configure the single endpoint constant with an HTTPS JSON URL.",
+          "status": "resolved",
+          "round": 1
+        }
+      ]
     },
     {
       "id": "T35",

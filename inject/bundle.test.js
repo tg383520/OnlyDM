@@ -24,7 +24,7 @@ test('번들 순서대로 한 window에서 실행하면 모든 API가 있고 cor
 });
 
 test('순서 파일에 세 스크립트가 모두 있다', () => {
-  assert.deepStrictEqual([...order].sort(), ['camera.js', 'core.js', 'guard.js', 'hide.js', 'openchat.js', 'settings.js', 'sharecard.js', 'url-policy.js']);
+  assert.deepStrictEqual([...order].sort(), ['camera.js', 'core.js', 'guard.js', 'hide.js', 'openchat.js', 'remote-rules.js', 'settings.js', 'sharecard.js', 'url-policy.js']);
 });
 
 function load(url, body, js) {

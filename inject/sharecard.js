@@ -27,25 +27,42 @@
     return '"' + out + '"';
   }
 
-  function buildCss() {
-    var base = 'html[data-onlydm-page=' + RULES.page + ']:not([' + RULES.previewAttr + '])';
-    var koBase = 'html[lang^="ko" i][data-onlydm-page=' + RULES.page + ']:not([' + RULES.previewAttr + '])';
-    var art = base + ' ' + RULES.article;
-    var reel = ':has(' + RULES.reel + ')';
-    var post = ':has(' + RULES.post + ')';
+  // 원격 규칙(검증된 것만)을 내장 규칙 위에 덮은 사본.
+  function withRemote(rr) {
+    rr = rr || {};
+    return {
+      article: rr.shareArticle || RULES.article,
+      reel: rr.shareReel || RULES.reel,
+      post: rr.sharePost || RULES.post,
+      text: {
+        reel: { ko: rr.textReelKo || RULES.text.reel.ko, en: rr.textReelEn || RULES.text.reel.en },
+        post: { ko: rr.textPostKo || RULES.text.post.ko, en: rr.textPostEn || RULES.text.post.en }
+      },
+      page: RULES.page,
+      previewAttr: RULES.previewAttr
+    };
+  }
+
+  function buildCss(R) {
+    R = R || RULES;
+    var base = 'html[data-onlydm-page=' + R.page + ']:not([' + R.previewAttr + '])';
+    var koBase = 'html[lang^="ko" i][data-onlydm-page=' + R.page + ']:not([' + R.previewAttr + '])';
+    var art = base + ' ' + R.article;
+    var reel = ':has(' + R.reel + ')';
+    var post = ':has(' + R.post + ')';
     var any = ':is(' + reel + ', ' + post + ')';
     var hide = art + any + ' > *{display:none !important;}\n';
     var look = art + any + '::before{display:block;padding:8px 12px;font-size:14px;opacity:.7;}\n';
     function txt(sel, str) { return sel + '::before{content:' + cssString(str) + ';}\n'; }
     // 뒤에 오는 릴스 규칙이 게시물 규칙보다 우선한다.
     return hide + look +
-      txt(art + post, RULES.text.post.en) + txt(art + reel, RULES.text.reel.en) +
-      txt(koBase + ' ' + RULES.article + post, RULES.text.post.ko) +
-      txt(koBase + ' ' + RULES.article + reel, RULES.text.reel.ko);
+      txt(art + post, R.text.post.en) + txt(art + reel, R.text.reel.en) +
+      txt(koBase + ' ' + R.article + post, R.text.post.ko) +
+      txt(koBase + ' ' + R.article + reel, R.text.reel.ko);
   }
 
-  function isShareCard(article) {
-    return !!(article.querySelector(RULES.reel) || article.querySelector(RULES.post));
+  function isShareCard(article, R) {
+    return !!(article.querySelector(R.reel) || article.querySelector(R.post));
   }
 
   function install(win) {
@@ -54,25 +71,26 @@
     if (ns._sharecard) return ns;
     ns._sharecard = true;
     var doc = win.document;
-    var P = RULES.previewAttr;
+    var R = withRemote(ns.remoteRules);
+    var P = R.previewAttr;
     var HTML = doc.documentElement;
 
     var host = doc.head || HTML;
     if (host && !HTML.hasAttribute('data-onlydm-safe') && !doc.getElementById('onlydm-share-style')) {
       var st = doc.createElement('style');
       st.id = 'onlydm-share-style';
-      st.textContent = buildCss();
+      st.textContent = buildCss(R);
       host.appendChild(st);
     }
 
     // 클릭 시점에 가장 가까운 카드가 규칙에 맞는지 바로 검사한다.
     function block(e) {
       if (!HTML || HTML.hasAttribute(P)) return;
-      if (HTML.getAttribute('data-onlydm-page') !== RULES.page) return;
+      if (HTML.getAttribute('data-onlydm-page') !== R.page) return;
       var t = e.target;
       if (!t || typeof t.closest !== 'function') return;
-      var art = t.closest(RULES.article);
-      if (art && isShareCard(art)) { e.stopPropagation(); e.preventDefault(); }
+      var art = t.closest(R.article);
+      if (art && isShareCard(art, R)) { e.stopPropagation(); e.preventDefault(); }
     }
     ['click', 'auxclick', 'mousedown', 'mouseup', 'touchend', 'pointerup'].forEach(function (n) {
       doc.addEventListener(n, block, true);
@@ -90,7 +108,7 @@
     return ns;
   }
 
-  var api = { install: install, RULES: RULES, buildCss: buildCss };
+  var api = { install: install, RULES: RULES, buildCss: buildCss, withRemote: withRemote };
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;

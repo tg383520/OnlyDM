@@ -106,6 +106,7 @@ class MainActivity : Activity() {
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
 
+        RemoteRules.refreshOnce(this)
         documentStartInstalled = installDocumentStart()
         installBridge()
 

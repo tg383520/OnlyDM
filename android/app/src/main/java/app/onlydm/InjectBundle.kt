@@ -28,9 +28,10 @@ object InjectBundle {
             val assets = ctx.applicationContext.assets
             val order = assets.open("bundle-order.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
             val arr = org.json.JSONArray(order)
-            (0 until arr.length()).map { arr.getString(it) }.joinToString("\n;\n") { name ->
+            val bundle = (0 until arr.length()).map { arr.getString(it) }.joinToString("\n;\n") { name ->
                 wrap(assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() })
-            }.also { cached = it }
+            }
+            (RemoteRules.prefix(ctx) + bundle).also { cached = it }
         } catch (e: java.io.IOException) {
             Log.w(TAG, "inject load failed: ${e.javaClass.simpleName}")
             null

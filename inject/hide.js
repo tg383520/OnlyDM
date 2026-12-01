@@ -5,8 +5,12 @@
   var BACK_LABELS = ['돌아가기', 'Back'];
   var FALLBACK_RESERVED = ['direct', 'accounts', 'explore', 'reels', 'reel', 'p', 'stories', 'tv'];
 
+  // 원격 규칙(검증된 것만)이 있으면 문구 목록을 바꾼다.
+  var closeLabels = CLOSE_LABELS;
+  var backLabels = BACK_LABELS;
+
   function closeSel() {
-    return CLOSE_LABELS.map(function (l) { return 'svg[aria-label="' + l + '"]'; }).join(',');
+    return closeLabels.map(function (l) { return 'svg[aria-label="' + l + '"]'; }).join(',');
   }
 
   // 화면 종류: inbox | thread | profile | embed | other
@@ -23,7 +27,7 @@
 
   function buildCss() {
     var back = [];
-    BACK_LABELS.forEach(function (l) {
+    backLabels.forEach(function (l) {
       back.push('html[data-onlydm-page=inbox] [role=button]:has(> div > svg[aria-label="' + l + '"])');
       back.push('html[data-onlydm-page=inbox] [role=button]:has(svg[aria-label="' + l + '"])');
     });
@@ -41,6 +45,9 @@
     ns._hide = true;
     var doc = win.document;
     var reserved = ns.RESERVED_PATHS;
+    var rr = ns.remoteRules || {};
+    closeLabels = rr.closeLabels || CLOSE_LABELS;
+    backLabels = rr.backLabels || BACK_LABELS;
 
     function updatePage() {
       var k = pageKind(win.location.pathname, reserved);
