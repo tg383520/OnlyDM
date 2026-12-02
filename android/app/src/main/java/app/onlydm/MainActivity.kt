@@ -319,21 +319,7 @@ class MainActivity : Activity() {
     }
 
     private fun showErrorScreen() {
-        val v = errorView ?: LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setBackgroundColor(Color.WHITE)
-            isClickable = true
-            addView(TextView(context).apply {
-                text = "연결 안 됨"
-                textSize = 20f
-                setTextColor(Color.BLACK)
-                gravity = Gravity.CENTER
-            })
-            addView(Button(context).apply {
-                text = "다시 시도"
-                setOnClickListener { retryFailed() }
-            })
+        val v = errorView ?: OfflineView.build(this) { retryFailed() }.apply {
             container.addView(this, FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             errorView = this

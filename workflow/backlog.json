@@ -1997,18 +1997,51 @@
       "epic": "E9",
       "title": "오프라인 화면 3A·다크 모드",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "showErrorScreen이 선 아이콘, '연결 안 됨', '인터넷이 돌아오면 자동으로 다시 불러와요.', 둥근 primary '다시 시도' 버튼을 보인다",
         "색은 values/·values-night/ 색 리소스(또는 uiMode 판단 순수 함수+단위 테스트)로 라이트/다크가 갈린다",
         "DmListenerService·BackgroundDetach·NotifDiag 파일은 바뀌지 않는다"
       ],
-      "base": null,
-      "author": null,
+      "base": "c406e6374c4e512779cc82624ed7ec7f0bd24ef0",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-02T05:06:17.618Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-02T05:21:38.036Z"
+        },
+        {
+          "round": 2,
+          "by": "claude-reviewer",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": true,
+          "at": "2026-12-02T05:22:18.032Z"
+        }
+      ],
+      "created": "2026-12-02T05:06:17.618Z",
+      "updated": "2026-12-02T05:22:18.317Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "[OfflineView.kt:29](/C:/Users/tg383/VibecodeProject/OnlyDM/android/app/src/main/java/app/onlydm/OfflineView.kt:29) | The title, subtitle, and retry button text contain replacement characters, so the required Korean messages display as unreadable text. | Restore the intended Korean strings in valid UTF-8.",
+          "status": "resolved",
+          "round": 1
+        }
+      ],
+      "crossReview": "pending"
     },
     {
       "id": "T50",
