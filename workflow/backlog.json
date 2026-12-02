@@ -47,7 +47,7 @@
       "id": "E7",
       "title": "알림 대화별 묶음",
       "spec": "specs/E7.md",
-      "status": "open",
+      "status": "done",
       "created": "2026-12-02T04:33:26.693Z"
     }
   ],
@@ -1723,7 +1723,7 @@
       ],
       "base": "a2d80649e032341f8503d29f9eb46bff1ac95368",
       "author": "claude-implementer",
-      "commit": null,
+      "commit": "55eeb41",
       "calls": 1,
       "reviews": [
         {
