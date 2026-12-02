@@ -56,6 +56,13 @@
       "spec": "specs/E8.md",
       "status": "done",
       "created": "2026-12-02T04:38:49.569Z"
+    },
+    {
+      "id": "E9",
+      "title": "화면 다듬기 (PLAN E4)",
+      "spec": "specs/E9.md",
+      "status": "open",
+      "created": "2026-12-02T05:06:16.897Z"
     }
   ],
   "tasks": [
@@ -1899,6 +1906,61 @@
       "authorVendors": [
         "anthropic"
       ]
+    },
+    {
+      "id": "T47",
+      "epic": "E9",
+      "title": "설정 전체 화면 페이지·토큰·다크 모드·문구",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "settings.js CSS가 DESIGN.md 토큰 변수를 쓰고 prefers-color-scheme: dark 블록에서 다크 값으로 바꾼다(고정 #262626 패널색 없음)",
+        "설정은 전체 화면 페이지로 열리고 뒤로 아이콘과 closeOverlay로 닫힌다(테스트)",
+        "ko 문구: '인스턴트 표시', '공유된 릴스, 게시물 표시', 상태 '설정됨', 'OnlyDM 배터리 제한 해제', 'Chrome 배터리 제한 해제'; 섹션 제목 '화면'·'알림'; 저장 키 onlydm.showStories·onlydm.sharePreview 그대로(테스트)",
+        "③ chromeChannel 항목 아래 무음 안내 줄이 있고 버튼은 open chromeChannel을 보낸다(테스트)"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-02T05:06:17.104Z"
+    },
+    {
+      "id": "T48",
+      "epic": "E9",
+      "title": "설정 톱니를 머리줄 아이콘으로 + 안전 모드 점",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "DM 목록 머리줄의 새 메시지 아이콘 옆에 톱니 버튼이 끼워지고, 머리줄을 못 찾으면 32px 반투명 대체 버튼이 오른쪽 아래에 생긴다(jsdom 테스트 둘 다)",
+        "안전 모드면 톱니에 점이 있고 설정 페이지 맨 위에 안내가 보이며, exitSafe 뒤에는 둘 다 없다. 글자 배지 #onlydm-safe-badge는 더 이상 만들지 않는다(테스트)",
+        "머리줄 찾기 실패가 안전 모드를 켜지 않는다(테스트)"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-02T05:06:17.377Z"
+    },
+    {
+      "id": "T49",
+      "epic": "E9",
+      "title": "오프라인 화면 3A·다크 모드",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "showErrorScreen이 선 아이콘, '연결 안 됨', '인터넷이 돌아오면 자동으로 다시 불러와요.', 둥근 primary '다시 시도' 버튼을 보인다",
+        "색은 values/·values-night/ 색 리소스(또는 uiMode 판단 순수 함수+단위 테스트)로 라이트/다크가 갈린다",
+        "DmListenerService·BackgroundDetach·NotifDiag 파일은 바뀌지 않는다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-02T05:06:17.618Z"
     }
   ]
 }
