@@ -45,17 +45,20 @@ class DmListenerService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName == INSTAGRAM_PACKAGE) {
-            val x = sbn.notification.extras
-            NotifDiag.log(
-                this, "ig",
-                mapOf(
-                    "ch" to NotifDiagFormat.shape(sbn.notification.channelIdCompat()),
-                    "summary" to ((sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0).toString(),
-                    "title" to NotifDiagFormat.shape(x.getCharSequence(Notification.EXTRA_TITLE)?.toString()),
-                    "text" to NotifDiagFormat.shape(x.getCharSequence(Notification.EXTRA_TEXT)?.toString()),
-                    "h" to NotifDiagFormat.tailHash(x.getCharSequence(Notification.EXTRA_TEXT)?.toString())
+            val enabled = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_ENABLED, true)
+            if (enabled) {
+                val x = sbn.notification.extras
+                NotifDiag.log(
+                    this, "ig",
+                    mapOf(
+                        "ch" to NotifDiagFormat.shape(sbn.notification.channelIdCompat()),
+                        "summary" to ((sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0).toString(),
+                        "title" to NotifDiagFormat.shape(x.getCharSequence(Notification.EXTRA_TITLE)?.toString()),
+                        "text" to NotifDiagFormat.shape(x.getCharSequence(Notification.EXTRA_TEXT)?.toString()),
+                        "h" to NotifDiagFormat.tailHash(x.getCharSequence(Notification.EXTRA_TEXT)?.toString())
+                    )
                 )
-            )
+            }
             return
         }
         if (sbn.packageName != DmNotifRules.PACKAGE) return
