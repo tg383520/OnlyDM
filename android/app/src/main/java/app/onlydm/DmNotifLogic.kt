@@ -11,9 +11,25 @@ object DmNotifLogic {
         chat?.takeIf { it.isNotBlank() } ?: sender?.takeIf { it.isNotBlank() } ?: FALLBACK_KEY
 
     // 보낸 사람·채팅이 둘 다 없으면 메시지마다 다른 키(Chrome 알림 고유 sbn.key). 같은 알림은 같은 키.
-    fun messageKey(chat: String?, sender: String?, sbnKey: String): String {
+    // 이름이 없고 프로필 사진 해시가 있으면 "face:<해시>"로 같은 사람 메시지를 묶는다.
+    fun messageKey(chat: String?, sender: String?, sbnKey: String, faceHash: String? = null): String {
         val k = chatKey(chat, sender)
-        return if (k == FALLBACK_KEY) "anon:" + sbnKey else k
+        if (k != FALLBACK_KEY) return k
+        return if (!faceHash.isNullOrEmpty()) "face:" + faceHash else "anon:" + sbnKey
+    }
+
+    // 축소 픽셀 배열 -> 해시 문자열. 같은 배열은 같은 값.
+    fun faceHash(pixels: IntArray): String = Integer.toHexString(pixels.contentHashCode())
+
+    // 얼굴 해시 -> 이름 메모리 맵. 파일·로그에 쓰지 않는다.
+    class FaceNames {
+        private val map = HashMap<String, String>()
+        @Synchronized fun find(hash: String?): String? =
+            if (hash.isNullOrEmpty()) null else map[hash]
+        @Synchronized fun remember(hash: String?, name: String?) {
+            if (hash.isNullOrEmpty() || name.isNullOrBlank()) return
+            map[hash] = name
+        }
     }
 
     const val DEFAULT_NAME = "Instagram"

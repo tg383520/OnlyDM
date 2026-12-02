@@ -66,4 +66,27 @@ class DmNotifLogicTest {
         )
         org.junit.Assert.assertEquals("kim", DmNotifLogic.messageKey(null, "kim", k1))
     }
+
+    @Test fun faceKeyRules() {
+        assertEquals("Kim", DmNotifLogic.messageKey("Kim", null, "k1", "ab"))
+        assertEquals("face:ab", DmNotifLogic.messageKey(null, null, "k1", "ab"))
+        assertEquals("anon:k1", DmNotifLogic.messageKey(null, null, "k1", null))
+        assertEquals("anon:k1", DmNotifLogic.messageKey(null, null, "k1", ""))
+    }
+
+    @Test fun faceHashStableAndDistinct() {
+        assertEquals(DmNotifLogic.faceHash(intArrayOf(1, 2, 3)), DmNotifLogic.faceHash(intArrayOf(1, 2, 3)))
+        org.junit.Assert.assertNotEquals(DmNotifLogic.faceHash(intArrayOf(1, 2, 3)), DmNotifLogic.faceHash(intArrayOf(3, 2, 1)))
+    }
+
+    @Test fun faceNamesRememberAndFind() {
+        val f = DmNotifLogic.FaceNames()
+        assertEquals(null, f.find("h"))
+        f.remember("h", "Kim")
+        assertEquals("Kim", f.find("h"))
+        f.remember("h", " ")
+        f.remember(null, "X")
+        assertEquals("Kim", f.find("h"))
+        assertEquals(null, f.find(null))
+    }
 }

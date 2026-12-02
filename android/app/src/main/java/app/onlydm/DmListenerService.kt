@@ -63,14 +63,22 @@ class DmListenerService : NotificationListenerService() {
 
     private class Entry(var sender: String?, val body: String, val time: Long, val icon: Icon?)
 
-    private fun post(sbn: StatusBarNotification, m: DmNotif.Message) {
+    private fun post(sbn: StatusBarNotification, m0: DmNotif.Message) {
         val nm = getSystemService(NotificationManager::class.java) ?: return
         ensureChannel(nm)
-        val key = DmNotifLogic.messageKey(m.chat, m.sender, sbn.key)
+        val unnamed = m0.chat == null && m0.sender == null
+        val hash = if (unnamed) faceHashOf(sbn.notification.getLargeIcon()) else null
+        val key = DmNotifLogic.messageKey(m0.chat, m0.sender, sbn.key, hash)
+        val known = if (unnamed) faceNames.find(hash) else null
+        val m = if (known != null) DmNotif.Message(known, known, m0.body) else m0
         val tag = DmNotifLogic.notificationTag(key)
         val large = circular(sbn.notification.getLargeIcon())
+        var restored: List<Entry> = emptyList()
+        val needRestore = synchronized(history) { history[key].isNullOrEmpty() }
+        if (needRestore) restored = restoreEntries(nm, tag)
         val entries = synchronized(history) {
             val list = history.getOrPut(key) { mutableListOf() }
+            if (list.isEmpty() && restored.isNotEmpty()) list.addAll(restored)
             list.add(Entry(m.sender, m.body, sbn.postTime, large))
             val trimmed = DmNotifLogic.trim(list)
             history[key] = trimmed.toMutableList()
@@ -78,9 +86,57 @@ class DmListenerService : NotificationListenerService() {
         }
 
         render(nm, tag, key, m.chat, m.sender, m.body, sbn.postTime, large, entries, false)
-        if (m.chat == null && m.sender == null) {
+        if (unnamed && known == null) {
             // 이름이 없으면 알림은 먼저 띄우고, 찾으면 같은 tag를 소리 없이 갱신한다.
-            ChatLookup.find(this, m.body) { name -> applyName(tag, key, m.body, name) }
+            ChatLookup.find(this, m.body) { name ->
+                faceNames.remember(hash, name)
+                applyName(tag, key, m.body, name)
+            }
+        }
+    }
+
+    // 같은 tag로 떠 있는 우리 알림의 MessagingStyle 메시지를 읽어 복원한다. 실패하면 빈 목록.
+    @Suppress("DEPRECATION")
+    private fun restoreEntries(nm: NotificationManager, tag: String): List<Entry> {
+        return try {
+            val sbn = nm.activeNotifications.firstOrNull { it.tag == tag && it.id == DmNotifLogic.CHAT_ID }
+                ?: return emptyList()
+            val arr = sbn.notification.extras.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return emptyList()
+            val out = ArrayList<Entry>()
+            for (p in arr) {
+                val b = p as? android.os.Bundle ?: continue
+                val text = b.getCharSequence("text")?.toString() ?: continue
+                val time = b.getLong("time")
+                var name: String? = null
+                var icon: Icon? = null
+                if (Build.VERSION.SDK_INT >= 28) {
+                    val person = b.get("sender_person") as? Person
+                    name = person?.name?.toString()
+                    icon = person?.icon
+                }
+                if (name == null) name = b.getCharSequence("sender")?.toString()
+                if (name == DmNotifLogic.DEFAULT_NAME || name.isNullOrBlank()) name = null
+                out.add(Entry(name, text, time, icon))
+            }
+            DmNotifLogic.trim(out).toList()
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    // 큰 아이콘을 16x16 비트맵에 그려 픽셀 해시를 만든다. 실패하면 null.
+    private fun faceHashOf(icon: Icon?): String? {
+        if (icon == null) return null
+        return try {
+            val d = icon.loadDrawable(this) ?: return null
+            val bmp = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
+            d.setBounds(0, 0, 16, 16)
+            d.draw(Canvas(bmp))
+            val px = IntArray(16 * 16)
+            bmp.getPixels(px, 0, 16, 0, 0, 16, 16)
+            DmNotifLogic.faceHash(px)
+        } catch (e: Exception) {
+            null
         }
     }
 
@@ -238,6 +294,7 @@ class DmListenerService : NotificationListenerService() {
         const val EXTRA_PREVIEW = "onlydm.preview"
 
         private val history = HashMap<String, MutableList<Entry>>()
+        private val faceNames = DmNotifLogic.FaceNames()
 
         // 앱이 앞에 오면 우리가 띄운 DM 알림과 메모리 기록을 지운다.
         fun clearOurs(ctx: Context) {
