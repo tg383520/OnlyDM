@@ -2131,19 +2131,51 @@
       "epic": "E10",
       "title": "아이콘 C PNG·알림 아이콘 간격·와이파이 아이콘 교체",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "drawable-mdpi~xxxhdpi에 ic_launcher_foreground.png(108·162·216·324·432px)와 ic_stat_dm.png(24·36·48·72·96px)가 있고 옛 벡터 ic_launcher_foreground.xml·ic_stat_dm.xml은 없다",
         "scripts/ 아래 렌더 스크립트로 PNG를 다시 만들 수 있고(Montserrat 900, 투명 바탕, 순백), 글꼴 파일은 저장소에 없다",
         "ic_wifi_off.xml이 Lucide wifi-off 경로(stroke 2, round)다",
         "빌드 게이트 통과, ManifestPermissionTest 아이콘 검사 유지"
       ],
-      "base": null,
-      "author": null,
+      "base": "f6f780dbeec85b18d3c7517ff15775d8f193489b",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-02T05:41:36.210Z"
+      "calls": 2,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-02T05:45:16.028Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-02T05:46:25.995Z"
+        }
+      ],
+      "created": "2026-12-02T05:41:36.210Z",
+      "updated": "2026-12-02T05:49:02.476Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "android/app/src/main/res/drawable/ic_wifi_off.xml:13 | The final `m2,2 20,20` is relative to the preceding arc endpoint, so the diagonal runs outside the 24×24 viewport instead of drawing the wifi-off slash. | Use an absolute `M2,2 L22,22` for the diagonal.",
+          "status": "resolved",
+          "round": 1
+        }
+      ]
     },
     {
       "id": "T54",
