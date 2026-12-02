@@ -61,7 +61,7 @@
       "id": "E9",
       "title": "화면 다듬기 (PLAN E4)",
       "spec": "specs/E9.md",
-      "status": "open",
+      "status": "done",
       "created": "2026-12-02T05:06:16.897Z"
     }
   ],
@@ -2057,7 +2057,7 @@
       ],
       "base": "57efe38f26dac345943710cf9ee4407785749476",
       "author": "claude-implementer",
-      "commit": null,
+      "commit": "881b550",
       "calls": 1,
       "reviews": [
         {
