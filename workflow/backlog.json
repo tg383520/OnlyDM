@@ -1879,6 +1879,22 @@
         }
       ],
       "crossReview": "pending"
+    },
+    {
+      "id": "T46",
+      "epic": "E8",
+      "title": "진단 기록: 알림 끄기 상태면 인스타 앱 알림도 기록하지 않기",
+      "size": "quick",
+      "status": "todo",
+      "acceptance": [
+        "DmListenerService의 인스타 앱(ig) 진단 기록 분기가 prefs KEY_ENABLED가 false면 기록하지 않는다(deep-review E8 P2)"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-02T04:52:42.578Z"
     }
   ]
 }
