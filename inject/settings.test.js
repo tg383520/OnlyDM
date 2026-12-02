@@ -314,6 +314,26 @@ test('T48 머리줄 새 메시지 아이콘 앞에 톱니가 끼워지고 크기
   assert.strictEqual($(win, '#onlydm-settings-button').nextSibling.id, 'nm');
 });
 
+test('T51 href=/direct/new/ 링크만 있는 머리줄도 그 앞에 톱니가 끼워진다', () => {
+  for (const href of ['/direct/new/', 'https://www.instagram.com/direct/new/']) {
+    const win = setup('inbox', { html: '<div id="hd"><a role="link" id="nm" href="' + href + '"><svg aria-label="x" width="24" height="24"></svg></a></div>' });
+    win.__onlydm.scanSettings();
+    const b = $(win, '#onlydm-settings-button');
+    assert.strictEqual(b.getAttribute('data-onlydm-mode'), 'header');
+    assert.strictEqual(b.parentNode.id, 'hd');
+    assert.strictEqual(b.nextSibling.id, 'nm');
+  }
+});
+
+test('T51 aria-label 새로운 메시지만 있는 머리줄도 그 앞에 톱니가 끼워진다', () => {
+  const win = setup('inbox', { html: '<div id="hd"><div role="button" id="nm"><svg aria-label="새로운 메시지" width="24" height="24"></svg></div></div>' });
+  win.__onlydm.scanSettings();
+  const b = $(win, '#onlydm-settings-button');
+  assert.strictEqual(b.getAttribute('data-onlydm-mode'), 'header');
+  assert.strictEqual(b.nextSibling.id, 'nm');
+  assert.ok(!win.document.documentElement.hasAttribute('data-onlydm-safe'));
+});
+
 test('T48 머리줄이 없으면 대체 버튼이 생기고 안전 모드는 켜지지 않는다', () => {
   const win = setup('inbox');
   win.__onlydm.scanSettings();

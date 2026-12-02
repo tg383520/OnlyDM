@@ -322,9 +322,19 @@
       requestStatus();
     }
 
-    var NEW_MSG = ['새 메시지', '메시지 보내기', 'new message', 'send message'];
+    var NEW_MSG = ['새로운 메시지', '새 메시지', '메시지 보내기', 'new message', 'send message'];
     // 머리줄의 새 메시지 아이콘을 찾아 {svg, anchor}를 돌려준다. 못 찾으면 null.
     function findHeaderAnchor() {
+      var links = doc.querySelectorAll('a[href]');
+      for (var j = 0; j < links.length; j++) {
+        var href = String(links[j].getAttribute('href') || '');
+        if (href !== '/direct/new/' && href !== 'https://www.instagram.com/direct/new/') continue;
+        var lr = links[j].getBoundingClientRect ? links[j].getBoundingClientRect() : null;
+        if (lr && lr.height > 0 && lr.top > 200) continue;
+        if (links[j].parentNode && links[j] !== doc.body) {
+          return { svg: links[j].querySelector('svg') || links[j], anchor: links[j] };
+        }
+      }
       var svgs = doc.querySelectorAll('svg[aria-label]');
       for (var i = 0; i < svgs.length; i++) {
         var label = String(svgs[i].getAttribute('aria-label') || '').toLowerCase();

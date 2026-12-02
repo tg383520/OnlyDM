@@ -2067,17 +2067,21 @@
       "epic": "E9",
       "title": "머리줄 톱니: 실제 '새로운 메시지' 링크로 찾기",
       "size": "quick",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "머리줄 새 메시지 버튼을 a[href=\"/direct/new/\"](또는 그 안의 svg)로 먼저 찾고, 없을 때 aria-label '새로운 메시지'/'새 메시지'/'New message'로 찾는다. 실기기 관찰(2026-12-02): svg aria-label='새로운 메시지', 부모 A[role=link][href=/direct/new/]",
         "jsdom 테스트: href=/direct/new/ 링크만 있는 머리줄과 aria-label '새로운 메시지'만 있는 머리줄 둘 다 톱니가 그 앞에 끼워진다"
       ],
-      "base": null,
-      "author": null,
+      "base": "431fd09abaf02e56765b4c8300b8e98fded9ef36",
+      "author": "claude-implementer",
       "commit": null,
       "calls": 0,
       "reviews": [],
-      "created": "2026-12-02T05:22:33.879Z"
+      "created": "2026-12-02T05:22:33.879Z",
+      "updated": "2026-12-02T05:23:46.069Z",
+      "authorVendors": [
+        "anthropic"
+      ]
     },
     {
       "id": "T52",
