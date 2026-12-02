@@ -1,0 +1,1 @@
+- 승격: Codex 검수자가 Windows 콘솔에서 UTF-8 한글을 깨진 글자로 오판 (E4 공유 카드, T49) → `npm test`에 U+FFFD 바이트 검사 테스트(T52)
