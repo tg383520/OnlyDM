@@ -68,7 +68,7 @@
       "id": "E10",
       "title": "화면 다듬기 2차 (실기기 피드백)",
       "spec": "specs/E10.md",
-      "status": "open",
+      "status": "done",
       "created": "2026-12-02T05:41:35.993Z"
     }
   ],
@@ -2190,7 +2190,7 @@
       ],
       "base": "e6fc23a76db54a2930df17496bdd4a115d823604",
       "author": "claude-implementer",
-      "commit": null,
+      "commit": "5351df6",
       "calls": 1,
       "reviews": [
         {
