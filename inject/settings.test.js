@@ -305,13 +305,12 @@ test('T48 머리줄 새 메시지 아이콘 앞에 톱니가 끼워지고 크기
   const b = $(win, '#onlydm-settings-button');
   assert.strictEqual(b.getAttribute('data-onlydm-mode'), 'header');
   assert.strictEqual(b.parentNode.id, 'hd');
-  assert.strictEqual(b.nextSibling.id, 'nm');
   assert.strictEqual(b.querySelector('svg').getAttribute('width'), '28');
   win.__onlydm.scanSettings();
   assert.strictEqual(win.document.querySelectorAll('#onlydm-settings-button').length, 1);
   b.remove();
   win.__onlydm.scanSettings();
-  assert.strictEqual($(win, '#onlydm-settings-button').nextSibling.id, 'nm');
+  assert.strictEqual($(win, '#onlydm-settings-button').parentNode.id, 'hd');
 });
 
 test('T51 href=/direct/new/ 링크만 있는 머리줄도 그 앞에 톱니가 끼워진다', () => {
@@ -321,7 +320,7 @@ test('T51 href=/direct/new/ 링크만 있는 머리줄도 그 앞에 톱니가 �
     const b = $(win, '#onlydm-settings-button');
     assert.strictEqual(b.getAttribute('data-onlydm-mode'), 'header');
     assert.strictEqual(b.parentNode.id, 'hd');
-    assert.strictEqual(b.nextSibling.id, 'nm');
+    assert.strictEqual($(win, '#nm').hasAttribute('data-onlydm-newmsg'), true);
   }
 });
 
@@ -330,7 +329,6 @@ test('T51 aria-label 새로운 메시지만 있는 머리줄도 그 앞에 톱�
   win.__onlydm.scanSettings();
   const b = $(win, '#onlydm-settings-button');
   assert.strictEqual(b.getAttribute('data-onlydm-mode'), 'header');
-  assert.strictEqual(b.nextSibling.id, 'nm');
   assert.ok(!win.document.documentElement.hasAttribute('data-onlydm-safe'));
 });
 
@@ -358,4 +356,43 @@ test('T48 안전 모드면 설정 맨 위에 안내가 있고 해제하면 없�
   de.removeAttribute('data-onlydm-safe');
   click(win, $(win, '#onlydm-settings-button'));
   assert.ok(!$(win, '[data-onlydm-safe-reason]'));
+});
+
+test('T54 머리줄: 연필 왼쪽, 톱니 오른쪽 absolute, 사용자명 중앙, 둥근 톱니 경로', () => {
+  const html = '<div id="hd"><div id="l"></div><div id="mid"><div role="button">name<svg aria-label="chevron"></svg></div></div>' +
+    '<div id="r"><div id="r2"><a role="link" id="nm" href="/direct/new/"><svg width="24" height="24"></svg></a></div></div></div>';
+  const win = setup('inbox', { html });
+  const rect = (w, h) => () => ({ width: w, height: h, top: 0, left: 0, right: w, bottom: h });
+  win.innerWidth = 411;
+  win.document.getElementById('hd').getBoundingClientRect = rect(411, 44);
+  win.document.getElementById('r').getBoundingClientRect = rect(76, 44);
+  win.__onlydm.scanSettings();
+  const d = win.document;
+  const b = $(win, '#onlydm-settings-button');
+  assert.strictEqual(b.parentNode.id, 'hd');
+  assert.ok(d.getElementById('hd').hasAttribute('data-onlydm-hdr'));
+  assert.ok(d.getElementById('nm').hasAttribute('data-onlydm-newmsg'));
+  assert.ok(d.getElementById('mid').hasAttribute('data-onlydm-title'));
+  assert.ok(!d.getElementById('l').hasAttribute('data-onlydm-title'));
+  const css = d.getElementById('onlydm-settings-style').textContent;
+  assert.ok(css.includes('[data-onlydm-newmsg]{position:absolute;left:16px'));
+  assert.ok(css.includes('[data-onlydm-mode=header]{position:absolute;right:16px'));
+  assert.ok(css.includes('[data-onlydm-title]{position:absolute;left:50%'));
+  const path = b.querySelector('path').getAttribute('d');
+  assert.ok(path.startsWith('M12.22 2h-.44a2 2 0 0 0-2 2v.18'));
+  const svg = b.querySelector('svg');
+  assert.strictEqual(svg.getAttribute('stroke-width'), '2');
+  assert.strictEqual(svg.getAttribute('stroke'), 'currentColor');
+  assert.strictEqual(svg.getAttribute('width'), '24');
+  win.document.documentElement.setAttribute('data-onlydm-page', 'chat');
+  win.__onlydm.scanSettings();
+  assert.ok(!d.querySelector('[data-onlydm-hdr],[data-onlydm-newmsg],[data-onlydm-title]'));
+});
+
+test('T54 머리줄을 못 찾으면 연필에 표시가 붙지 않고 대체 버튼이며 안전 모드가 아니다', () => {
+  const win = setup('inbox', { html: '<div id="hd"><a id="x" href="/other/"></a></div>' });
+  win.__onlydm.scanSettings();
+  assert.strictEqual($(win, '#onlydm-settings-button').getAttribute('data-onlydm-mode'), 'float');
+  assert.ok(!win.document.querySelector('[data-onlydm-newmsg]'));
+  assert.ok(!win.document.documentElement.hasAttribute('data-onlydm-safe'));
 });

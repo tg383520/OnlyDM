@@ -2182,18 +2182,33 @@
       "epic": "E10",
       "title": "머리줄: 새 메시지 왼쪽 코너, 둥근 톱니 오른쪽 코너",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "jsdom: 머리줄에서 /direct/new/ 링크에 왼쪽 코너 배치 표시(속성 또는 클래스)가 붙고 톱니는 오른쪽 코너 absolute 배치이며 둘 다 머리줄 흐름 밖(position:absolute)이다",
         "톱니 SVG가 Lucide settings 둥근 톱니 경로(24px, stroke 2, currentColor)다",
         "링크를 못 찾으면 연필은 건드리지 않고 대체 버튼, 안전 모드를 켜지 않는다(테스트). 안전 모드 점 테스트 유지"
       ],
-      "base": null,
-      "author": null,
+      "base": "e6fc23a76db54a2930df17496bdd4a115d823604",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-02T05:41:36.439Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-02T05:51:57.554Z"
+        }
+      ],
+      "created": "2026-12-02T05:41:36.439Z",
+      "updated": "2026-12-02T05:52:03.821Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     }
   ]
 }

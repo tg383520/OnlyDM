@@ -71,6 +71,10 @@
     var CSS = SCOPE + '{--bg:#FFFFFF;--surface:#EFEFEF;--text:#000000;--text-2:#737373;--border:#DBDBDB;--primary:#0095F6;--danger:#ED4956;}\n' +
       '@media (prefers-color-scheme: dark){' + SCOPE + '{--bg:#000000;--surface:#262626;--text:#F5F5F5;--text-2:#A8A8A8;--border:#363636;}}\n' +
       '#' + BTN_ID + '{position:relative;display:inline-flex;align-items:center;justify-content:center;background:none;color:currentColor;cursor:pointer;margin:0 8px;}\n' +
+      'html[data-onlydm-page=inbox] [data-onlydm-hdr]{position:relative;}\n' +
+      'html[data-onlydm-page=inbox] [data-onlydm-newmsg]{position:absolute;left:16px;top:50%;transform:translateY(-50%);margin:0;}\n' +
+      'html[data-onlydm-page=inbox] [data-onlydm-title]{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);}\n' +
+      'html[data-onlydm-page=inbox] #' + BTN_ID + '[data-onlydm-mode=header]{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:24px;height:24px;margin:0;}\n' +
       '#' + BTN_ID + '[data-onlydm-mode=float]{position:fixed;right:16px;bottom:16px;width:32px;height:32px;margin:0;border-radius:50%;' +
       'background:var(--surface);color:var(--text-2);opacity:.85;z-index:2147483000;}\n' +
       'html[data-onlydm-safe] #' + BTN_ID + '::after{content:"";position:absolute;top:-1px;right:-1px;width:8px;height:8px;border-radius:50%;background:#F5A623;}\n' +
@@ -322,6 +326,7 @@
       requestStatus();
     }
 
+    var GEAR = 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z';
     var NEW_MSG = ['새로운 메시지', '새 메시지', '메시지 보내기', 'new message', 'send message'];
     // 머리줄의 새 메시지 아이콘을 찾아 {svg, anchor}를 돌려준다. 못 찾으면 null.
     function findHeaderAnchor() {
@@ -332,7 +337,7 @@
         var lr = links[j].getBoundingClientRect ? links[j].getBoundingClientRect() : null;
         if (lr && lr.height > 0 && lr.top > 200) continue;
         if (links[j].parentNode && links[j] !== doc.body) {
-          return { svg: links[j].querySelector('svg') || links[j], anchor: links[j] };
+          return withRow({ svg: links[j].querySelector('svg') || links[j], anchor: links[j] });
         }
       }
       var svgs = doc.querySelectorAll('svg[aria-label]');
@@ -342,9 +347,53 @@
         var r = svgs[i].getBoundingClientRect ? svgs[i].getBoundingClientRect() : null;
         if (r && r.height > 0 && r.top > 200) continue;
         var a = svgs[i].closest('[role=button],a,button') || svgs[i].parentNode;
-        if (a && a.parentNode && a !== doc.body) return { svg: svgs[i], anchor: a };
+        if (a && a.parentNode && a !== doc.body) return withRow({ svg: svgs[i], anchor: a });
       }
       return null;
+    }
+
+    // 링크에서 위로 올라가며 머리줄(너비가 화면 너비쯤, 높이 64 이하)을 찾는다.
+    // 레이아웃이 없는 환경(전부 0)이면 링크의 부모를 머리줄로 본다. 측정되는데 없으면 null.
+    function withRow(f) {
+      var vw = win.innerWidth || (HTML && HTML.clientWidth) || 0;
+      var measured = false;
+      for (var n = f.anchor.parentNode; n && n !== doc.body && n !== HTML; n = n.parentNode) {
+        var r = n.getBoundingClientRect ? n.getBoundingClientRect() : null;
+        if (!r || !(r.width > 0)) continue;
+        measured = true;
+        if (vw > 0 && r.width >= vw * 0.9 && r.width <= vw * 1.1 && r.height > 0 && r.height <= 64) { f.row = n; return f; }
+      }
+      if (measured || !f.anchor.parentNode || f.anchor.parentNode === doc.body) return null;
+      f.row = f.anchor.parentNode;
+      return f;
+    }
+
+    function markHeader(f) {
+      var row = f.row;
+      var kids = row.children;
+      var side = null;
+      for (var i = 0; i < kids.length; i++) if (kids[i] === f.anchor || kids[i].contains(f.anchor)) side = kids[i];
+      var rest = [];
+      for (var k = 0; k < kids.length; k++) {
+        if (kids[k] !== side && kids[k].id !== BTN_ID) rest.push(kids[k]);
+      }
+      var title = null;
+      if (rest.length >= 2) {
+        title = rest[rest.length - 1];
+        for (var m = 1; m < rest.length; m++) if (String(rest[m].textContent || '').replace(/\s+/g, '') && !String(rest[m - 1].textContent || '').replace(/\s+/g, '')) title = rest[m];
+      } else if (rest.length === 1 && String(rest[0].textContent || '').replace(/\s+/g, '')) title = rest[0];
+      [['data-onlydm-hdr', row], ['data-onlydm-newmsg', f.anchor], ['data-onlydm-title', title]].forEach(function (p) {
+        var olds = doc.querySelectorAll('[' + p[0] + ']');
+        for (var q = 0; q < olds.length; q++) if (olds[q] !== p[1]) olds[q].removeAttribute(p[0]);
+        if (p[1]) p[1].setAttribute(p[0], '1');
+      });
+    }
+
+    function clearMarks() {
+      ['data-onlydm-hdr', 'data-onlydm-newmsg', 'data-onlydm-title'].forEach(function (a) {
+        var olds = doc.querySelectorAll('[' + a + ']');
+        for (var q = 0; q < olds.length; q++) olds[q].removeAttribute(a);
+      });
     }
 
     function makeButton(found) {
@@ -357,8 +406,7 @@
       var w = (found && found.svg.getAttribute('width')) || '24';
       var h = (found && found.svg.getAttribute('height')) || w;
       b.innerHTML = '<svg width="' + (found ? w : 20) + '" height="' + (found ? h : 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
-        'stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/>' +
-        '<path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>';
+        'stroke-linecap="round" stroke-linejoin="round"><path d="' + GEAR + '"/><circle cx="12" cy="12" r="3"/></svg>';
       b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openDialog(); });
       b.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDialog(); }
@@ -371,17 +419,19 @@
       var existing = doc.getElementById(BTN_ID);
       if (HTML.getAttribute('data-onlydm-page') !== 'inbox') {
         if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+        clearMarks();
         closeDialog();
         return;
       }
       var found = findHeaderAnchor();
+      if (found) markHeader(found); else clearMarks();
       if (existing) {
         var mode = existing.getAttribute('data-onlydm-mode');
-        if (found ? (mode === 'header' && existing.nextSibling === found.anchor) : mode === 'float') return;
+        if (found ? (mode === 'header' && existing.parentNode === found.row) : mode === 'float') return;
         if (existing.parentNode) existing.parentNode.removeChild(existing);
       }
       ensureStyle();
-      if (found) found.anchor.parentNode.insertBefore(makeButton(found), found.anchor);
+      if (found) found.row.appendChild(makeButton(found));
       else doc.body.appendChild(makeButton(null));
     }
 
