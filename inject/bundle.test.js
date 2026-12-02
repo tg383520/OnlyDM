@@ -54,7 +54,7 @@ test('안전 모드: 오류가 나면 표시가 붙고 hide 규칙이 빠진다'
   assert.strictEqual(d.documentElement.hasAttribute('data-onlydm-safe'), true);
   assert.strictEqual(d.getElementById('onlydm-hide'), null);
   assert.strictEqual(d.getElementById('onlydm-share-style'), null);
-  assert.strictEqual(d.getElementById('onlydm-safe-badge').textContent, '안전 모드');
+  assert.strictEqual(d.getElementById('onlydm-safe-badge'), null);
   dom.window.__onlydm.scanHide();
   assert.ok(typeof dom.window.__onlydm.decide === 'function'); // 이동 차단은 유지
   dom.window.close();
@@ -138,7 +138,7 @@ test('감시: 감시 타이머가 켠 안전 모드는 행이 보이면 풀리�
   run(25);
   assert.strictEqual(d.documentElement.hasAttribute('data-onlydm-safe'), true);
   assert.strictEqual(dom.window.__onlydm.safeMode, true);
-  assert.ok(d.getElementById('onlydm-safe-badge'));
+  assert.strictEqual(d.getElementById('onlydm-safe-badge'), null);
   assert.strictEqual(HIDE_DOC(d), null);
   d.body.insertAdjacentHTML('beforeend', ROW);
   run(5);

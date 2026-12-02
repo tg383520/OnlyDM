@@ -296,3 +296,46 @@ test('R7 안전 모드면 스토리 숨김 스타일이 없고 원격 규칙이 
   assert.ok(!dom.window.document.getElementById('onlydm-share-style'));
   assert.ok(share.buildStoryCss(share.withRemote({ storyTray: 'ul.x' })).includes(' ul.x{display:none'));
 });
+
+const HEADER = '<div id="hd"><div role="button" id="nm"><svg aria-label="새 메시지" width="28" height="28"></svg></div></div>';
+
+test('T48 머리줄 새 메시지 아이콘 앞에 톱니가 끼워지고 크기를 따른다', () => {
+  const win = setup('inbox', { html: HEADER });
+  win.__onlydm.scanSettings();
+  const b = $(win, '#onlydm-settings-button');
+  assert.strictEqual(b.getAttribute('data-onlydm-mode'), 'header');
+  assert.strictEqual(b.parentNode.id, 'hd');
+  assert.strictEqual(b.nextSibling.id, 'nm');
+  assert.strictEqual(b.querySelector('svg').getAttribute('width'), '28');
+  win.__onlydm.scanSettings();
+  assert.strictEqual(win.document.querySelectorAll('#onlydm-settings-button').length, 1);
+  b.remove();
+  win.__onlydm.scanSettings();
+  assert.strictEqual($(win, '#onlydm-settings-button').nextSibling.id, 'nm');
+});
+
+test('T48 머리줄이 없으면 대체 버튼이 생기고 안전 모드는 켜지지 않는다', () => {
+  const win = setup('inbox');
+  win.__onlydm.scanSettings();
+  const b = $(win, '#onlydm-settings-button');
+  assert.strictEqual(b.getAttribute('data-onlydm-mode'), 'float');
+  assert.strictEqual(b.parentNode, win.document.body);
+  assert.ok(win.document.getElementById('onlydm-settings-style').textContent.includes('width:32px'));
+  assert.ok(!win.document.documentElement.hasAttribute('data-onlydm-safe'));
+  assert.ok(!win.__onlydm.safeMode);
+});
+
+test('T48 안전 모드면 설정 맨 위에 안내가 있고 해제하면 없다', () => {
+  const win = setup('inbox');
+  const de = win.document.documentElement;
+  de.setAttribute('data-onlydm-safe', '1');
+  win.__onlydm.scanSettings();
+  click(win, $(win, '#onlydm-settings-button'));
+  assert.ok($(win, '[data-onlydm-safe-reason]'));
+  assert.ok(win.document.getElementById('onlydm-settings-style').textContent.includes('html[data-onlydm-safe] #onlydm-settings-button::after'));
+  assert.strictEqual(win.document.getElementById('onlydm-safe-badge'), null);
+  $(win, '[data-onlydm-close]').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  de.removeAttribute('data-onlydm-safe');
+  click(win, $(win, '#onlydm-settings-button'));
+  assert.ok(!$(win, '[data-onlydm-safe-reason]'));
+});

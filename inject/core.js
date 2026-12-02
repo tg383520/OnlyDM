@@ -24,14 +24,6 @@
       });
       var hidden = doc.querySelectorAll('[data-onlydm-hidden]');
       for (var i = 0; i < hidden.length; i++) hidden[i].removeAttribute('data-onlydm-hidden');
-      if (!doc.getElementById('onlydm-safe-badge') && doc.body) {
-        var b = doc.createElement('div');
-        b.id = 'onlydm-safe-badge';
-        b.textContent = '안전 모드';
-        b.style.cssText = 'position:fixed;top:4px;right:4px;z-index:2147483647;padding:2px 8px;' +
-          'font-size:11px;border-radius:8px;background:#444;color:#fff;opacity:.8;pointer-events:none;';
-        doc.body.appendChild(b);
-      }
       return true;
     }
     var watchdogSafe = false;
@@ -49,8 +41,6 @@
       ns.safeMode = false;
       var de = doc.documentElement;
       if (de) de.removeAttribute('data-onlydm-safe');
-      var b = doc.getElementById('onlydm-safe-badge');
-      if (b && b.parentNode) b.parentNode.removeChild(b);
       if (typeof ns.attachShareStyle === 'function') ns.attachShareStyle();
     }
 

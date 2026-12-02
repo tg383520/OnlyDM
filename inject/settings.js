@@ -16,7 +16,8 @@
       checkChannel: 'Chrome 인스타 알림 무음', checkChrome: 'Chrome에서 인스타 로그인·알림 허용',
       neverSeen: '아직 Chrome 인스타 알림을 받은 적 없음',
       guide: "Chrome 알림이 두 번 울리지 않게, 열리는 화면에서 instagram.com 항목을 '무음'으로 바꾸세요.",
-      unavailable: '이 기기에서는 앱 설정 연결을 쓸 수 없어요'
+      unavailable: '이 기기에서는 앱 설정 연결을 쓸 수 없어요',
+      safeReason: '인스타 화면이 바뀌어 일부 기능을 잠시 껐어요.'
     },
     en: {
       settings: 'Settings', stories: 'Show instants', preview: 'Show shared reels and posts', close: 'Back', secScreen: 'Display', secNotify: 'Notifications',
@@ -25,7 +26,8 @@
       checkChannel: 'Chrome Instagram notifications silent', checkChrome: 'Log in to Instagram in Chrome and allow notifications',
       neverSeen: 'No Chrome Instagram notification received yet',
       guide: "So Chrome does not sound twice, set instagram.com to 'Silent' on the screen that opens.",
-      unavailable: 'App settings link is not available on this device'
+      unavailable: 'App settings link is not available on this device',
+      safeReason: 'Instagram changed its page, so some features are paused.'
     }
   };
 
@@ -68,9 +70,11 @@
     var D = '#' + DLG_ID;
     var CSS = SCOPE + '{--bg:#FFFFFF;--surface:#EFEFEF;--text:#000000;--text-2:#737373;--border:#DBDBDB;--primary:#0095F6;--danger:#ED4956;}\n' +
       '@media (prefers-color-scheme: dark){' + SCOPE + '{--bg:#000000;--surface:#262626;--text:#F5F5F5;--text-2:#A8A8A8;--border:#363636;}}\n' +
-      '#' + BTN_ID + '{position:fixed;right:16px;bottom:16px;width:40px;height:40px;border-radius:50%;' +
-      'display:flex;align-items:center;justify-content:center;background:var(--primary);color:#FFFFFF;cursor:pointer;z-index:2147483000;}\n' +
-      '#' + BTN_ID + ' svg{width:22px;height:22px;}\n' +
+      '#' + BTN_ID + '{position:relative;display:inline-flex;align-items:center;justify-content:center;background:none;color:currentColor;cursor:pointer;margin:0 8px;}\n' +
+      '#' + BTN_ID + '[data-onlydm-mode=float]{position:fixed;right:16px;bottom:16px;width:32px;height:32px;margin:0;border-radius:50%;' +
+      'background:var(--surface);color:var(--text-2);opacity:.85;z-index:2147483000;}\n' +
+      'html[data-onlydm-safe] #' + BTN_ID + '::after{content:"";position:absolute;top:-1px;right:-1px;width:8px;height:8px;border-radius:50%;background:#F5A623;}\n' +
+      D + ' [data-onlydm-safe-reason]{margin:8px 16px;padding:8px 12px;border-radius:8px;background:var(--surface);color:var(--text);font-size:13px;border-left:3px solid #F5A623;}\n' +
       D + '{position:fixed;left:0;top:0;right:0;bottom:0;background:var(--bg);color:var(--text);overflow-y:auto;z-index:2147483001;' +
       'font-family:-apple-system,Roboto,"Noto Sans KR",sans-serif;font-size:15px;line-height:1.35;}\n' +
       D + ' [data-onlydm-panel]{min-height:100%;box-sizing:border-box;}\n' +
@@ -299,6 +303,12 @@
       row2.appendChild(label2);
       row2.appendChild(sw2);
       panel.appendChild(header);
+      if (HTML && HTML.hasAttribute('data-onlydm-safe')) {
+        var reason = doc.createElement('div');
+        reason.setAttribute('data-onlydm-safe-reason', '1');
+        reason.textContent = tx.safeReason;
+        panel.appendChild(reason);
+      }
       panel.appendChild(secScreen);
       panel.appendChild(row2);
       panel.appendChild(row);
@@ -312,13 +322,31 @@
       requestStatus();
     }
 
-    function makeButton() {
+    var NEW_MSG = ['새 메시지', '메시지 보내기', 'new message', 'send message'];
+    // 머리줄의 새 메시지 아이콘을 찾아 {svg, anchor}를 돌려준다. 못 찾으면 null.
+    function findHeaderAnchor() {
+      var svgs = doc.querySelectorAll('svg[aria-label]');
+      for (var i = 0; i < svgs.length; i++) {
+        var label = String(svgs[i].getAttribute('aria-label') || '').toLowerCase();
+        if (NEW_MSG.indexOf(label) < 0) continue;
+        var r = svgs[i].getBoundingClientRect ? svgs[i].getBoundingClientRect() : null;
+        if (r && r.height > 0 && r.top > 200) continue;
+        var a = svgs[i].closest('[role=button],a,button') || svgs[i].parentNode;
+        if (a && a.parentNode && a !== doc.body) return { svg: svgs[i], anchor: a };
+      }
+      return null;
+    }
+
+    function makeButton(found) {
       var b = doc.createElement('div');
       b.id = BTN_ID;
+      b.setAttribute('data-onlydm-mode', found ? 'header' : 'float');
       b.setAttribute('role', 'button');
       b.setAttribute('tabindex', '0');
       b.setAttribute('aria-label', t().settings);
-      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+      var w = (found && found.svg.getAttribute('width')) || '24';
+      var h = (found && found.svg.getAttribute('height')) || w;
+      b.innerHTML = '<svg width="' + (found ? w : 20) + '" height="' + (found ? h : 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
         'stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/>' +
         '<path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>';
       b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openDialog(); });
@@ -336,9 +364,15 @@
         closeDialog();
         return;
       }
-      if (existing) return;
+      var found = findHeaderAnchor();
+      if (existing) {
+        var mode = existing.getAttribute('data-onlydm-mode');
+        if (found ? (mode === 'header' && existing.nextSibling === found.anchor) : mode === 'float') return;
+        if (existing.parentNode) existing.parentNode.removeChild(existing);
+      }
       ensureStyle();
-      doc.body.appendChild(makeButton());
+      if (found) found.anchor.parentNode.insertBefore(makeButton(found), found.anchor);
+      else doc.body.appendChild(makeButton(null));
     }
 
     var timer = null;

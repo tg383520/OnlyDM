@@ -1946,18 +1946,51 @@
       "epic": "E9",
       "title": "설정 톱니를 머리줄 아이콘으로 + 안전 모드 점",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "DM 목록 머리줄의 새 메시지 아이콘 옆에 톱니 버튼이 끼워지고, 머리줄을 못 찾으면 32px 반투명 대체 버튼이 오른쪽 아래에 생긴다(jsdom 테스트 둘 다)",
         "안전 모드면 톱니에 점이 있고 설정 페이지 맨 위에 안내가 보이며, exitSafe 뒤에는 둘 다 없다. 글자 배지 #onlydm-safe-badge는 더 이상 만들지 않는다(테스트)",
         "머리줄 찾기 실패가 안전 모드를 켜지 않는다(테스트)"
       ],
-      "base": null,
-      "author": null,
+      "base": "d8a4b8efcf4faa00cca3083d8f73a381f84fbf45",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-02T05:06:17.377Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-02T05:18:46.754Z"
+        },
+        {
+          "round": 2,
+          "by": "claude-reviewer",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": true,
+          "at": "2026-12-02T05:19:27.669Z"
+        }
+      ],
+      "created": "2026-12-02T05:06:17.377Z",
+      "updated": "2026-12-02T05:19:32.392Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "inject/settings.js:73 | 헤더 모드 버튼에는 32px 크기와 반투명 `--surface` 배경이 적용되지 않습니다. 이 스타일은 `data-onlydm-mode=float`에만 있어 헤더 버튼이 명세의 32px 버튼 요건을 충족하지 못합니다. | 헤더 모드에도 32px 크기와 반투명 배경, `--text-2` 아이콘 색을 적용하세요.",
+          "status": "resolved",
+          "round": 1
+        }
+      ],
+      "crossReview": "pending"
     },
     {
       "id": "T49",
