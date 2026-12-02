@@ -1961,6 +1961,25 @@
       "calls": 0,
       "reviews": [],
       "created": "2026-12-02T05:06:17.618Z"
+    },
+    {
+      "id": "T50",
+      "epic": "E9",
+      "title": "앱 아이콘 I·시작 화면 6A",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "mipmap-anydpi-v26 적응형 아이콘(검은 배경 + 'Only'/'DM' 두 줄 흰 글자 path 전경)이 있고 매니페스트 android:icon·android:roundIcon이 그것을 가리킨다(ManifestPermissionTest류 테스트로 확인)",
+        "전경 path는 텍스트·폰트 없이 VectorDrawable pathData로만 그려지고 108dp 뷰포트의 가운데 66dp 안에 들어간다",
+        "ic_stat_dm이 흰 단색 'DM' 글자 path다. DmListenerService·BackgroundDetach·NotifDiag 코드는 바뀌지 않는다",
+        "values-v31·values-night-v31 테마에 windowSplashScreenBackground(흰/검)와 windowSplashScreenAnimatedIcon이 있고, 그 이전 버전 테마의 windowBackground도 같은 색이다. 빌드 게이트 통과"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-02T05:12:20.098Z"
     }
   ]
 }
