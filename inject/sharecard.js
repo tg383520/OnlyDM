@@ -86,12 +86,16 @@
     var HTML = doc.documentElement;
 
     var host = doc.head || HTML;
-    if (host && !HTML.hasAttribute('data-onlydm-safe') && !doc.getElementById('onlydm-share-style')) {
-      var st = doc.createElement('style');
-      st.id = 'onlydm-share-style';
-      st.textContent = buildCss(R) + buildStoryCss(R);
-      host.appendChild(st);
+    function attachShareStyle() {
+      if (host && !HTML.hasAttribute('data-onlydm-safe') && !doc.getElementById('onlydm-share-style')) {
+        var st = doc.createElement('style');
+        st.id = 'onlydm-share-style';
+        st.textContent = buildCss(R) + buildStoryCss(R);
+        host.appendChild(st);
+      }
     }
+    attachShareStyle();
+    ns.attachShareStyle = attachShareStyle;
 
     // 클릭 시점에 가장 가까운 카드가 규칙에 맞는지 바로 검사한다.
     function block(e) {

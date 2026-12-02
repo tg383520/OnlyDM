@@ -34,26 +34,51 @@
       }
       return true;
     }
-    function enter() {
+    var watchdogSafe = false;
+    function enter(reason) {
       ns.safeMode = true;
+      watchdogSafe = reason === 'watchdog';
       if (!apply()) win.setTimeout(apply, 100);
       else if (!doc.body) doc.addEventListener('DOMContentLoaded', apply, { once: true });
+      if (watchdogSafe) pollExit();
     }
-    ns.enterSafeMode = enter;
+    ns.enterSafeMode = function () { enter(); };
 
-    // inbox에 들어서면(처음 로딩이든 SPA 이동이든) 목록 탐색 타이머를 새로 시작한다.
-    var timer = null;
-    function stopWatch() { if (timer) { win.clearInterval(timer); timer = null; } }
+    function exitSafe() {
+      watchdogSafe = false;
+      ns.safeMode = false;
+      var de = doc.documentElement;
+      if (de) de.removeAttribute('data-onlydm-safe');
+      var b = doc.getElementById('onlydm-safe-badge');
+      if (b && b.parentNode) b.parentNode.removeChild(b);
+      if (typeof ns.attachShareStyle === 'function') ns.attachShareStyle();
+    }
+
+    // clear*가 사이트에 의해 바뀌어도 멈추도록 세대 번호로 끊는 setTimeout 사슬을 쓴다.
+    var gen = 0;
+    var inboxSeen = false;
+    function pollExit() {
+      var my = ++gen;
+      (function tick() {
+        if (my !== gen || !watchdogSafe) return;
+        if (doc.querySelector(INBOX_ROW)) { inboxSeen = true; return exitSafe(); }
+        win.setTimeout(tick, INBOX_POLL_MS);
+      })();
+    }
     function watchInbox() {
-      stopWatch();
+      var my = ++gen;
+      if (watchdogSafe) return pollExit();
       var p = String(win.location && win.location.pathname || '');
-      if (ns.safeMode || !(p === '/direct' || p.indexOf('/direct/inbox') === 0)) return;
+      if (ns.safeMode || inboxSeen || !(p === '/direct' || p.indexOf('/direct/inbox') === 0)) return;
       var waited = 0;
-      timer = win.setInterval(function () {
+      (function tick() {
+        if (my !== gen) return;
+        if (ns.safeMode) return;
+        if (inboxSeen || doc.querySelector(INBOX_ROW)) { inboxSeen = true; return; }
         waited += INBOX_POLL_MS;
-        if (ns.safeMode || doc.querySelector(INBOX_ROW)) return stopWatch();
-        if (waited >= INBOX_TIMEOUT_MS) { stopWatch(); enter(); }
-      }, INBOX_POLL_MS);
+        if (waited >= INBOX_TIMEOUT_MS) return enter('watchdog');
+        win.setTimeout(tick, INBOX_POLL_MS);
+      })();
     }
     ['pushState', 'replaceState'].forEach(function (name) {
       var orig = win.history && win.history[name];
