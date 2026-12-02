@@ -9,7 +9,7 @@ sealed class Command {
 }
 
 object BridgeCommand {
-    val TARGETS = setOf("listener", "appNotif", "chromeChannel", "chromeInstagram")
+    val TARGETS = setOf("listener", "appNotif", "chromeChannel", "chromeInstagram", "batteryApp", "batteryChrome")
 
     // 알 수 없거나 형식이 틀린 메시지는 null(무시).
     fun parse(raw: String?): Command? {

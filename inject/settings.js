@@ -12,7 +12,7 @@
     ko: {
       settings: '설정', stories: '스토리 줄 보기', preview: '공유 카드 미리보기', close: '닫기',
       notify: '새 메시지 알림', open: '열기', verify: '확인하기', done: '됨', notDone: '안 됨',
-      checkListener: '알림 접근 허용', checkApp: 'OnlyDM 알림 권한',
+      checkListener: '알림 접근 허용', checkApp: 'OnlyDM 알림 권한', checkBatApp: 'OnlyDM 배터리 제한 없음', checkBatChrome: 'Chrome 배터리 제한 없음',
       checkChannel: 'Chrome 인스타 알림 무음', checkChrome: 'Chrome에서 인스타 로그인·알림 허용',
       neverSeen: '아직 Chrome 인스타 알림을 받은 적 없음',
       unavailable: '이 기기에서는 앱 설정 연결을 쓸 수 없어요'
@@ -20,7 +20,7 @@
     en: {
       settings: 'Settings', stories: 'Show stories row', preview: 'Share card preview', close: 'Close',
       notify: 'New message notifications', open: 'Open', verify: 'Check', done: 'Done', notDone: 'Not yet',
-      checkListener: 'Allow notification access', checkApp: 'OnlyDM notification permission',
+      checkListener: 'Allow notification access', checkApp: 'OnlyDM notification permission', checkBatApp: 'OnlyDM battery unrestricted', checkBatChrome: 'Chrome battery unrestricted',
       checkChannel: 'Chrome Instagram notifications silent', checkChrome: 'Log in to Instagram in Chrome and allow notifications',
       neverSeen: 'No Chrome Instagram notification received yet',
       unavailable: 'App settings link is not available on this device'
@@ -119,7 +119,9 @@
       { target: 'listener', key: 'listenerGranted', label: 'checkListener' },
       { target: 'appNotif', key: 'appNotifGranted', label: 'checkApp' },
       { target: 'chromeChannel', key: 'chromeChannelSeen', label: 'checkChannel', confirm: true },
-      { target: 'chromeInstagram', key: 'chromeChannelSeen', label: 'checkChrome' }
+      { target: 'chromeInstagram', key: 'chromeChannelSeen', label: 'checkChrome' },
+      { target: 'batteryApp', key: 'batteryAppUnrestricted', label: 'checkBatApp' },
+      { target: 'batteryChrome', key: 'batteryChromeUnrestricted', label: 'checkBatChrome' }
     ];
 
     function buildNotifySection(tx) {

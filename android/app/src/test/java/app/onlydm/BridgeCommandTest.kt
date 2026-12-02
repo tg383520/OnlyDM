@@ -8,7 +8,7 @@ class BridgeCommandTest {
     @Test fun status() = assertEquals(Command.Status, BridgeCommand.parse("""{"cmd":"status"}"""))
 
     @Test fun openTargets() {
-        for (t in listOf("listener", "appNotif", "chromeChannel", "chromeInstagram")) {
+        for (t in listOf("listener", "appNotif", "chromeChannel", "chromeInstagram", "batteryApp", "batteryChrome")) {
             assertEquals(Command.Open(t), BridgeCommand.parse("""{"cmd":"open","target":"$t"}"""))
         }
     }

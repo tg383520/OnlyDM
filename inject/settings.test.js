@@ -145,19 +145,25 @@ test('R6 창을 열면 status를 요청하고 응답대로 됨/안 됨이 표시
   const b = fakeBridge(win);
   openDlg(win);
   assert.deepStrictEqual(b.sent, ['{"cmd":"status"}']);
-  b.reply({ notifyEnabled: true, listenerGranted: true, appNotifGranted: false, chromeChannelSeen: false, chromeLastSeen: 0 });
+  b.reply({ notifyEnabled: true, listenerGranted: true, appNotifGranted: false, chromeChannelSeen: false, batteryAppUnrestricted: true, batteryChromeUnrestricted: false, chromeLastSeen: 0 });
   assert.strictEqual($(win, '#onlydm-notify-toggle').getAttribute('aria-checked'), 'true');
   assert.strictEqual(state(win, 'listener'), '1');
   assert.strictEqual(state(win, 'appNotif'), '0');
   assert.strictEqual(state(win, 'chromeChannel'), '0');
   assert.strictEqual(state(win, 'chromeInstagram'), '0');
+  assert.strictEqual(state(win, 'batteryApp'), '1');
+  assert.strictEqual(state(win, 'batteryChrome'), '0');
+  assert.ok($(win, '[role=dialog]').textContent.includes('OnlyDM 배터리 제한 없음'));
+  assert.ok($(win, '[role=dialog]').textContent.includes('Chrome 배터리 제한 없음'));
   assert.ok($(win, '[role=dialog]').textContent.includes('아직 Chrome 인스타 알림을 받은 적 없음'));
-  b.reply({ notifyEnabled: false, listenerGranted: false, appNotifGranted: true, chromeChannelSeen: true, chromeLastSeen: 5 });
+  b.reply({ notifyEnabled: false, listenerGranted: false, appNotifGranted: true, chromeChannelSeen: true, batteryAppUnrestricted: false, batteryChromeUnrestricted: true, chromeLastSeen: 5 });
   assert.strictEqual($(win, '#onlydm-notify-toggle').getAttribute('aria-checked'), 'false');
   assert.strictEqual(state(win, 'listener'), '0');
   assert.strictEqual(state(win, 'appNotif'), '1');
   assert.strictEqual(state(win, 'chromeChannel'), '1');
   assert.strictEqual(state(win, 'chromeInstagram'), '1');
+  assert.strictEqual(state(win, 'batteryApp'), '0');
+  assert.strictEqual(state(win, 'batteryChrome'), '1');
   assert.ok(!$(win, '[role=dialog]').textContent.includes('아직 Chrome'));
 });
 
@@ -165,14 +171,15 @@ test('R6 열기 버튼은 정해진 JSON을 보내고 ③은 항상 누를 수 �
   const win = setup('inbox');
   const b = fakeBridge(win);
   openDlg(win);
-  for (const t of ['listener', 'appNotif', 'chromeChannel', 'chromeInstagram']) {
+  for (const t of ['listener', 'appNotif', 'chromeChannel', 'chromeInstagram', 'batteryApp', 'batteryChrome']) {
     const btn = $(win, '[data-onlydm-open="' + t + '"]');
     assert.ok(!btn.disabled);
     click(win, btn);
   }
   assert.deepStrictEqual(b.sent.slice(1), [
     '{"cmd":"open","target":"listener"}', '{"cmd":"open","target":"appNotif"}',
-    '{"cmd":"open","target":"chromeChannel"}', '{"cmd":"open","target":"chromeInstagram"}'
+    '{"cmd":"open","target":"chromeChannel"}', '{"cmd":"open","target":"chromeInstagram"}',
+    '{"cmd":"open","target":"batteryApp"}', '{"cmd":"open","target":"batteryChrome"}'
   ]);
   assert.strictEqual($(win, '[data-onlydm-open="chromeChannel"]').textContent, '확인하기');
 });

@@ -1787,17 +1787,32 @@
       "epic": "E8",
       "title": "설정 점검에 OnlyDM·Chrome 배터리 제한 없음 항목",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R2: settings.js 점검 목록에 batteryApp·batteryChrome 두 줄(한/영 문구), 브리지 상태 값으로 체크 표시. settings.test.js에 행 생성·상태 반영 테스트",
         "R2: 네이티브: batteryApp 누르면 ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS(매니페스트 권한 포함), batteryChrome 누르면 Chrome 앱 정보 화면. 상태는 isIgnoringBatteryOptimizations. ManifestPermissionTest에 권한 확인"
       ],
-      "base": null,
-      "author": null,
+      "base": "98fae96bd7440b4fe3f1e68cf203fbf0bf4e64a4",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-02T04:38:50.124Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-02T04:44:42.651Z"
+        }
+      ],
+      "created": "2026-12-02T04:38:50.124Z",
+      "updated": "2026-12-02T04:44:51.551Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     },
     {
       "id": "T45",

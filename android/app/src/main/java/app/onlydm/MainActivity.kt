@@ -492,6 +492,9 @@ class MainActivity : Activity() {
 
     private fun listenerComponent() = android.content.ComponentName(this, DmListenerService::class.java)
 
+    private fun ignoringBattery(pkg: String): Boolean =
+        (getSystemService(POWER_SERVICE) as android.os.PowerManager).isIgnoringBatteryOptimizations(pkg)
+
     private fun statusJson(): String {
         val prefs = getSharedPreferences(DmListenerService.PREFS, MODE_PRIVATE)
         val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
@@ -500,8 +503,27 @@ class MainActivity : Activity() {
             .put("listenerGranted", listenerGranted())
             .put("appNotifGranted", nm.areNotificationsEnabled())
             .put("chromeChannelSeen", prefs.getString(DmListenerService.KEY_CHANNEL, null) != null)
+            .put("batteryAppUnrestricted", ignoringBattery(packageName))
+            .put("batteryChromeUnrestricted", ignoringBattery(CHROME_PKG))
             .put("chromeLastSeen", prefs.getLong(DmListenerService.KEY_LAST_SEEN, 0L))
             .toString()
+    }
+
+    private fun tryStart(vararg intents: Intent) {
+        for (i in intents) {
+            try {
+                startActivity(i)
+                return
+            } catch (e: android.content.ActivityNotFoundException) {
+                continue
+            } catch (e: SecurityException) {
+                continue
+            } catch (e: Exception) {
+                Log.w(TAG, "open failed: ${e.javaClass.simpleName}")
+                return
+            }
+        }
+        Log.w(TAG, "open failed: no activity")
     }
 
     private fun openSetting(target: String) {
@@ -545,6 +567,24 @@ class MainActivity : Activity() {
                 } catch (e: Exception) {
                     Log.w(TAG, "open failed: ${e.javaClass.simpleName}")
                 }
+                return
+            }
+            "batteryApp" -> {
+                tryStart(
+                    Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                        .setData(Uri.parse("package:$packageName")),
+                    Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                    Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                        .setData(Uri.parse("package:$packageName"))
+                )
+                return
+            }
+            "batteryChrome" -> {
+                tryStart(
+                    Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                        .setData(Uri.parse("package:$CHROME_PKG")),
+                    Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                )
                 return
             }
             else -> return
