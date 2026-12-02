@@ -63,6 +63,13 @@
       "spec": "specs/E9.md",
       "status": "done",
       "created": "2026-12-02T05:06:16.897Z"
+    },
+    {
+      "id": "E10",
+      "title": "화면 다듬기 2차 (실기기 피드백)",
+      "spec": "specs/E10.md",
+      "status": "open",
+      "created": "2026-12-02T05:41:35.993Z"
     }
   ],
   "tasks": [
@@ -2118,6 +2125,43 @@
       "authorVendors": [
         "anthropic"
       ]
+    },
+    {
+      "id": "T53",
+      "epic": "E10",
+      "title": "아이콘 C PNG·알림 아이콘 간격·와이파이 아이콘 교체",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "drawable-mdpi~xxxhdpi에 ic_launcher_foreground.png(108·162·216·324·432px)와 ic_stat_dm.png(24·36·48·72·96px)가 있고 옛 벡터 ic_launcher_foreground.xml·ic_stat_dm.xml은 없다",
+        "scripts/ 아래 렌더 스크립트로 PNG를 다시 만들 수 있고(Montserrat 900, 투명 바탕, 순백), 글꼴 파일은 저장소에 없다",
+        "ic_wifi_off.xml이 Lucide wifi-off 경로(stroke 2, round)다",
+        "빌드 게이트 통과, ManifestPermissionTest 아이콘 검사 유지"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-02T05:41:36.210Z"
+    },
+    {
+      "id": "T54",
+      "epic": "E10",
+      "title": "머리줄: 새 메시지 왼쪽 코너, 둥근 톱니 오른쪽 코너",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "jsdom: 머리줄에서 /direct/new/ 링크에 왼쪽 코너 배치 표시(속성 또는 클래스)가 붙고 톱니는 오른쪽 코너 absolute 배치이며 둘 다 머리줄 흐름 밖(position:absolute)이다",
+        "톱니 SVG가 Lucide settings 둥근 톱니 경로(24px, stroke 2, currentColor)다",
+        "링크를 못 찾으면 연필은 건드리지 않고 대체 버튼, 안전 모드를 켜지 않는다(테스트). 안전 모드 점 테스트 유지"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-02T05:41:36.439Z"
     }
   ]
 }
