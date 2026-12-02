@@ -54,7 +54,7 @@
       "id": "E8",
       "title": "알림 덜 빠지게 + 하루 측정",
       "spec": "specs/E8.md",
-      "status": "open",
+      "status": "done",
       "created": "2026-12-02T04:38:49.569Z"
     }
   ],
@@ -1826,7 +1826,7 @@
       ],
       "base": "dd93ada992b2ca63a59b7634369c238d39d0230f",
       "author": "claude-implementer",
-      "commit": null,
+      "commit": "c74090d",
       "calls": 2,
       "reviews": [
         {
