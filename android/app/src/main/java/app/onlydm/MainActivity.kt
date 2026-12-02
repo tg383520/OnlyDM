@@ -69,6 +69,7 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        NotifDiag.boot(this)
         pendingChat = chatNameOf(intent) ?: previewOf(intent)
         pendingIsPreview = chatNameOf(intent) == null && pendingChat != null
         pendingSince = android.os.SystemClock.elapsedRealtime()
@@ -99,12 +100,14 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        NotifDiag.log(this, "app", mapOf("e" to "visible"))
         handler.removeCallbacks(detachRunnable)
         if (detached) attachWebView()
     }
 
     override fun onStop() {
         super.onStop()
+        NotifDiag.log(this, "app", mapOf("e" to "hidden"))
         stoppedAt = android.os.SystemClock.elapsedRealtime()
         handler.removeCallbacks(detachRunnable)
         handler.postDelayed(detachRunnable, BackgroundDetach.DELAY_MS)
@@ -118,6 +121,7 @@ class MainActivity : Activity() {
         if (!BackgroundDetach.shouldDetach(hidden, url)) return
         detachedUrl = url
         detached = true
+        NotifDiag.log(this, "web", mapOf("e" to "detach"))
         failedUrl = null
         errorView?.visibility = View.GONE
         ChatLookup.clearLive(webView)
@@ -126,6 +130,7 @@ class MainActivity : Activity() {
 
     private fun attachWebView() {
         detached = false
+        NotifDiag.log(this, "web", mapOf("e" to "reattach"))
         pendingSince = android.os.SystemClock.elapsedRealtime()
         dispatchTries = 0
         ChatLookup.setLive(webView)

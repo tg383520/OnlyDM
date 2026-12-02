@@ -21,6 +21,8 @@ class DmListenerService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        NotifDiag.boot(this)
+        NotifDiag.log(this, "listener", mapOf("e" to "connected"))
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         if (!prefs.getBoolean(KEY_ENABLED, true)) return
         try {
@@ -36,7 +38,26 @@ class DmListenerService : NotificationListenerService() {
         }
     }
 
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        NotifDiag.log(this, "listener", mapOf("e" to "disconnected"))
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        if (sbn.packageName == INSTAGRAM_PACKAGE) {
+            val x = sbn.notification.extras
+            NotifDiag.log(
+                this, "ig",
+                mapOf(
+                    "ch" to NotifDiagFormat.shape(sbn.notification.channelIdCompat()),
+                    "summary" to ((sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0).toString(),
+                    "title" to NotifDiagFormat.shape(x.getCharSequence(Notification.EXTRA_TITLE)?.toString()),
+                    "text" to NotifDiagFormat.shape(x.getCharSequence(Notification.EXTRA_TEXT)?.toString()),
+                    "h" to NotifDiagFormat.tailHash(x.getCharSequence(Notification.EXTRA_TEXT)?.toString())
+                )
+            )
+            return
+        }
         if (sbn.packageName != DmNotifRules.PACKAGE) return
         val n = sbn.notification
         val extras = n.extras
@@ -54,6 +75,18 @@ class DmListenerService : NotificationListenerService() {
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
         val msg = DmNotifParser.parse(sbn.packageName, channelId, subText, title, text)
+        NotifDiag.log(
+            this, "chrome",
+            mapOf(
+                "kind" to (if (msg is DmNotif.Message) "Message" else "Drop"),
+                "chat" to (msg is DmNotif.Message && msg.chat != null).toString(),
+                "sender" to (msg is DmNotif.Message && msg.sender != null).toString(),
+                "title" to NotifDiagFormat.shape(title),
+                "text" to NotifDiagFormat.shape(text),
+                "h" to NotifDiagFormat.tailHash(text),
+                "icon" to (n.getLargeIcon() != null).toString()
+            )
+        )
         if (msg !is DmNotif.Message) return
         post(sbn, msg)
     }
@@ -85,10 +118,19 @@ class DmListenerService : NotificationListenerService() {
             trimmed.toList()
         }
 
+        NotifDiag.log(
+            this, "own",
+            mapOf(
+                "key" to (if (!unnamed) "chat" else if (hash != null) "face" else "anon"),
+                "named" to (m.chat != null || m.sender != null).toString(),
+                "h" to NotifDiagFormat.tailHash(m.body)
+            )
+        )
         render(nm, tag, key, m.chat, m.sender, m.body, sbn.postTime, large, entries, false)
         if (unnamed && known == null) {
             // 이름이 없으면 알림은 먼저 띄우고, 찾으면 같은 tag를 소리 없이 갱신한다.
             ChatLookup.find(this, m.body) { name ->
+                NotifDiag.log(this, "own", mapOf("e" to "lookup-found", "h" to NotifDiagFormat.tailHash(m.body)))
                 faceNames.remember(hash, name)
                 applyName(tag, key, m.body, name)
             }
@@ -285,6 +327,7 @@ class DmListenerService : NotificationListenerService() {
     }
 
     companion object {
+        const val INSTAGRAM_PACKAGE = "com.instagram.android"
         const val PREFS = "onlydm"
         const val KEY_ENABLED = "notify_enabled"
         const val KEY_CHANNEL = "chrome_ig_channel"

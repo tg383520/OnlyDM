@@ -1819,17 +1819,66 @@
       "epic": "E8",
       "title": "디버그 빌드 알림 진단 기록(모양·짧은 해시만)",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R3: 순수 함수(모양 변환, 끝 20자 해시 mod 9973, 줄 형식) 단위 테스트. 이름·본문 원문이 줄에 들어가지 않음을 테스트로 확인",
         "R3: BuildConfig.DEBUG일 때만 filesDir/notif-diag.log에 기록(1MB 상한), 인스타 앱·크롬·우리 알림·앱 보임/숨김·웹뷰 분리/재연결 이벤트. 릴리스에서는 기록 함수가 바로 반환"
       ],
-      "base": null,
-      "author": null,
+      "base": "dd93ada992b2ca63a59b7634369c238d39d0230f",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-02T04:38:50.334Z"
+      "calls": 2,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-02T04:48:01.733Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-02T04:49:58.831Z"
+        },
+        {
+          "round": 3,
+          "by": "claude-reviewer",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": true,
+          "at": "2026-12-02T04:50:56.182Z"
+        }
+      ],
+      "created": "2026-12-02T04:38:50.334Z",
+      "updated": "2026-12-02T04:51:01.655Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "android/app/src/main/java/app/onlydm/NotifDiag.kt:31 | The size check runs before appending, so the log can exceed the 1 MB limit after a write. | Trim or check the file size including the next line before appending.",
+          "status": "resolved",
+          "round": 1
+        },
+        {
+          "id": "R2-B1",
+          "severity": "blocking",
+          "text": "android/app/src/main/java/app/onlydm/NotifDiagFormat.kt:19 | `tailHash` trims the input before taking the last 20 characters, so it hashes a different suffix when the body ends in whitespace. | Hash the original string’s last 20 characters without trimming.",
+          "status": "resolved",
+          "round": 2
+        }
+      ],
+      "crossReview": "pending"
     }
   ]
 }

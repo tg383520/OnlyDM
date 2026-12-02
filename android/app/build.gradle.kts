@@ -12,6 +12,10 @@ android {
     namespace = "app.onlydm"
     compileSdk = 37
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
         applicationId = "app.onlydm"
         minSdk = 26
