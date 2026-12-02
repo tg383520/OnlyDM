@@ -191,6 +191,8 @@
     }
 
     function closeOverlay() {
+      var sd = doc.getElementById('onlydm-settings-dialog');
+      if (sd && sd.parentNode) { sd.parentNode.removeChild(sd); return true; }
       if (closeViewer()) return true;
       for (var i = 0; i < lockedBoxes.length; i++) {
         var box = lockedBoxes[i];

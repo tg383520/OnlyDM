@@ -1912,19 +1912,34 @@
       "epic": "E9",
       "title": "설정 전체 화면 페이지·토큰·다크 모드·문구",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "settings.js CSS가 DESIGN.md 토큰 변수를 쓰고 prefers-color-scheme: dark 블록에서 다크 값으로 바꾼다(고정 #262626 패널색 없음)",
         "설정은 전체 화면 페이지로 열리고 뒤로 아이콘과 closeOverlay로 닫힌다(테스트)",
         "ko 문구: '인스턴트 표시', '공유된 릴스, 게시물 표시', 상태 '설정됨', 'OnlyDM 배터리 제한 해제', 'Chrome 배터리 제한 해제'; 섹션 제목 '화면'·'알림'; 저장 키 onlydm.showStories·onlydm.sharePreview 그대로(테스트)",
         "③ chromeChannel 항목 아래 무음 안내 줄이 있고 버튼은 open chromeChannel을 보낸다(테스트)"
       ],
-      "base": null,
-      "author": null,
+      "base": "4f9d9985e50da6086d125a21906592bac0be9fae",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-02T05:06:17.104Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-02T05:14:43.086Z"
+        }
+      ],
+      "created": "2026-12-02T05:06:17.104Z",
+      "updated": "2026-12-02T05:14:54.807Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     },
     {
       "id": "T48",

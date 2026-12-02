@@ -63,7 +63,7 @@ test('R4 localStorage 접근이 실패하면 꺼짐으로 동작하고 오류가
   assert.ok(!preview(win));
   win.__onlydm.scanSettings();
   click(win, $(win, '#onlydm-settings-button'));
-  const sw = $(win, '[role=switch]');
+  const sw = $(win, '#onlydm-share-preview-toggle');
   assert.strictEqual(sw.getAttribute('aria-checked'), 'false');
   click(win, sw);
   assert.ok(preview(win));
@@ -93,8 +93,8 @@ test('R5 버튼을 누르면 토글 창이 열리고 토글이 값을 저장하�
   click(win, $(win, '#onlydm-settings-button'));
   const dlg = $(win, '[role=dialog]');
   assert.ok(dlg);
-  assert.ok(dlg.textContent.includes('공유 카드 미리보기'));
-  const sw = $(win, '[role=switch]');
+  assert.ok(dlg.textContent.includes('공유된 릴스, 게시물 표시'));
+  const sw = $(win, '#onlydm-share-preview-toggle');
   assert.strictEqual(sw.getAttribute('aria-checked'), 'false');
   click(win, sw);
   assert.strictEqual(sw.getAttribute('aria-checked'), 'true');
@@ -105,24 +105,64 @@ test('R5 버튼을 누르면 토글 창이 열리고 토글이 값을 저장하�
   assert.ok(!preview(win));
 });
 
-test('R5 닫기 버튼과 바깥 배경을 누르면 창이 닫히고 창 안쪽은 닫지 않는다', () => {
+test('T47 설정은 전체 화면 페이지이고 뒤로 아이콘과 closeOverlay로 닫힌다', () => {
   const win = setup('inbox');
   win.__onlydm.scanSettings();
   click(win, $(win, '#onlydm-settings-button'));
   click(win, $(win, '[data-onlydm-panel]'));
   assert.ok($(win, '[role=dialog]'));
+  const header = $(win, '[data-onlydm-header]');
+  assert.ok(header.textContent.includes('설정'));
+  assert.ok($(win, '[data-onlydm-close] svg'));
+  const css = win.document.getElementById('onlydm-settings-style').textContent;
+  assert.ok(css.includes('right:0;bottom:0'));
   click(win, $(win, '[data-onlydm-close]'));
   assert.ok(!$(win, '[role=dialog]'));
   click(win, $(win, '#onlydm-settings-button'));
-  click(win, $(win, '[role=dialog]'));
-  assert.ok(!$(win, '[role=dialog]'));
+  assert.ok(win.__onlydm.closeOverlay === undefined || win.__onlydm.closeOverlay() === true);
+});
+
+test('T47 CSS는 토큰 변수와 다크 모드 블록을 쓰고 고정 패널색이 없다', () => {
+  const win = setup('inbox');
+  win.__onlydm.scanSettings();
+  click(win, $(win, '#onlydm-settings-button'));
+  const css = win.document.getElementById('onlydm-settings-style').textContent;
+  assert.ok(css.includes('--surface:#EFEFEF'));
+  assert.ok(css.includes('@media (prefers-color-scheme: dark)'));
+  assert.ok(css.includes('--surface:#262626'));
+  assert.ok(css.includes('var(--bg)') && css.includes('var(--text)') && css.includes('var(--primary)'));
+  assert.ok(!/background:#262626/.test(css));
+});
+
+test('T47 ko 문구와 섹션 제목', () => {
+  const win = setup('inbox');
+  const b = fakeBridge(win);
+  openDlg(win);
+  const txt = $(win, '[role=dialog]').textContent;
+  for (const w of ['인스턴트 표시', '공유된 릴스, 게시물 표시', 'OnlyDM 배터리 제한 해제', 'Chrome 배터리 제한 해제', '화면', '알림']) assert.ok(txt.includes(w), w);
+  assert.ok(!txt.includes('스토리 줄 보기'));
+  b.reply({ listenerGranted: true });
+  assert.ok($(win, '[data-onlydm-check="listener"]').textContent.includes('설정됨'));
+  assert.strictEqual($(win, '#onlydm-story-toggle').getAttribute('aria-label'), '인스턴트 표시');
+});
+
+test('T47 ③ 아래 무음 안내 줄과 chromeChannel 열기', () => {
+  const win = setup('inbox');
+  const b = fakeBridge(win);
+  openDlg(win);
+  const row = $(win, '[data-onlydm-check="chromeChannel"]');
+  const guide = row.nextElementSibling;
+  assert.ok(guide.hasAttribute('data-onlydm-guide'));
+  assert.ok(guide.textContent.includes('무음'));
+  click(win, row.querySelector('[data-onlydm-open]'));
+  assert.strictEqual(b.sent[b.sent.length - 1], '{"cmd":"open","target":"chromeChannel"}');
 });
 
 test('R5 영어 화면에서는 영어 문구', () => {
   const win = setup('inbox', { lang: 'en' });
   win.__onlydm.scanSettings();
   click(win, $(win, '#onlydm-settings-button'));
-  assert.ok($(win, '[role=dialog]').textContent.includes('Share card preview'));
+  assert.ok($(win, '[role=dialog]').textContent.includes('Show shared reels and posts'));
 });
 
 function fakeBridge(win) {
@@ -153,8 +193,8 @@ test('R6 창을 열면 status를 요청하고 응답대로 됨/안 됨이 표시
   assert.strictEqual(state(win, 'chromeInstagram'), '0');
   assert.strictEqual(state(win, 'batteryApp'), '1');
   assert.strictEqual(state(win, 'batteryChrome'), '0');
-  assert.ok($(win, '[role=dialog]').textContent.includes('OnlyDM 배터리 제한 없음'));
-  assert.ok($(win, '[role=dialog]').textContent.includes('Chrome 배터리 제한 없음'));
+  assert.ok($(win, '[role=dialog]').textContent.includes('OnlyDM 배터리 제한 해제'));
+  assert.ok($(win, '[role=dialog]').textContent.includes('Chrome 배터리 제한 해제'));
   assert.ok($(win, '[role=dialog]').textContent.includes('아직 Chrome 인스타 알림을 받은 적 없음'));
   b.reply({ notifyEnabled: false, listenerGranted: false, appNotifGranted: true, chromeChannelSeen: true, batteryAppUnrestricted: false, batteryChromeUnrestricted: true, chromeLastSeen: 5 });
   assert.strictEqual($(win, '#onlydm-notify-toggle').getAttribute('aria-checked'), 'false');

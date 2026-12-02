@@ -10,19 +10,21 @@
 
   var TEXT = {
     ko: {
-      settings: '설정', stories: '스토리 줄 보기', preview: '공유 카드 미리보기', close: '닫기',
-      notify: '새 메시지 알림', open: '열기', verify: '확인하기', done: '됨', notDone: '안 됨',
-      checkListener: '알림 접근 허용', checkApp: 'OnlyDM 알림 권한', checkBatApp: 'OnlyDM 배터리 제한 없음', checkBatChrome: 'Chrome 배터리 제한 없음',
+      settings: '설정', stories: '인스턴트 표시', preview: '공유된 릴스, 게시물 표시', close: '뒤로', secScreen: '화면', secNotify: '알림',
+      notify: '새 메시지 알림', open: '열기', verify: '확인하기', done: '설정됨', notDone: '안 됨',
+      checkListener: '알림 접근 허용', checkApp: 'OnlyDM 알림 권한', checkBatApp: 'OnlyDM 배터리 제한 해제', checkBatChrome: 'Chrome 배터리 제한 해제',
       checkChannel: 'Chrome 인스타 알림 무음', checkChrome: 'Chrome에서 인스타 로그인·알림 허용',
       neverSeen: '아직 Chrome 인스타 알림을 받은 적 없음',
+      guide: "Chrome 알림이 두 번 울리지 않게, 열리는 화면에서 instagram.com 항목을 '무음'으로 바꾸세요.",
       unavailable: '이 기기에서는 앱 설정 연결을 쓸 수 없어요'
     },
     en: {
-      settings: 'Settings', stories: 'Show stories row', preview: 'Share card preview', close: 'Close',
-      notify: 'New message notifications', open: 'Open', verify: 'Check', done: 'Done', notDone: 'Not yet',
-      checkListener: 'Allow notification access', checkApp: 'OnlyDM notification permission', checkBatApp: 'OnlyDM battery unrestricted', checkBatChrome: 'Chrome battery unrestricted',
+      settings: 'Settings', stories: 'Show instants', preview: 'Show shared reels and posts', close: 'Back', secScreen: 'Display', secNotify: 'Notifications',
+      notify: 'New message notifications', open: 'Open', verify: 'Check', done: 'Set', notDone: 'Not yet',
+      checkListener: 'Allow notification access', checkApp: 'OnlyDM notification permission', checkBatApp: 'Release OnlyDM battery limit', checkBatChrome: 'Release Chrome battery limit',
       checkChannel: 'Chrome Instagram notifications silent', checkChrome: 'Log in to Instagram in Chrome and allow notifications',
       neverSeen: 'No Chrome Instagram notification received yet',
+      guide: "So Chrome does not sound twice, set instagram.com to 'Silent' on the screen that opens.",
       unavailable: 'App settings link is not available on this device'
     }
   };
@@ -62,16 +64,31 @@
       if (on) HTML.setAttribute(STORY_ATTR, '1'); else HTML.removeAttribute(STORY_ATTR);
     }
 
-    var CSS = '#' + BTN_ID + '{position:fixed;right:16px;bottom:16px;width:40px;height:40px;border-radius:50%;' +
-      'display:flex;align-items:center;justify-content:center;background:#0095F6;color:#FFFFFF;cursor:pointer;z-index:2147483000;}\n' +
+    var SCOPE = '#' + BTN_ID + ',#' + DLG_ID;
+    var D = '#' + DLG_ID;
+    var CSS = SCOPE + '{--bg:#FFFFFF;--surface:#EFEFEF;--text:#000000;--text-2:#737373;--border:#DBDBDB;--primary:#0095F6;--danger:#ED4956;}\n' +
+      '@media (prefers-color-scheme: dark){' + SCOPE + '{--bg:#000000;--surface:#262626;--text:#F5F5F5;--text-2:#A8A8A8;--border:#363636;}}\n' +
+      '#' + BTN_ID + '{position:fixed;right:16px;bottom:16px;width:40px;height:40px;border-radius:50%;' +
+      'display:flex;align-items:center;justify-content:center;background:var(--primary);color:#FFFFFF;cursor:pointer;z-index:2147483000;}\n' +
       '#' + BTN_ID + ' svg{width:22px;height:22px;}\n' +
-      '#' + DLG_ID + '{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.6);display:flex;' +
-      'align-items:center;justify-content:center;z-index:2147483001;}\n' +
-      '#' + DLG_ID + ' [data-onlydm-panel]{background:#262626;color:#FFFFFF;border-radius:12px;padding:16px;min-width:260px;max-width:90%;font-size:15px;}\n' +
-      '#' + DLG_ID + ' [data-onlydm-row]{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 0;}\n' +
-      '#' + DLG_ID + ' [role=switch]{width:44px;height:26px;border-radius:13px;border:0;background:#555;cursor:pointer;padding:0;}\n' +
-      '#' + DLG_ID + ' [role=switch][aria-checked=true]{background:#0095F6;}\n' +
-      '#' + DLG_ID + ' [data-onlydm-close]{margin-top:8px;width:100%;padding:8px;border:0;border-radius:8px;background:#363636;color:#FFFFFF;cursor:pointer;}';
+      D + '{position:fixed;left:0;top:0;right:0;bottom:0;background:var(--bg);color:var(--text);overflow-y:auto;z-index:2147483001;' +
+      'font-family:-apple-system,Roboto,"Noto Sans KR",sans-serif;font-size:15px;line-height:1.35;}\n' +
+      D + ' [data-onlydm-panel]{min-height:100%;box-sizing:border-box;}\n' +
+      D + ' [data-onlydm-header]{display:flex;align-items:center;gap:8px;height:52px;padding:0 8px;font-size:16px;font-weight:700;}\n' +
+      D + ' [data-onlydm-close]{width:44px;height:44px;border:0;background:transparent;color:var(--text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;}\n' +
+      D + ' [data-onlydm-close] svg{width:24px;height:24px;}\n' +
+      D + ' [data-onlydm-section]{padding:16px 16px 4px;font-size:12px;color:var(--text-2);}\n' +
+      D + ' [data-onlydm-row]{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;min-height:52px;box-sizing:border-box;}\n' +
+      D + ' [data-onlydm-state]{display:block;font-size:12px;color:var(--text-2);}\n' +
+      D + ' [data-onlydm-done="0"] [data-onlydm-state]{color:var(--danger);}\n' +
+      D + ' [data-onlydm-open]{border:0;border-radius:8px;padding:6px 14px;background:var(--surface);color:var(--text);cursor:pointer;font-size:14px;}\n' +
+      D + ' [data-onlydm-open]:disabled{opacity:.5;cursor:default;}\n' +
+      D + ' [data-onlydm-guide],' + D + ' [data-onlydm-note]{padding:0 16px 8px;font-size:12px;color:var(--text-2);}\n' +
+      D + ' [role=switch]{position:relative;flex:none;width:44px;height:26px;border-radius:13px;border:0;background:var(--border);cursor:pointer;padding:0;}\n' +
+      D + ' [role=switch]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#FFFFFF;}\n' +
+      D + ' [role=switch][aria-checked=true]{background:var(--primary);}\n' +
+      D + ' [role=switch][aria-checked=true]::after{left:21px;}\n' +
+      D + ' [role=switch]:disabled{opacity:.5;cursor:default;}';
 
     function ensureStyle() {
       if (doc.getElementById(STYLE_ID)) return;
@@ -128,9 +145,8 @@
       var sec = doc.createElement('div');
       sec.setAttribute('data-onlydm-notify', '1');
       var h = doc.createElement('div');
-      h.textContent = tx.notify;
-      h.style.fontWeight = 'bold';
-      h.style.marginTop = '8px';
+      h.textContent = tx.secNotify;
+      h.setAttribute('data-onlydm-section', '1');
       sec.appendChild(h);
       var available = !!bridge();
       var row = doc.createElement('div');
@@ -163,8 +179,6 @@
         name.textContent = (i + 1) + '. ' + tx[r.label];
         var state = doc.createElement('span');
         state.setAttribute('data-onlydm-state', '1');
-        state.style.display = 'block';
-        state.style.fontSize = '12px';
         txt.appendChild(name);
         txt.appendChild(state);
         var btn = doc.createElement('button');
@@ -179,10 +193,15 @@
         rw.appendChild(txt);
         rw.appendChild(btn);
         sec.appendChild(rw);
+        if (r.target === 'chromeChannel') {
+          var guide = doc.createElement('div');
+          guide.setAttribute('data-onlydm-guide', '1');
+          guide.textContent = tx.guide;
+          sec.appendChild(guide);
+        }
       });
       var note = doc.createElement('div');
       note.setAttribute('data-onlydm-note', '1');
-      note.style.fontSize = '12px';
       sec.appendChild(note);
       if (!available) {
         sw.disabled = true;
@@ -227,6 +246,22 @@
       d.setAttribute('aria-label', tx.settings);
       var panel = doc.createElement('div');
       panel.setAttribute('data-onlydm-panel', '1');
+      var header = doc.createElement('div');
+      header.setAttribute('data-onlydm-header', '1');
+      var close = doc.createElement('button');
+      close.type = 'button';
+      close.setAttribute('data-onlydm-close', '1');
+      close.setAttribute('aria-label', tx.close);
+      close.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+        'stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+      close.addEventListener('click', function (e) { e.stopPropagation(); closeDialog(); });
+      var title = doc.createElement('span');
+      title.textContent = tx.settings;
+      header.appendChild(close);
+      header.appendChild(title);
+      var secScreen = doc.createElement('div');
+      secScreen.setAttribute('data-onlydm-section', '1');
+      secScreen.textContent = tx.secScreen;
       var row = doc.createElement('div');
       row.setAttribute('data-onlydm-row', '1');
       var label = doc.createElement('span');
@@ -263,15 +298,11 @@
       });
       row2.appendChild(label2);
       row2.appendChild(sw2);
-      var close = doc.createElement('button');
-      close.type = 'button';
-      close.setAttribute('data-onlydm-close', '1');
-      close.textContent = tx.close;
-      close.addEventListener('click', function (e) { e.stopPropagation(); closeDialog(); });
-      panel.appendChild(row);
+      panel.appendChild(header);
+      panel.appendChild(secScreen);
       panel.appendChild(row2);
+      panel.appendChild(row);
       panel.appendChild(buildNotifySection(tx));
-      panel.appendChild(close);
       panel.addEventListener('click', function (e) { e.stopPropagation(); });
       d.appendChild(panel);
       d.addEventListener('click', closeDialog);
