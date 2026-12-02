@@ -60,6 +60,11 @@ class MainActivity : Activity() {
     private var failedUrl: String? = null
     private var errorView: View? = null
     private var netCallback: ConnectivityManager.NetworkCallback? = null
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var detached = false
+    private var detachedUrl: String? = null
+    private var stoppedAt = 0L
+    private val detachRunnable = Runnable { detachWebView() }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -87,9 +92,45 @@ class MainActivity : Activity() {
 
         if (savedInstanceState == null || pendingChat != null) {
             webView.loadUrl(START_URL)
-        } else {
-            webView.restoreState(savedInstanceState)
+        } else if (webView.restoreState(savedInstanceState) == null) {
+            webView.loadUrl(START_URL)
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        handler.removeCallbacks(detachRunnable)
+        if (detached) attachWebView()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        stoppedAt = android.os.SystemClock.elapsedRealtime()
+        handler.removeCallbacks(detachRunnable)
+        handler.postDelayed(detachRunnable, BackgroundDetach.DELAY_MS)
+    }
+
+    // 백그라운드 60초 뒤 웹뷰를 비워 인스타 실시간 연결을 끊는다. ChatLookup은 화면 없는 웹뷰를 쓴다.
+    private fun detachWebView() {
+        if (detached || isDestroyed || webViewDestroyed) return
+        val hidden = android.os.SystemClock.elapsedRealtime() - stoppedAt
+        val url = webView.url
+        if (!BackgroundDetach.shouldDetach(hidden, url)) return
+        detachedUrl = url
+        detached = true
+        failedUrl = null
+        errorView?.visibility = View.GONE
+        ChatLookup.clearLive(webView)
+        webView.loadUrl(BackgroundDetach.BLANK_URL)
+    }
+
+    private fun attachWebView() {
+        detached = false
+        pendingSince = android.os.SystemClock.elapsedRealtime()
+        dispatchTries = 0
+        ChatLookup.setLive(webView)
+        webView.loadUrl(BackgroundDetach.restoreUrl(detachedUrl))
+        detachedUrl = null
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -129,6 +170,7 @@ class MainActivity : Activity() {
 
             override fun onPageFinished(view: WebView, url: String?) {
                 CookieManager.getInstance().flush()
+                if (detached) return
                 if (!documentStartInstalled) injectScripts(view)
                 syncBackground()
                 dispatchTries = 0
@@ -145,6 +187,8 @@ class MainActivity : Activity() {
                     ChatLookup.clearLive(view)
                     container.removeView(view)
                     view.destroy()
+                    detached = false
+                    detachedUrl = null
                     setupWebView()
                     webView.loadUrl(START_URL)
                 } else {
@@ -169,6 +213,7 @@ class MainActivity : Activity() {
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                 errorView?.visibility = View.GONE
+                if (detached) return
                 // 로그에 URL을 남기지 않는다(쿼리·쿠키 보호).
                 if (!documentStartInstalled) injectScripts(view)
             }
@@ -334,6 +379,7 @@ class MainActivity : Activity() {
     // 받은편지함이 떠 있으면 JS 함수를 부르고 이름을 비운다. 아니면 받은편지함으로 가거나 잠시 뒤 다시 본다(이름은 로그에 남기지 않는다).
     private fun dispatchPendingChat() {
         val name = pendingChat ?: return
+        if (detached) return // 다시 열린 페이지의 onPageFinished가 이어서 부른다
         webView.evaluateJavascript(PAGE_JS) { raw ->
             if (pendingChat != name) return@evaluateJavascript
             val urlInbox = webView.url?.contains("/direct/inbox") == true
@@ -664,6 +710,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(detachRunnable)
         netCallback?.let {
             try {
                 (getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(it)
@@ -684,7 +731,7 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        webView.saveState(outState)
+        if (!detached) webView.saveState(outState)
     }
 
     override fun onPause() {

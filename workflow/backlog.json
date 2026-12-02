@@ -1755,17 +1755,32 @@
       "epic": "E8",
       "title": "백그라운드 60초 뒤 웹뷰 연결 끊기, 돌아오면 다시 열기",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R1: 순수 Kotlin 판단(숨김 경과 시간·현재 주소→분리할지, 돌아올 때 열 주소)에 단위 테스트: 59초 유지, 60초+ 분리, 인스타 주소면 그 주소 복원, 아니면 DM 목록",
         "R1: MainActivity onStop/onStart가 그 판단을 쓰고 분리 시 about:blank + ChatLookup.clearLive, 재연결 시 setLive. onNewIntent로 채팅 열기 요청이 오면 재연결 후에도 그 채팅이 열린다"
       ],
-      "base": null,
-      "author": null,
+      "base": "cd9c39b854c161d05738e679e57a7c9428abc2dc",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-02T04:38:49.855Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-02T04:41:21.698Z"
+        }
+      ],
+      "created": "2026-12-02T04:38:49.855Z",
+      "updated": "2026-12-02T04:41:30.307Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     },
     {
       "id": "T44",
