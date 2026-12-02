@@ -2088,17 +2088,21 @@
       "epic": "E9",
       "title": "소스에 깨진 글자(U+FFFD) 금지 테스트",
       "size": "quick",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "npm test에 포함되는 테스트가 inject/·android/app/src/(main,test)/ 아래 .js·.kt·.xml·.kts 파일을 UTF-8 바이트로 읽어 EF BF BD(U+FFFD)가 있으면 파일 경로와 함께 실패한다",
         "테스트가 임시로 U+FFFD를 넣은 파일에서 실제로 실패함을 작업자가 확인하고(파일은 되돌림) 보고에 적는다"
       ],
-      "base": null,
-      "author": null,
+      "base": "810654f97db92653f3440d19cb61c0bc17975bf4",
+      "author": "claude-implementer",
       "commit": null,
       "calls": 0,
       "reviews": [],
-      "created": "2026-12-02T05:22:34.110Z"
+      "created": "2026-12-02T05:22:34.110Z",
+      "updated": "2026-12-02T05:24:59.991Z",
+      "authorVendors": [
+        "anthropic"
+      ]
     }
   ]
 }
