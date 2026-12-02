@@ -12,4 +12,9 @@ class ManifestPermissionTest {
             assertTrue(p, manifest.contains("<uses-permission android:name=\"android.permission.$p\""))
         }
     }
+
+    @Test fun pointsIconsAtAdaptiveLauncher() {
+        assertTrue(manifest.contains("android:icon=\"@mipmap/ic_launcher\""))
+        assertTrue(manifest.contains("android:roundIcon=\"@mipmap/ic_launcher_round\""))
+    }
 }
