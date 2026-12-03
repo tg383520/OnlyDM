@@ -2478,18 +2478,33 @@
       "epic": "E12",
       "title": "알림 서비스 쪽 정리(중복 제거, 메인 스레드 무거운 일 줄이기)",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "DmListenerService·DmNotifLogic·ChatLookup·LookupPlan에서 중복 로직이 한 곳으로 모였다",
         "비트맵·JSON 처리 등 무거운 일이 필요할 때만 실행된다(diff로 확인)",
         "기존 테스트 기대값을 바꾸지 않고 gate가 통과한다"
       ],
-      "base": null,
-      "author": null,
+      "base": "ba522209b3d12a0803c207fa42445cd6b7cbba3d",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-03T13:21:33.887Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-03T13:31:30.152Z"
+        }
+      ],
+      "created": "2026-12-03T13:21:33.887Z",
+      "updated": "2026-12-03T13:31:39.141Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     },
     {
       "id": "T64",

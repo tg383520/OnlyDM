@@ -22,7 +22,9 @@ object ChatLookup {
     private var busy = false
     private val queue = ArrayDeque<Request>()
 
-    private class Request(val body: String, val onFound: (String) -> Unit, val onMiss: () -> Unit)
+    private class Request(val body: String, val onFound: (String) -> Unit, val onMiss: () -> Unit) {
+        fun deliver(name: String?) { if (name != null) onFound(name) else onMiss() }
+    }
 
     fun setLive(view: WebView) { live = WeakReference(view) }
 
@@ -41,7 +43,7 @@ object ChatLookup {
                 val page = LookupPlan.parseResult(raw)
                 when (LookupPlan.chooseSource(chosen.get() != null, page)) {
                     LookupPlan.Source.LIVE ->
-                        poll({ chosen.get() }, req, 0, { enqueueHeadless(app, req) }) { name -> if (name != null) onFound(name) else onMiss() }
+                        poll({ chosen.get() }, req, 0, { enqueueHeadless(app, req) }, req::deliver)
                     LookupPlan.Source.HEADLESS -> enqueueHeadless(app, req)
                 }
             }
@@ -70,10 +72,7 @@ object ChatLookup {
         if (req == null) { busy = false; destroyHeadless(); return }
         busy = true
         val h = headless
-        poll({ h }, req, 0, { req.onMiss(); next() }) { name ->
-            if (name != null) req.onFound(name) else req.onMiss()
-            next()
-        }
+        poll({ h }, req, 0, { req.onMiss(); next() }) { name -> req.deliver(name); next() }
     }
 
     @SuppressLint("SetJavaScriptEnabled")

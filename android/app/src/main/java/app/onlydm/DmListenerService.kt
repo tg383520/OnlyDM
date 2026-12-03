@@ -30,8 +30,7 @@ class DmListenerService : NotificationListenerService() {
             for (sbn in active) {
                 if (sbn.packageName != DmNotifRules.PACKAGE) continue
                 val n = sbn.notification
-                val sub = n.extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()
-                if (DmNotifParser.isInstagram(n.channelIdCompat(), sub)) cancelNotification(sbn.key)
+                if (DmNotifParser.isInstagram(n.channelIdCompat(), n.subText())) cancelNotification(sbn.key)
             }
         } catch (e: RuntimeException) {
             // 연결 직후 일시 오류는 무시한다.
@@ -45,11 +44,10 @@ class DmListenerService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName == INSTAGRAM_PACKAGE) {
-            val enabled = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_ENABLED, true)
-            if (enabled) {
+            // 인스타 앱 알림은 진단 기록만 한다. 릴리스에서는 설정도 읽지 않는다.
+            if (BuildConfig.DEBUG && getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_ENABLED, true)) {
                 val x = sbn.notification.extras
-                NotifDiag.log(
-                    this, "ig",
+                NotifDiag.log(this, "ig") {
                     mapOf(
                         "ch" to NotifDiagFormat.shape(sbn.notification.channelIdCompat()),
                         "summary" to ((sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0).toString(),
@@ -57,7 +55,7 @@ class DmListenerService : NotificationListenerService() {
                         "text" to NotifDiagFormat.shape(x.getCharSequence(Notification.EXTRA_TEXT)?.toString()),
                         "h" to NotifDiagFormat.tailHash(x.getCharSequence(Notification.EXTRA_TEXT)?.toString())
                     )
-                )
+                }
             }
             return
         }
@@ -65,7 +63,7 @@ class DmListenerService : NotificationListenerService() {
         val n = sbn.notification
         val extras = n.extras
         val channelId = n.channelIdCompat()
-        val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()
+        val subText = n.subText()
         if (!DmNotifParser.isInstagram(channelId, subText)) return
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         if (!prefs.getBoolean(KEY_ENABLED, true)) return
@@ -78,8 +76,7 @@ class DmListenerService : NotificationListenerService() {
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
         val msg = DmNotifParser.parse(sbn.packageName, channelId, subText, title, text)
-        NotifDiag.log(
-            this, "chrome",
+        NotifDiag.log(this, "chrome") {
             mapOf(
                 "kind" to (if (msg is DmNotif.Message) "Message" else "Drop"),
                 "chat" to (msg is DmNotif.Message && msg.chat != null).toString(),
@@ -89,13 +86,15 @@ class DmListenerService : NotificationListenerService() {
                 "h" to NotifDiagFormat.tailHash(text),
                 "icon" to (n.getLargeIcon() != null).toString()
             )
-        )
+        }
         if (msg !is DmNotif.Message) return
         post(sbn, msg)
     }
 
     private fun Notification.channelIdCompat(): String? =
         if (Build.VERSION.SDK_INT >= 26) channelId else null
+
+    private fun Notification.subText(): String? = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()
 
     private class Entry(var sender: String?, val body: String, val time: Long, val icon: Icon?)
 
@@ -141,39 +140,44 @@ class DmListenerService : NotificationListenerService() {
             return
         }
         val large = circular(sbn.notification.getLargeIcon())
-        var restored: List<Entry> = emptyList()
-        val needRestore = synchronized(history) { history.isEmpty(key) }
-        if (needRestore) restored = restoreEntries(nm, tag)
+        val restored = restoreIfEmpty(nm, key, tag)
         val entries = synchronized(history) {
-            if (restored.isNotEmpty() && history.isEmpty(key)) history.set(key, restored)
+            seed(key, restored)
             history.add(key, Entry(m.sender, m.body, sbn.postTime, large))
         }
 
-        NotifDiag.log(
-            this, "own",
+        NotifDiag.log(this, "own") {
             mapOf(
                 "key" to (if (known != null) "known" else if (!unnamed) "chat" else "anon"),
                 "named" to (m.chat != null || m.sender != null).toString(),
                 "h" to NotifDiagFormat.tailHash(m.body)
             )
-        )
+        }
         render(nm, tag, key, m.chat, m.sender, m.body, sbn.postTime, large, entries, false, quiet)
         if (anon && !held) {
             // 이름이 없으면 알림은 먼저 띄우고, 찾으면 기록을 이름 알림으로 옮기고 임시 알림을 지운다.
             ChatLookup.find(this, m.body) { name ->
-                NotifDiag.log(this, "own", mapOf("e" to "lookup-found", "h" to NotifDiagFormat.tailHash(m.body)))
+                NotifDiag.log(this, "own") { mapOf("e" to "lookup-found", "h" to NotifDiagFormat.tailHash(m.body)) }
                 if (!plain) faceNames.remember(hash, name)
                 applyName(tag, key, name)
             }
         }
     }
 
+    // 메모리 기록이 비어 있을 때만 떠 있는 알림에서 복원한다(아니면 빈 목록).
+    private fun restoreIfEmpty(nm: NotificationManager, key: String, tag: String): List<Entry> =
+        if (synchronized(history) { history.isEmpty(key) }) restoreEntries(nm, tag) else emptyList()
+
+    // history 잠금 안에서 부른다. 그 사이 다른 기록이 생기지 않았을 때만 복원 목록을 넣는다.
+    private fun seed(key: String, restored: List<Entry>) {
+        if (restored.isNotEmpty() && history.isEmpty(key)) history.set(key, restored)
+    }
+
     // 같은 tag로 떠 있는 우리 알림의 MessagingStyle 메시지를 읽어 복원한다. 실패하면 빈 목록.
     @Suppress("DEPRECATION")
     private fun restoreEntries(nm: NotificationManager, tag: String): List<Entry> {
         return try {
-            val sbn = nm.activeNotifications.firstOrNull { it.tag == tag && it.id == DmNotifLogic.CHAT_ID }
-                ?: return emptyList()
+            val sbn = nm.activeNotifications.firstOrNull { isChatTag(it, tag) } ?: return emptyList()
             val arr = sbn.notification.extras.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return emptyList()
             val out = ArrayList<Entry>()
             for (p in arr) {
@@ -217,7 +221,7 @@ class DmListenerService : NotificationListenerService() {
     private fun applyName(anonTag: String, anonKey: String, name: String) {
         val nm = getSystemService(NotificationManager::class.java) ?: return
         val active = try {
-            nm.activeNotifications.any { it.tag == anonTag && it.id == DmNotifLogic.CHAT_ID }
+            nm.activeNotifications.any { isChatTag(it, anonTag) }
         } catch (e: RuntimeException) {
             false
         }
@@ -229,17 +233,12 @@ class DmListenerService : NotificationListenerService() {
         val nameTag = DmNotifLogic.notificationTag(nameKey)
         if (isViewing(nameKey)) {
             synchronized(history) { history.remove(anonKey) }
-            try {
-                nm.cancel(anonTag, DmNotifLogic.CHAT_ID)
-                postSummary(nm, null)
-            } catch (e: RuntimeException) {
-                // 무시
-            }
+            cancelChat(this, nm, anonTag)
             return
         }
-        val restored = if (synchronized(history) { history.isEmpty(nameKey) }) restoreEntries(nm, nameTag) else emptyList()
+        val restored = restoreIfEmpty(nm, nameKey, nameTag)
         val entries = synchronized(history) {
-            if (restored.isNotEmpty() && history.isEmpty(nameKey)) history.set(nameKey, restored)
+            seed(nameKey, restored)
             val moved = history.move(anonKey, nameKey)
             for (e in moved) if (e.sender == null) e.sender = name
             moved
@@ -276,8 +275,7 @@ class DmListenerService : NotificationListenerService() {
             }
         }
 
-        val open = Intent(this, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val open = openIntent(this)
         val chatName = chat ?: sender
         for ((k, v) in DmNotifLogic.openExtras(false, chatName, body)) open.putExtra(k, v)
         // 대화마다 Intent가 달라지도록 data Uri에 키를 넣어 PendingIntent가 서로 덮어쓰지 않게 한다.
@@ -343,11 +341,15 @@ class DmListenerService : NotificationListenerService() {
         }
     }
 
+    // 채널 만들기는 시스템 호출이라 언어가 바뀌었을 때만 다시 한다(이름도 언어에 따라 갱신).
     private fun ensureChannel(nm: NotificationManager) {
-        val name = if (Locale.getDefault().language == "ko") "새 메시지" else "New messages"
+        val lang = Locale.getDefault().language
+        if (lang == channelLang) return
+        val name = if (lang == "ko") "새 메시지" else "New messages"
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, name, NotificationManager.IMPORTANCE_HIGH)
         )
+        channelLang = lang
     }
 
     companion object {
@@ -363,6 +365,23 @@ class DmListenerService : NotificationListenerService() {
 
         private val history = DmNotifLogic.KeyedHistory<Entry>({ it.time })
         private val faceNames = DmNotifLogic.FaceNames()
+        @Volatile private var channelLang: String? = null
+
+        private fun isChatTag(s: StatusBarNotification, tag: String): Boolean =
+            s.tag == tag && s.id == DmNotifLogic.CHAT_ID
+
+        private fun openIntent(ctx: Context): Intent = Intent(ctx, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+        // 대화 알림 하나를 지우고 요약을 다시 계산한다. 실패는 무시한다.
+        private fun cancelChat(ctx: Context, nm: NotificationManager, tag: String) {
+            try {
+                nm.cancel(tag, DmNotifLogic.CHAT_ID)
+                postSummaryFor(ctx, nm, null)
+            } catch (e: RuntimeException) {
+                // 무시
+            }
+        }
 
         // 요약 알림을 다시 띄운다. 활성 대화 알림이 2개 이상이면 "새 메시지 N개"를 보이고, 누르면 DM 목록(extra 없음)을 연다.
         fun postSummaryFor(ctx: Context, nm: NotificationManager, removedKey: String?) {
@@ -374,8 +393,7 @@ class DmListenerService : NotificationListenerService() {
                 return
             }
             val text = DmNotifLogic.summaryText(count)
-            val open = Intent(ctx, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            val open = openIntent(ctx)
             for ((k, v) in DmNotifLogic.openExtras(true, null, "")) open.putExtra(k, v)
             val b = Notification.Builder(ctx, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_dm)
@@ -397,10 +415,7 @@ class DmListenerService : NotificationListenerService() {
 
         @Volatile var viewing: String? = null
 
-        private fun isViewing(key: String): Boolean {
-            val v = viewing
-            return v != null && v == key
-        }
+        private fun isViewing(key: String): Boolean = viewing == key
 
         // 지금 보고 있는 대화(없으면 null). 이름이 있으면 그 대화의 알림·기록을 지우고 요약을 다시 계산한다.
         fun setViewing(ctx: Context, name: String?) {
@@ -410,12 +425,7 @@ class DmListenerService : NotificationListenerService() {
             val key = DmNotifLogic.chatKey(name, null)
             synchronized(history) { history.remove(key) }
             val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-            try {
-                nm.cancel(DmNotifLogic.notificationTag(key), DmNotifLogic.CHAT_ID)
-                postSummaryFor(ctx, nm, null)
-            } catch (e: RuntimeException) {
-                // 무시
-            }
+            cancelChat(ctx, nm, DmNotifLogic.notificationTag(key))
         }
 
         // 앱이 앞에 오면 우리가 띄운 DM 알림과 메모리 기록을 지운다.

@@ -16,11 +16,13 @@ object NotifDiag {
 
     fun log(ctx: Context, src: String, fields: Map<String, String> = emptyMap()) {
         if (!BuildConfig.DEBUG) return
-        val ts = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date())
-        val text = NotifDiagFormat.line(ts, src, fields)
+        val now = System.currentTimeMillis()
         val dir = ctx.applicationContext.filesDir
         io.execute {
             try {
+                // 시각 형식화와 줄 만들기는 기록 스레드에서 한다.
+                val ts = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date(now))
+                val text = NotifDiagFormat.line(ts, src, fields)
                 val f = File(dir, FILE)
                 val add = (text + "\n").toByteArray(Charsets.UTF_8)
                 if (f.length() + add.size > MAX_BYTES) {
@@ -33,6 +35,11 @@ object NotifDiag {
                 // 진단 기록 실패는 무시한다.
             }
         }
+    }
+
+    // 필드 만들기(정규식·해시)가 무거울 때 쓴다. 릴리스에서는 fields를 아예 계산하지 않는다.
+    inline fun log(ctx: Context, src: String, fields: () -> Map<String, String>) {
+        if (BuildConfig.DEBUG) log(ctx, src, fields())
     }
 
     // 프로세스가 시작된 뒤 처음 한 번만 남긴다.
