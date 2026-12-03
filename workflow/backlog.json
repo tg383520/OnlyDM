@@ -2446,17 +2446,32 @@
       "epic": "E12",
       "title": "MainActivity 나누기(파일 선택·카메라, 설정 열기, 뒤로가기·대화 열기)",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "MainActivity.kt가 500줄 이하이고 옮긴 코드는 별도 .kt 파일에 있다",
         "기존 테스트 기대값을 바꾸지 않고 gate가 통과한다"
       ],
-      "base": null,
-      "author": null,
+      "base": "76d345ff6952a5754b9459511ebe7e023588edb3",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-03T13:21:33.766Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-03T13:27:15.338Z"
+        }
+      ],
+      "created": "2026-12-03T13:21:33.766Z",
+      "updated": "2026-12-03T13:27:22.208Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     },
     {
       "id": "T63",
