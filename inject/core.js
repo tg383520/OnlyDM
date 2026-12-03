@@ -30,7 +30,18 @@
   function svgLabelSel(labels) {
     return labels.map(function (l) { return 'svg[aria-label="' + l + '"]'; }).join(',');
   }
-  var util = { onNav: onNav, isSafe: isSafe, svgLabelSel: svgLabelSel };
+  // id가 없으면 <style id=...>를 head(없으면 html)에 붙인다. 붙일 곳이 없으면 false.
+  function addStyle(doc, id, css) {
+    if (doc.getElementById(id)) return true;
+    var host = doc.head || doc.documentElement;
+    if (!host) return false;
+    var st = doc.createElement('style');
+    st.id = id;
+    st.textContent = css;
+    host.appendChild(st);
+    return true;
+  }
+  var util = { onNav: onNav, isSafe: isSafe, svgLabelSel: svgLabelSel, addStyle: addStyle };
 
   // 안전 모드: 숨김(hide·sharecard)만 끈다. url-policy·guard의 이동 차단은 그대로 둔다.
   var INBOX_TIMEOUT_MS = 10000;

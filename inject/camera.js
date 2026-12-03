@@ -11,26 +11,25 @@
     return lang.indexOf('ko') === 0 ? CAMERA_KO : CAMERA_EN;
   }
 
+  // core.js의 공용 도우미(번들에서는 ns.util, 단독 실행 테스트에서는 require)
+  function coreUtil(ns) {
+    if (ns.util) return ns.util;
+    return typeof module !== 'undefined' && module.exports ? require('./core.js').util : null;
+  }
+
   function install(win) {
     var ns = win.__onlydm = win.__onlydm || {};
     if (win.top !== win) return ns;
     if (ns._camera) return ns;
     ns._camera = true;
     var doc = win.document;
+    var U = coreUtil(ns);
 
     var CSS = '[' + MARK + ']{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:32px;height:32px;' +
       'border-radius:50%;background:#0095F6;color:#FFFFFF;margin:0 8px 6px -4px;align-self:flex-end;cursor:pointer;}\n' +
       '[' + MARK + '] svg{width:19px;height:19px;}';
 
-    function ensureStyle() {
-      if (doc.getElementById('onlydm-camera-style')) return;
-      var host = doc.head || doc.documentElement;
-      if (!host) return;
-      var st = doc.createElement('style');
-      st.id = 'onlydm-camera-style';
-      st.textContent = CSS;
-      host.appendChild(st);
-    }
+    function ensureStyle() { U.addStyle(doc, 'onlydm-camera-style', CSS); }
 
     var INPUT_MARK = 'data-onlydm-camera-input';
 

@@ -2578,18 +2578,41 @@
       "epic": "E12",
       "title": "주입 스크립트 정리 2(settings·openchat·sharecard·camera)",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "settings.js의 DOM 생성·문자열 중복이 줄었다",
         "core 헬퍼를 재사용하고 반복 DOM 탐색이 줄었다",
         "기존 테스트 기대값을 바꾸지 않고 npm test가 통과한다"
       ],
-      "base": null,
-      "author": null,
+      "base": "478029353078053804e0d939c830b0ed6924ff15",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-03T13:21:34.103Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 1,
+          "lowTrust": false,
+          "at": "2026-12-03T13:43:55.584Z"
+        }
+      ],
+      "created": "2026-12-03T13:21:34.103Z",
+      "updated": "2026-12-03T13:44:04.359Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-N1",
+          "severity": "note",
+          "text": "inject/openchat.js:48 | `weight(titleSpan)` now runs for every row with a title span, whereas it previously ran only for rows matching the preview. This can increase `getComputedStyle` calls when few rows match. Consider computing it only when needed.",
+          "status": "open",
+          "round": 1
+        }
+      ]
     },
     {
       "id": "T66",

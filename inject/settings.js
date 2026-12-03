@@ -31,6 +31,12 @@
     }
   };
 
+  // core.js의 공용 도우미(번들에서는 ns.util, 단독 실행 테스트에서는 require)
+  function coreUtil(ns) {
+    if (ns.util) return ns.util;
+    return typeof module !== 'undefined' && module.exports ? require('./core.js').util : null;
+  }
+
   function install(win) {
     var ns = win.__onlydm = win.__onlydm || {};
     if (win.top !== win) return ns;
@@ -38,6 +44,42 @@
     ns._settings = true;
     var doc = win.document;
     var HTML = doc.documentElement;
+    var U = coreUtil(ns);
+
+    // 요소 하나 만들기: attrs는 [이름, 값] 순서대로 붙인다(DOM 출력 순서 유지). text가 있으면 글자로 넣는다.
+    function el(tag, attrs, text) {
+      var n = doc.createElement(tag);
+      if (attrs) for (var i = 0; i < attrs.length; i++) n.setAttribute(attrs[i][0], attrs[i][1]);
+      if (text != null) n.textContent = text;
+      return n;
+    }
+    function row() { return el('div', [['data-onlydm-row', '1']]); }
+    function stop(e) { e.stopPropagation(); }
+    // 켜고 끄는 단추. 누르면 aria-checked를 뒤집고 onChange(next)를 부른다(disabled면 무시).
+    function makeSwitch(id, label, checked, onChange) {
+      var sw = doc.createElement('button');
+      sw.type = 'button';
+      sw.id = id;
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('aria-label', label);
+      sw.setAttribute('aria-checked', checked ? 'true' : 'false');
+      sw.addEventListener('click', function (e) {
+        stop(e);
+        if (sw.disabled) return;
+        var next = sw.getAttribute('aria-checked') !== 'true';
+        sw.setAttribute('aria-checked', next ? 'true' : 'false');
+        onChange(next);
+      });
+      return sw;
+    }
+    // 글자 + 단추 한 줄
+    function switchRow(id, label, checked, onChange) {
+      var r = row();
+      var sw = makeSwitch(id, label, checked, onChange);
+      r.appendChild(el('span', null, label));
+      r.appendChild(sw);
+      return { row: r, sw: sw };
+    }
 
     function t() {
       var lang = String((HTML && HTML.getAttribute('lang')) || '').toLowerCase();
@@ -98,15 +140,7 @@
       D + ' [role=switch][aria-checked=true]::after{left:21px;}\n' +
       D + ' [role=switch]:disabled{opacity:.5;cursor:default;}';
 
-    function ensureStyle() {
-      if (doc.getElementById(STYLE_ID)) return;
-      var host = doc.head || doc.documentElement;
-      if (!host) return;
-      var st = doc.createElement('style');
-      st.id = STYLE_ID;
-      st.textContent = CSS;
-      host.appendChild(st);
-    }
+    function ensureStyle() { U.addStyle(doc, STYLE_ID, CSS); }
 
     function closeDialog() {
       var d = doc.getElementById(DLG_ID);
@@ -150,71 +184,40 @@
     ];
 
     function buildNotifySection(tx) {
-      var sec = doc.createElement('div');
-      sec.setAttribute('data-onlydm-notify', '1');
-      var h = doc.createElement('div');
-      h.textContent = tx.secNotify;
-      h.setAttribute('data-onlydm-section', '1');
-      sec.appendChild(h);
+      var sec = el('div', [['data-onlydm-notify', '1']]);
+      sec.appendChild(el('div', [['data-onlydm-section', '1']], tx.secNotify));
       var available = !!bridge();
-      var row = doc.createElement('div');
-      row.setAttribute('data-onlydm-row', '1');
-      var label = doc.createElement('span');
-      label.textContent = tx.notify;
-      var sw = doc.createElement('button');
-      sw.type = 'button';
-      sw.id = 'onlydm-notify-toggle';
-      sw.setAttribute('role', 'switch');
-      sw.setAttribute('aria-label', tx.notify);
-      sw.setAttribute('aria-checked', 'false');
-      sw.addEventListener('click', function (e) {
-        e.stopPropagation();
-        if (sw.disabled) return;
-        var next = sw.getAttribute('aria-checked') !== 'true';
-        sw.setAttribute('aria-checked', next ? 'true' : 'false');
+      var notify = switchRow('onlydm-notify-toggle', tx.notify, false, function (next) {
         if (lastStatus) lastStatus.notifyEnabled = next;
         send({ cmd: 'setNotify', on: next });
       });
-      row.appendChild(label);
-      row.appendChild(sw);
-      sec.appendChild(row);
+      sec.appendChild(notify.row);
+      var btns = [];
       ROWS.forEach(function (r, i) {
-        var rw = doc.createElement('div');
-        rw.setAttribute('data-onlydm-row', '1');
-        rw.setAttribute('data-onlydm-check', r.target);
-        var txt = doc.createElement('span');
-        var name = doc.createElement('span');
-        name.textContent = (i + 1) + '. ' + tx[r.label];
-        var state = doc.createElement('span');
-        state.setAttribute('data-onlydm-state', '1');
-        txt.appendChild(name);
-        txt.appendChild(state);
+        var rw = el('div', [['data-onlydm-row', '1'], ['data-onlydm-check', r.target]]);
+        var txt = el('span');
+        txt.appendChild(el('span', null, (i + 1) + '. ' + tx[r.label]));
+        txt.appendChild(el('span', [['data-onlydm-state', '1']]));
         var btn = doc.createElement('button');
         btn.type = 'button';
         btn.setAttribute('data-onlydm-open', r.target);
         btn.textContent = r.confirm ? tx.verify : tx.open;
         btn.addEventListener('click', function (e) {
-          e.stopPropagation();
+          stop(e);
           if (btn.disabled) return;
           send({ cmd: 'open', target: r.target });
         });
+        btns.push(btn);
         rw.appendChild(txt);
         rw.appendChild(btn);
         sec.appendChild(rw);
-        if (r.target === 'chromeChannel') {
-          var guide = doc.createElement('div');
-          guide.setAttribute('data-onlydm-guide', '1');
-          guide.textContent = tx.guide;
-          sec.appendChild(guide);
-        }
+        if (r.target === 'chromeChannel') sec.appendChild(el('div', [['data-onlydm-guide', '1']], tx.guide));
       });
-      var note = doc.createElement('div');
-      note.setAttribute('data-onlydm-note', '1');
+      var note = el('div', [['data-onlydm-note', '1']]);
       sec.appendChild(note);
       if (!available) {
-        sw.disabled = true;
-        var bs = sec.querySelectorAll('[data-onlydm-open]');
-        for (var i = 0; i < bs.length; i++) bs[i].disabled = true;
+        notify.sw.disabled = true;
+        for (var i = 0; i < btns.length; i++) btns[i].disabled = true;
         note.textContent = tx.unavailable;
       }
       return sec;
@@ -247,77 +250,25 @@
       if (doc.getElementById(DLG_ID) || !doc.body) return;
       ensureStyle();
       var tx = t();
-      var d = doc.createElement('div');
-      d.id = DLG_ID;
-      d.setAttribute('role', 'dialog');
-      d.setAttribute('aria-modal', 'true');
-      d.setAttribute('aria-label', tx.settings);
-      var panel = doc.createElement('div');
-      panel.setAttribute('data-onlydm-panel', '1');
-      var header = doc.createElement('div');
-      header.setAttribute('data-onlydm-header', '1');
+      var d = el('div', [['id', DLG_ID], ['role', 'dialog'], ['aria-modal', 'true'], ['aria-label', tx.settings]]);
+      var panel = el('div', [['data-onlydm-panel', '1']]);
+      var header = el('div', [['data-onlydm-header', '1']]);
       var close = doc.createElement('button');
       close.type = 'button';
       close.setAttribute('data-onlydm-close', '1');
       close.setAttribute('aria-label', tx.close);
       close.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
         'stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-      close.addEventListener('click', function (e) { e.stopPropagation(); closeDialog(); });
-      var title = doc.createElement('span');
-      title.textContent = tx.settings;
+      close.addEventListener('click', function (e) { stop(e); closeDialog(); });
       header.appendChild(close);
-      header.appendChild(title);
-      var secScreen = doc.createElement('div');
-      secScreen.setAttribute('data-onlydm-section', '1');
-      secScreen.textContent = tx.secScreen;
-      var row = doc.createElement('div');
-      row.setAttribute('data-onlydm-row', '1');
-      var label = doc.createElement('span');
-      label.textContent = tx.preview;
-      var sw = doc.createElement('button');
-      sw.type = 'button';
-      sw.id = 'onlydm-share-preview-toggle';
-      sw.setAttribute('role', 'switch');
-      sw.setAttribute('aria-label', tx.preview);
-      sw.setAttribute('aria-checked', readPreview() ? 'true' : 'false');
-      sw.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var next = sw.getAttribute('aria-checked') !== 'true';
-        sw.setAttribute('aria-checked', next ? 'true' : 'false');
-        setPreview(next);
-      });
-      row.appendChild(label);
-      row.appendChild(sw);
-      var row2 = doc.createElement('div');
-      row2.setAttribute('data-onlydm-row', '1');
-      var label2 = doc.createElement('span');
-      label2.textContent = tx.stories;
-      var sw2 = doc.createElement('button');
-      sw2.type = 'button';
-      sw2.id = 'onlydm-story-toggle';
-      sw2.setAttribute('role', 'switch');
-      sw2.setAttribute('aria-label', tx.stories);
-      sw2.setAttribute('aria-checked', readStory() ? 'true' : 'false');
-      sw2.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var next = sw2.getAttribute('aria-checked') !== 'true';
-        sw2.setAttribute('aria-checked', next ? 'true' : 'false');
-        setStory(next);
-      });
-      row2.appendChild(label2);
-      row2.appendChild(sw2);
+      header.appendChild(el('span', null, tx.settings));
       panel.appendChild(header);
-      if (HTML && HTML.hasAttribute('data-onlydm-safe')) {
-        var reason = doc.createElement('div');
-        reason.setAttribute('data-onlydm-safe-reason', '1');
-        reason.textContent = tx.safeReason;
-        panel.appendChild(reason);
-      }
-      panel.appendChild(secScreen);
-      panel.appendChild(row2);
-      panel.appendChild(row);
+      if (U.isSafe(doc)) panel.appendChild(el('div', [['data-onlydm-safe-reason', '1']], tx.safeReason));
+      panel.appendChild(el('div', [['data-onlydm-section', '1']], tx.secScreen));
+      panel.appendChild(switchRow('onlydm-story-toggle', tx.stories, readStory(), setStory).row);
+      panel.appendChild(switchRow('onlydm-share-preview-toggle', tx.preview, readPreview(), setPreview).row);
       panel.appendChild(buildNotifySection(tx));
-      panel.addEventListener('click', function (e) { e.stopPropagation(); });
+      panel.addEventListener('click', stop);
       d.appendChild(panel);
       d.addEventListener('click', closeDialog);
       doc.body.appendChild(d);
@@ -328,14 +279,16 @@
 
     var GEAR = 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z';
     var NEW_MSG = ['새로운 메시지', '새 메시지', '메시지 보내기', 'new message', 'send message'];
+    // href가 정확히 이 둘 중 하나인 링크만 고른다(모든 a[href]를 훑지 않게).
+    var NEW_LINK = 'a[href="/direct/new/"],a[href="https://www.instagram.com/direct/new/"]';
+    function rect(n) { return n.getBoundingClientRect ? n.getBoundingClientRect() : null; }
+    // 화면 위쪽(200px 아래)에 그려진 것은 머리줄이 아니다.
+    function belowTop(n) { var r = rect(n); return !!(r && r.height > 0 && r.top > 200); }
     // 머리줄의 새 메시지 아이콘을 찾아 {svg, anchor}를 돌려준다. 못 찾으면 null.
     function findHeaderAnchor() {
-      var links = doc.querySelectorAll('a[href]');
+      var links = doc.querySelectorAll(NEW_LINK);
       for (var j = 0; j < links.length; j++) {
-        var href = String(links[j].getAttribute('href') || '');
-        if (href !== '/direct/new/' && href !== 'https://www.instagram.com/direct/new/') continue;
-        var lr = links[j].getBoundingClientRect ? links[j].getBoundingClientRect() : null;
-        if (lr && lr.height > 0 && lr.top > 200) continue;
+        if (belowTop(links[j])) continue;
         if (links[j].parentNode && links[j] !== doc.body) {
           return withRow({ svg: links[j].querySelector('svg') || links[j], anchor: links[j] });
         }
@@ -343,9 +296,7 @@
       var svgs = doc.querySelectorAll('svg[aria-label]');
       for (var i = 0; i < svgs.length; i++) {
         var label = String(svgs[i].getAttribute('aria-label') || '').toLowerCase();
-        if (NEW_MSG.indexOf(label) < 0) continue;
-        var r = svgs[i].getBoundingClientRect ? svgs[i].getBoundingClientRect() : null;
-        if (r && r.height > 0 && r.top > 200) continue;
+        if (NEW_MSG.indexOf(label) < 0 || belowTop(svgs[i])) continue;
         var a = svgs[i].closest('[role=button],a,button') || svgs[i].parentNode;
         if (a && a.parentNode && a !== doc.body) return withRow({ svg: svgs[i], anchor: a });
       }
@@ -358,7 +309,7 @@
       var vw = win.innerWidth || (HTML && HTML.clientWidth) || 0;
       var measured = false;
       for (var n = f.anchor.parentNode; n && n !== doc.body && n !== HTML; n = n.parentNode) {
-        var r = n.getBoundingClientRect ? n.getBoundingClientRect() : null;
+        var r = rect(n);
         if (!r || !(r.width > 0)) continue;
         measured = true;
         if (vw > 0 && r.width >= vw * 0.9 && r.width <= vw * 1.1 && r.height > 0 && r.height <= 64) { f.row = n; return f; }
@@ -380,21 +331,24 @@
       var title = null;
       if (rest.length >= 2) {
         title = rest[rest.length - 1];
-        for (var m = 1; m < rest.length; m++) if (String(rest[m].textContent || '').replace(/\s+/g, '') && !String(rest[m - 1].textContent || '').replace(/\s+/g, '')) title = rest[m];
-      } else if (rest.length === 1 && String(rest[0].textContent || '').replace(/\s+/g, '')) title = rest[0];
-      [['data-onlydm-hdr', row], ['data-onlydm-newmsg', f.anchor], ['data-onlydm-title', title]].forEach(function (p) {
-        var olds = doc.querySelectorAll('[' + p[0] + ']');
-        for (var q = 0; q < olds.length; q++) if (olds[q] !== p[1]) olds[q].removeAttribute(p[0]);
-        if (p[1]) p[1].setAttribute(p[0], '1');
-      });
+        for (var m = 1; m < rest.length; m++) if (hasText(rest[m]) && !hasText(rest[m - 1])) title = rest[m];
+      } else if (rest.length === 1 && hasText(rest[0])) title = rest[0];
+      setMarks([row, f.anchor, title]);
     }
 
-    function clearMarks() {
-      ['data-onlydm-hdr', 'data-onlydm-newmsg', 'data-onlydm-title'].forEach(function (a) {
+    function hasText(n) { return !!String(n.textContent || '').replace(/\s+/g, ''); }
+
+    // 머리줄 표시 3개(MARKS 순서)를 targets로 옮긴다. 대상이 없으면(null) 그 표시는 지운다.
+    var MARKS = ['data-onlydm-hdr', 'data-onlydm-newmsg', 'data-onlydm-title'];
+    function setMarks(targets) {
+      MARKS.forEach(function (a, i) {
+        var keep = targets[i];
         var olds = doc.querySelectorAll('[' + a + ']');
-        for (var q = 0; q < olds.length; q++) olds[q].removeAttribute(a);
+        for (var q = 0; q < olds.length; q++) if (olds[q] !== keep) olds[q].removeAttribute(a);
+        if (keep) keep.setAttribute(a, '1');
       });
     }
+    function clearMarks() { setMarks([]); }
 
     function makeButton(found) {
       var b = doc.createElement('div');
@@ -414,6 +368,8 @@
       return b;
     }
 
+    // 받은편지함 밖에서 단추·표시·창을 이미 치웠으면 true. 그동안은 DOM 변화마다 다시 훑지 않는다.
+    var idle = false;
     function scan() {
       if (!doc.body || !HTML) return;
       var existing = doc.getElementById(BTN_ID);
@@ -421,8 +377,10 @@
         if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
         clearMarks();
         closeDialog();
+        idle = true;
         return;
       }
+      idle = false;
       var found = findHeaderAnchor();
       if (found) markHeader(found); else clearMarks();
       if (existing) {
@@ -445,7 +403,10 @@
     setStory(readStory());
 
     if (typeof win.MutationObserver === 'function' && HTML) {
-      new win.MutationObserver(schedule).observe(HTML, {
+      new win.MutationObserver(function () {
+        if (idle && HTML.getAttribute('data-onlydm-page') !== 'inbox') return;
+        schedule();
+      }).observe(HTML, {
         childList: true, subtree: true, attributes: true, attributeFilter: ['data-onlydm-page']
       });
     }

@@ -75,6 +75,12 @@
     return !!(article.querySelector(R.reel) || article.querySelector(R.post));
   }
 
+  // core.js의 공용 도우미(번들에서는 ns.util, 단독 실행 테스트에서는 require)
+  function coreUtil(ns) {
+    if (ns.util) return ns.util;
+    return typeof module !== 'undefined' && module.exports ? require('./core.js').util : null;
+  }
+
   function install(win) {
     var ns = win.__onlydm = win.__onlydm || {};
     if (win.top !== win) return ns;
@@ -84,10 +90,11 @@
     var R = withRemote(ns.remoteRules);
     var P = R.previewAttr;
     var HTML = doc.documentElement;
+    var U = coreUtil(ns);
 
     var host = doc.head || HTML;
     function attachShareStyle() {
-      if (host && !HTML.hasAttribute('data-onlydm-safe') && !doc.getElementById('onlydm-share-style')) {
+      if (host && !U.isSafe(doc) && !doc.getElementById('onlydm-share-style')) {
         var st = doc.createElement('style');
         st.id = 'onlydm-share-style';
         st.textContent = buildCss(R) + buildStoryCss(R);
