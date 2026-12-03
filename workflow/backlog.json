@@ -2222,17 +2222,32 @@
       "epic": "E11",
       "title": "뒤로가기: 알림으로 연 대화에서 DM 목록으로",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "BackPlan 순수 함수 단위 테스트: 기록 없음·앞 기록 about:blank·앞 기록 비인스타 + 현재 DM 목록 아님 → DM 목록 열기, 현재 DM 목록 → 앱 뒤로 보내기, 앞 기록이 인스타 주소 → goBack",
         "MainActivity.handleBack이 오버레이 닫기 다음에 BackPlan 결과를 따른다"
       ],
-      "base": null,
-      "author": null,
+      "base": "7a6c3a9f429a5b68e84e00eca13e261cc27eb7d1",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-03T12:48:21.553Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-03T12:50:20.690Z"
+        }
+      ],
+      "created": "2026-12-03T12:48:21.553Z",
+      "updated": "2026-12-03T12:50:49.339Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     },
     {
       "id": "T56",

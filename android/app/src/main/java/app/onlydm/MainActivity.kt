@@ -778,7 +778,13 @@ class MainActivity : Activity() {
     private fun handleBack() {
         webView.evaluateJavascript(CLOSE_OVERLAY_JS) { result ->
             if (result == "\"1\"") return@evaluateJavascript
-            if (webView.canGoBack()) webView.goBack() else moveTaskToBack(true)
+            val list = webView.copyBackForwardList()
+            val prev = if (list.currentIndex > 0) list.getItemAtIndex(list.currentIndex - 1)?.url else null
+            when (BackPlan.decide(webView.url, prev)) {
+                BackPlan.Action.GO_BACK -> webView.goBack()
+                BackPlan.Action.LOAD_INBOX -> webView.loadUrl(LookupPlan.INBOX_URL)
+                BackPlan.Action.MINIMIZE -> moveTaskToBack(true)
+            }
         }
     }
 
