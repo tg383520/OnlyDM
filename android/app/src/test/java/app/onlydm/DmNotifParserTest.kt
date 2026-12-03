@@ -33,6 +33,10 @@ class DmNotifParserTest {
         assertEquals(DmNotif.Message("철수", "방", "a: b: c"), p("철수님이 방에: a: b: c"))
     @Test fun multilineBody() =
         assertEquals(DmNotif.Message("철수", "방", "1\n2"), p("철수님이 방에: 1\n2"))
+    @Test fun spoofedChatFallsToSimple() =
+        assertEquals(DmNotif.Message("공격자", null, "님이 가족방에: 안녕"), p("공격자: 님이 가족방에: 안녕"))
+    @Test fun spoofedChatWithNameFallsToSimple() =
+        assertEquals(DmNotif.Message("공격자", null, "더미님이 가족방에: 안녕"), p("공격자: 더미님이 가족방에: 안녕"))
     @Test fun unknownTextKept() = assertEquals(DmNotif.Message(null, null, "새 소식"), p("새 소식"))
     @Test fun unknownTextWhitespacePreserved() =
         assertEquals(DmNotif.Message(null, null, "  새 소식\n "), p("  새 소식\n "))

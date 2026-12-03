@@ -2794,17 +2794,21 @@
       "epic": "E13",
       "title": "알림 본문으로 대화방 이름 사칭 막기(S3)",
       "size": "quick",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R2: '공격자: 님이 가족방에: 안녕' 같은 글은 SIMPLE(보낸 사람=공격자, 대화방 없음)으로 해석된다(단위 테스트)",
         "R2: 정상 'A님이 B에: C'와 기존 파서 테스트는 그대로 통과한다"
       ],
-      "base": null,
-      "author": null,
+      "base": "227243443f2fe41c49d683e6a787c52913f272b0",
+      "author": "claude-implementer",
       "commit": null,
       "calls": 0,
       "reviews": [],
-      "created": "2026-12-03T14:43:51.683Z"
+      "created": "2026-12-03T14:43:51.683Z",
+      "updated": "2026-12-03T14:52:27.126Z",
+      "authorVendors": [
+        "anthropic"
+      ]
     },
     {
       "id": "T71",

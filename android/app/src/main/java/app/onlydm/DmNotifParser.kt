@@ -31,7 +31,10 @@ object DmNotifParser {
         val bare = t.trimEnd('.', ' ', '\t', '\n')
         if (DmNotifRules.GENERIC.any { bare == it.trimEnd('.') }) return DmNotif.Drop
         DmNotifRules.WITH_CHAT.matchEntire(t)?.let {
-            return DmNotif.Message(it.groupValues[1], it.groupValues[2], it.groupValues[3])
+            // 보낸 사람 자리에 ": " 가 있으면 "A: C" 본문으로 대화방을 사칭한 것이라 SIMPLE 로 넘긴다
+            if (!it.groupValues[1].contains(": ")) {
+                return DmNotif.Message(it.groupValues[1], it.groupValues[2], it.groupValues[3])
+            }
         }
         DmNotifRules.SIMPLE.matchEntire(t)?.let {
             return DmNotif.Message(it.groupValues[1], null, it.groupValues[2])
