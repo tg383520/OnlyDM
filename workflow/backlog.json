@@ -70,6 +70,13 @@
       "spec": "specs/E10.md",
       "status": "done",
       "created": "2026-12-02T05:41:35.993Z"
+    },
+    {
+      "id": "E11",
+      "title": "알림 고치기 (Chrome 방식 유지)",
+      "spec": "specs/E11.md",
+      "status": "open",
+      "created": "2026-12-03T12:48:21.464Z"
     }
   ],
   "tasks": [
@@ -2209,6 +2216,78 @@
         "anthropic"
       ],
       "issues": []
+    },
+    {
+      "id": "T55",
+      "epic": "E11",
+      "title": "뒤로가기: 알림으로 연 대화에서 DM 목록으로",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "BackPlan 순수 함수 단위 테스트: 기록 없음·앞 기록 about:blank·앞 기록 비인스타 + 현재 DM 목록 아님 → DM 목록 열기, 현재 DM 목록 → 앱 뒤로 보내기, 앞 기록이 인스타 주소 → goBack",
+        "MainActivity.handleBack이 오버레이 닫기 다음에 BackPlan 결과를 따른다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-03T12:48:21.553Z"
+    },
+    {
+      "id": "T56",
+      "epic": "E11",
+      "title": "이름 없는 알림: 기본 사진 제외, 찾은 이름 알림으로 옮기기",
+      "size": "full",
+      "status": "todo",
+      "acceptance": [
+        "기본 사진(거의 회색 픽셀) 판정 순수 함수 단위 테스트: 회색 배열 true, 컬러 사진 false",
+        "기본 사진이면 사진 해시 기억을 읽지도 쓰지도 않고, face: 키를 쓰지 않는다(messageKey 단위 테스트)",
+        "이름 찾기 성공 시 임시 anon 알림의 메시지를 이름 키 기록에 합치고 anon 알림을 지운다(병합 순수 로직 단위 테스트: 서로 다른 이름은 섞이지 않음)"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-03T12:48:21.644Z"
+    },
+    {
+      "id": "T57",
+      "epic": "E11",
+      "title": "읽은 대화만 알림 지우기",
+      "size": "full",
+      "status": "todo",
+      "acceptance": [
+        "onResume에서 clearOurs를 부르지 않는다",
+        "openchat.js: DM 목록 대화 줄 클릭(capture) 시 onlydmNative에 {cmd:viewing,chat:이름}, DM 목록 페이지로 돌아오면 chat:null을 보낸다(jsdom 테스트)",
+        "BridgeCommand가 viewing을 파싱(이름 문자열 또는 null, 그 외 null 반환) — 단위 테스트",
+        "viewing 이름의 알림·기록을 지우고 요약을 다시 계산; 앱이 보이고 같은 이름을 보고 있으면 새 알림을 띄우지 않음; onStop에서 보고 있는 대화를 비움"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-03T12:48:21.732Z"
+    },
+    {
+      "id": "T58",
+      "epic": "E11",
+      "title": "알림 모양 통일과 대화 단축키",
+      "size": "full",
+      "status": "todo",
+      "acceptance": [
+        "1:1은 대화 제목 없음, 그룹은 제목+그룹 표시, 나 Person은 나/Me — 결정 로직 순수 함수 단위 테스트",
+        "API 30+에서 이름 있는 대화마다 장기 동적 단축키(id=알림 키)를 올리고 알림에 setShortcutId·LocusId를 붙인다; 상한을 넘으면 오래된 것부터 제거(순서 결정 순수 함수 단위 테스트)",
+        "API 30 미만에서는 단축키 코드 경로를 타지 않는다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-03T12:48:21.830Z"
     }
   ]
 }
