@@ -782,7 +782,9 @@ class MainActivity : Activity() {
             val list = webView.copyBackForwardList()
             val prev = if (list.currentIndex > 0) list.getItemAtIndex(list.currentIndex - 1)?.url else null
             when (BackPlan.decide(webView.url, prev)) {
-                BackPlan.Action.GO_BACK -> webView.goBack()
+                // webView.goBack() skips entries pushed by script clicks (no user activation);
+                // JS history.back() is not affected by that intervention.
+                BackPlan.Action.GO_BACK -> webView.evaluateJavascript("history.back()", null)
                 BackPlan.Action.LOAD_INBOX -> webView.loadUrl(LookupPlan.INBOX_URL)
                 BackPlan.Action.MINIMIZE -> moveTaskToBack(true)
             }
