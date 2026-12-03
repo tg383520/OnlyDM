@@ -2291,7 +2291,7 @@
       "epic": "E11",
       "title": "알림 모양 통일과 대화 단축키",
       "size": "full",
-      "status": "todo",
+      "status": "blocked",
       "acceptance": [
         "1:1은 대화 제목 없음, 그룹은 제목+그룹 표시, 나 Person은 나/Me — 결정 로직 순수 함수 단위 테스트",
         "API 30+에서 이름 있는 대화마다 장기 동적 단축키(id=알림 키)를 올리고 알림에 setShortcutId·LocusId를 붙인다; 상한을 넘으면 오래된 것부터 제거(순서 결정 순수 함수 단위 테스트)",
@@ -2302,7 +2302,25 @@
       "commit": null,
       "calls": 0,
       "reviews": [],
-      "created": "2026-12-03T12:48:21.830Z"
+      "created": "2026-12-03T12:48:21.830Z",
+      "updated": "2026-12-03T12:51:06.627Z"
+    },
+    {
+      "id": "T59",
+      "epic": "E11",
+      "title": "알림 모양 통일 (이름+내용, 단축키 없음)",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "대화마다 알림 하나, 각 줄은 보낸 사람 이름 + 내용(MessagingStyle); 1:1은 대화 제목 없음, 그룹(chat≠sender)만 방 이름 제목 + 그룹 표시, 나 Person은 나/Me — 결정 로직 순수 함수 단위 테스트",
+        "이름 못 찾은 임시 알림의 보낸 사람은 Instagram; ShortcutManager·LocusId 코드는 넣지 않는다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-03T12:51:06.735Z"
     }
   ]
 }
