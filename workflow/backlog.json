@@ -89,7 +89,7 @@
       "id": "E13",
       "title": "보안 강화",
       "spec": "specs/E13.md",
-      "status": "open",
+      "status": "done",
       "created": "2026-12-03T14:43:51.511Z"
     }
   ],
@@ -2906,7 +2906,7 @@
       ],
       "base": "6ba06a9616629f90665856cddce03552f00fc5ce",
       "author": "claude-implementer",
-      "commit": null,
+      "commit": "e4d8615",
       "calls": 1,
       "reviews": [
         {
