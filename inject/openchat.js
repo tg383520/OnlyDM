@@ -111,6 +111,34 @@
       return waitAndClick(function () { return findRowByPreview(want); });
     }
 
+    // 읽는 중인 대화를 앱에 알린다. 목록 줄을 누르면 이름, 목록으로 돌아오면 null.
+    function sendViewing(chat) {
+      var b = win.onlydmNative;
+      if (!b || typeof b.postMessage !== 'function') return;
+      try { b.postMessage(JSON.stringify({ cmd: 'viewing', chat: chat })); } catch (e) {}
+    }
+
+    doc.addEventListener('click', function (ev) {
+      try {
+        if (!onInbox()) return;
+        var t = ev.target;
+        var row = t && t.closest ? t.closest('[role=button]') : null;
+        if (!row) return;
+        var sp = row.querySelector('span[title]');
+        var name = sp ? String(sp.getAttribute('title') || '').trim() : '';
+        if (name) sendViewing(name);
+      } catch (e) {}
+    }, true);
+
+    if (typeof win.MutationObserver === 'function' && doc.documentElement) {
+      var wasInbox = onInbox();
+      new win.MutationObserver(function () {
+        var now = onInbox();
+        if (now && !wasInbox) sendViewing(null);
+        wasInbox = now;
+      }).observe(doc.documentElement, { attributes: true, attributeFilter: ['data-onlydm-page'] });
+    }
+
     ns.openChatByName = openChatByName;
     ns.findChatByPreview = findChatByPreview;
     ns.openChatByPreview = openChatByPreview;

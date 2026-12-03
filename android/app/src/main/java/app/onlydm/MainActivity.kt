@@ -108,6 +108,7 @@ class MainActivity : Activity() {
     override fun onStop() {
         super.onStop()
         NotifDiag.log(this, "app", mapOf("e" to "hidden"))
+        DmListenerService.setViewing(this, null)
         stoppedAt = android.os.SystemClock.elapsedRealtime()
         handler.removeCallbacks(detachRunnable)
         handler.postDelayed(detachRunnable, BackgroundDetach.DELAY_MS)
@@ -448,7 +449,6 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        DmListenerService.clearOurs(this)
         syncBackground()
         webView.evaluateJavascript(REFRESH_JS, null)
     }
@@ -466,6 +466,7 @@ class MainActivity : Activity() {
                     is Command.SetNotify ->
                         getSharedPreferences(DmListenerService.PREFS, MODE_PRIVATE).edit()
                             .putBoolean(DmListenerService.KEY_ENABLED, cmd.on).apply()
+                    is Command.Viewing -> DmListenerService.setViewing(this, cmd.chat)
                     null -> Unit
                 }
             }

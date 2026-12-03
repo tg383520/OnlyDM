@@ -99,7 +99,7 @@ class DmListenerService : NotificationListenerService() {
 
     private class Entry(var sender: String?, val body: String, val time: Long, val icon: Icon?)
 
-    private fun post(sbn: StatusBarNotification, m0: DmNotif.Message) {
+    private fun post(sbn: StatusBarNotification, m0: DmNotif.Message, held: Boolean = false) {
         val nm = getSystemService(NotificationManager::class.java) ?: return
         ensureChannel(nm)
         val unnamed = m0.chat == null && m0.sender == null
@@ -110,8 +110,34 @@ class DmListenerService : NotificationListenerService() {
         val known = if (unnamed && !plain) faceNames.find(hash) else null
         val m = if (known != null) DmNotif.Message(known, null, m0.body) else m0
         val anon = unnamed && known == null
+        if (anon && !held && viewing != null) {
+            // 대화를 보는 중이면 이름을 찾을 때까지 알림을 보류한다. 한 번만 결정한다.
+            val once = java.util.concurrent.atomic.AtomicBoolean(false)
+            val body = m.body
+            val resolve = { found: String? ->
+                if (once.compareAndSet(false, true)) {
+                    when (DmNotifLogic.heldOutcome(found, viewing)) {
+                        DmNotifLogic.Held.DROP -> NotifDiag.log(this, "own", mapOf("e" to "held-drop"))
+                        DmNotifLogic.Held.POST_NAMED -> {
+                            if (!plain && found != null) faceNames.remember(hash, found)
+                            post(sbn, DmNotif.Message(found, null, body), true)
+                        }
+                        DmNotifLogic.Held.POST_ANON -> post(sbn, m0, true)
+                    }
+                }
+            }
+            NotifDiag.log(this, "own", mapOf("e" to "held"))
+            ChatLookup.find(this, body, { resolve(null) }) { name -> resolve(name) }
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ resolve(null) }, HOLD_TIMEOUT_MS)
+            return
+        }
         val key = DmNotifLogic.messageKey(m.chat, m.sender, sbn.key)
         val tag = DmNotifLogic.notificationTag(key)
+        if (isViewing(key)) {
+            // 지금 보고 있는 대화는 알림도 기록도 만들지 않는다.
+            NotifDiag.log(this, "own", mapOf("e" to "skip-viewing"))
+            return
+        }
         val large = circular(sbn.notification.getLargeIcon())
         var restored: List<Entry> = emptyList()
         val needRestore = synchronized(history) { history.isEmpty(key) }
@@ -130,7 +156,7 @@ class DmListenerService : NotificationListenerService() {
             )
         )
         render(nm, tag, key, m.chat, m.sender, m.body, sbn.postTime, large, entries, false)
-        if (anon) {
+        if (anon && !held) {
             // 이름이 없으면 알림은 먼저 띄우고, 찾으면 기록을 이름 알림으로 옮기고 임시 알림을 지운다.
             ChatLookup.find(this, m.body) { name ->
                 NotifDiag.log(this, "own", mapOf("e" to "lookup-found", "h" to NotifDiagFormat.tailHash(m.body)))
@@ -199,6 +225,16 @@ class DmListenerService : NotificationListenerService() {
         }
         val nameKey = DmNotifLogic.messageKey(name, name, anonKey)
         val nameTag = DmNotifLogic.notificationTag(nameKey)
+        if (isViewing(nameKey)) {
+            synchronized(history) { history.remove(anonKey) }
+            try {
+                nm.cancel(anonTag, DmNotifLogic.CHAT_ID)
+                postSummary(nm, null)
+            } catch (e: RuntimeException) {
+                // 무시
+            }
+            return
+        }
         val restored = if (synchronized(history) { history.isEmpty(nameKey) }) restoreEntries(nm, nameTag) else emptyList()
         val entries = synchronized(history) {
             if (restored.isNotEmpty() && history.isEmpty(nameKey)) history.set(nameKey, restored)
@@ -271,36 +307,7 @@ class DmListenerService : NotificationListenerService() {
         }
     }
 
-    // 요약 알림을 다시 띄운다. 활성 대화 알림이 2개 이상이면 "새 메시지 N개"를 보이고, 누르면 DM 목록(extra 없음)을 연다.
-    private fun postSummary(nm: NotificationManager, removedKey: String?) {
-        val count = nm.activeNotifications.count {
-            it.key != removedKey && it.id == DmNotifLogic.CHAT_ID && it.notification.group == DmNotifLogic.GROUP_KEY
-        }
-        if (count == 0) {
-            nm.cancel(DmNotifLogic.SUMMARY_ID)
-            return
-        }
-        val text = DmNotifLogic.summaryText(count)
-        val open = Intent(this, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        for ((k, v) in DmNotifLogic.openExtras(true, null, "")) open.putExtra(k, v)
-        val b = Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_dm)
-            .setCategory(Notification.CATEGORY_MESSAGE)
-            .setAutoCancel(true)
-            .setOnlyAlertOnce(true)
-            .setGroup(DmNotifLogic.GROUP_KEY)
-            .setGroupSummary(true)
-            .setContentIntent(
-                PendingIntent.getActivity(
-                    this, DmNotifLogic.SUMMARY_ID, open,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                )
-            )
-        if (text != null) b.setContentText(text).setStyle(Notification.InboxStyle().setSummaryText(text))
-        else b.setStyle(Notification.InboxStyle())
-        nm.notify(DmNotifLogic.SUMMARY_ID, b.build())
-    }
+    private fun postSummary(nm: NotificationManager, removedKey: String?) = postSummaryFor(this, nm, removedKey)
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         if (sbn.packageName != packageName || sbn.id != DmNotifLogic.CHAT_ID) return
@@ -350,11 +357,66 @@ class DmListenerService : NotificationListenerService() {
         const val KEY_CHANNEL = "chrome_ig_channel"
         const val KEY_LAST_SEEN = "chrome_ig_last_seen"
         const val CHANNEL_ID = "dm"
+        private const val HOLD_TIMEOUT_MS = 15000L
         const val EXTRA_CHAT = "onlydm.chat"
         const val EXTRA_PREVIEW = "onlydm.preview"
 
         private val history = DmNotifLogic.KeyedHistory<Entry>({ it.time })
         private val faceNames = DmNotifLogic.FaceNames()
+
+        // 요약 알림을 다시 띄운다. 활성 대화 알림이 2개 이상이면 "새 메시지 N개"를 보이고, 누르면 DM 목록(extra 없음)을 연다.
+        fun postSummaryFor(ctx: Context, nm: NotificationManager, removedKey: String?) {
+            val count = nm.activeNotifications.count {
+                it.key != removedKey && it.id == DmNotifLogic.CHAT_ID && it.notification.group == DmNotifLogic.GROUP_KEY
+            }
+            if (count == 0) {
+                nm.cancel(DmNotifLogic.SUMMARY_ID)
+                return
+            }
+            val text = DmNotifLogic.summaryText(count)
+            val open = Intent(ctx, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            for ((k, v) in DmNotifLogic.openExtras(true, null, "")) open.putExtra(k, v)
+            val b = Notification.Builder(ctx, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_dm)
+                .setCategory(Notification.CATEGORY_MESSAGE)
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
+                .setGroup(DmNotifLogic.GROUP_KEY)
+                .setGroupSummary(true)
+                .setContentIntent(
+                    PendingIntent.getActivity(
+                        ctx, DmNotifLogic.SUMMARY_ID, open,
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                    )
+                )
+            if (text != null) b.setContentText(text).setStyle(Notification.InboxStyle().setSummaryText(text))
+            else b.setStyle(Notification.InboxStyle())
+            nm.notify(DmNotifLogic.SUMMARY_ID, b.build())
+        }
+
+        @Volatile var viewing: String? = null
+
+        private fun isViewing(key: String): Boolean {
+            val v = viewing
+            return v != null && v == key
+        }
+
+        // 지금 보고 있는 대화(없으면 null). 이름이 있으면 그 대화의 알림·기록을 지우고 요약을 다시 계산한다.
+        fun setViewing(ctx: Context, name: String?) {
+            viewing = name
+            NotifDiag.log(ctx, "own", mapOf("e" to "viewing", "set" to (name != null).toString()))
+            if (name == null) return
+            val key = DmNotifLogic.chatKey(name, null)
+            synchronized(history) { history.remove(key) }
+            val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+            try {
+                nm.cancel(DmNotifLogic.notificationTag(key), DmNotifLogic.CHAT_ID)
+                postSummaryFor(ctx, nm, null)
+            } catch (e: RuntimeException) {
+                // 무시
+            }
+        }
 
         // 앱이 앞에 오면 우리가 띄운 DM 알림과 메모리 기록을 지운다.
         fun clearOurs(ctx: Context) {

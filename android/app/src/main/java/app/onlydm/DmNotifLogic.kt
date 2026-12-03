@@ -92,6 +92,15 @@ object DmNotifLogic {
     const val TAG_PREFIX = "onlydm.chat:"
 
     // 대화별 알림 태그. 같은 키는 항상 같은 태그이고, 서로 다른 키는 절대 겹치지 않는다(문자열 그대로 사용).
+    enum class Held { DROP, POST_NAMED, POST_ANON }
+
+    // 보류한 이름 없는 알림의 조회 결과: 못 찾으면 익명으로, 보고 있는 대화와 같으면 버리고, 다르면 그 이름으로 띄운다.
+    fun heldOutcome(found: String?, viewing: String?): Held = when {
+        found == null -> Held.POST_ANON
+        viewing != null && found == viewing -> Held.DROP
+        else -> Held.POST_NAMED
+    }
+
     fun notificationTag(key: String): String = TAG_PREFIX + key
 
     // 요약 알림 문구: 활성 대화 알림이 2개 이상일 때만 "새 메시지 N개", 아니면 null.

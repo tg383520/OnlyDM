@@ -2287,19 +2287,51 @@
       "epic": "E11",
       "title": "읽은 대화만 알림 지우기",
       "size": "full",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "onResume에서 clearOurs를 부르지 않는다",
         "openchat.js: DM 목록 대화 줄 클릭(capture) 시 onlydmNative에 {cmd:viewing,chat:이름}, DM 목록 페이지로 돌아오면 chat:null을 보낸다(jsdom 테스트)",
         "BridgeCommand가 viewing을 파싱(이름 문자열 또는 null, 그 외 null 반환) — 단위 테스트",
         "viewing 이름의 알림·기록을 지우고 요약을 다시 계산; 앱이 보이고 같은 이름을 보고 있으면 새 알림을 띄우지 않음; onStop에서 보고 있는 대화를 비움"
       ],
-      "base": null,
-      "author": null,
+      "base": "7f1b2b5b84167efd5cec598fe9461d80d05bac4a",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-03T12:48:21.732Z"
+      "calls": 2,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-03T12:56:27.817Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-03T12:58:55.934Z"
+        }
+      ],
+      "created": "2026-12-03T12:48:21.732Z",
+      "updated": "2026-12-03T12:59:09.449Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "android/app/src/main/java/app/onlydm/DmListenerService.kt:115 | 익명 알림은 `anon:<key>`로 먼저 기록·표시된 뒤 이름 조회가 비동기로 진행됩니다. 이 시점의 `isViewing(key)`는 현재 채팅 이름과 일치하지 않아 알림이 먼저 울릴 수 있고, 조회 성공 후 취소해도 이미 발생한 알림은 되돌릴 수 없습니다. 현재 보고 있는 채팅의 익명 알림을 이름 조회 전에도 억제하거나, 조회 결과로 같은 채팅임을 확인할 때까지 알림을 보류하세요. (이름 조회가 실패하는 경우도 처리해야 합니다.) | suggested fix",
+          "status": "resolved",
+          "round": 1
+        }
+      ]
     },
     {
       "id": "T58",

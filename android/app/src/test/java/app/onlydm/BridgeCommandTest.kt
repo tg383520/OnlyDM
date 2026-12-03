@@ -31,4 +31,14 @@ class BridgeCommandTest {
         assertNull(BridgeCommand.parse("""{"cmd":"setNotify","on":"true"}"""))
         assertNull(BridgeCommand.parse("""{"cmd":5}"""))
     }
+
+    @Test fun viewing() {
+        assertEquals(Command.Viewing("Kim"), BridgeCommand.parse("""{"cmd":"viewing","chat":" Kim "}"""))
+        assertEquals(Command.Viewing(null), BridgeCommand.parse("""{"cmd":"viewing","chat":null}"""))
+        assertEquals(Command.Viewing("a".repeat(200)), BridgeCommand.parse("""{"cmd":"viewing","chat":"${"a".repeat(300)}"}"""))
+        assertNull(BridgeCommand.parse("""{"cmd":"viewing"}"""))
+        assertNull(BridgeCommand.parse("""{"cmd":"viewing","chat":"  "}"""))
+        assertNull(BridgeCommand.parse("""{"cmd":"viewing","chat":5}"""))
+        assertNull(BridgeCommand.parse("""{"cmd":"viewing","chat":true}"""))
+    }
 }
