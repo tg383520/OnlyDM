@@ -2619,19 +2619,34 @@
       "epic": "E12",
       "title": "릴리스 빌드 R8·리소스 축소 + 안 쓰는 코드·리소스·권한 제거",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "release buildType에 isMinifyEnabled=true, isShrinkResources=true, debug 키 서명이 있다",
         "proguard 규칙이 @JavascriptInterface 메서드와 서비스·액티비티를 지킨다",
         "gradlew assembleRelease가 성공한다",
         "지운 코드·리소스·권한은 grep으로 쓰는 곳이 없음을 확인했다"
       ],
-      "base": null,
-      "author": null,
+      "base": "57e589c70e716cd237d9a9709858ee5bda09a32e",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-03T13:21:34.210Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-03T13:49:00.958Z"
+        }
+      ],
+      "created": "2026-12-03T13:21:34.210Z",
+      "updated": "2026-12-03T13:49:08.349Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     }
   ]
 }

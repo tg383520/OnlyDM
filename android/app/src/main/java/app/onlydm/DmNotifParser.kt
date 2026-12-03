@@ -3,7 +3,6 @@ package app.onlydm
 // 순수 Kotlin: android.* 를 쓰지 않아 JVM 단위 테스트로 검증한다.
 object DmNotifRules {
     const val PACKAGE = "com.android.chrome"
-    const val CHANNEL_BASE = "web:https://www.instagram.com"
     val CHANNEL = Regex("""^web:https://www\.instagram\.com(;\d+)?$""")
     const val SUBTEXT_HOST = "www.instagram.com"
     val GENERIC = listOf("읽지 않은 알림이 있습니다")

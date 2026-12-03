@@ -427,18 +427,5 @@ class DmListenerService : NotificationListenerService() {
             val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
             cancelChat(ctx, nm, DmNotifLogic.notificationTag(key))
         }
-
-        // 앱이 앞에 오면 우리가 띄운 DM 알림과 메모리 기록을 지운다.
-        fun clearOurs(ctx: Context) {
-            synchronized(history) { history.clear() }
-            val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-            try {
-                for (s in nm.activeNotifications) {
-                    if (s.notification.group == DmNotifLogic.GROUP_KEY) nm.cancel(s.tag, s.id)
-                }
-            } catch (e: RuntimeException) {
-                // 무시
-            }
-        }
     }
 }

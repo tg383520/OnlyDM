@@ -24,12 +24,23 @@ android {
         versionName = "0.1.0"
     }
 
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // 로컬 설치용 임시 서명. E8에서 실제 릴리스 키로 교체한다.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
     sourceSets {
         getByName("main").assets.directories.add(layout.buildDirectory.dir("generated/inject-assets").get().asFile.path)
     }
 }
 
-tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
+// 자산 병합과 릴리스 lint 모델 생성이 inject-assets 폴더를 읽으므로 복사 뒤에 돈다.
+tasks.matching { (it.name.startsWith("merge") && it.name.endsWith("Assets")) || it.name.contains("lint", ignoreCase = true) }.configureEach {
     dependsOn(copyInject)
 }
 
