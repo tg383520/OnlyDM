@@ -9,8 +9,10 @@
   var closeLabels = CLOSE_LABELS;
   var backLabels = BACK_LABELS;
 
-  function closeSel() {
-    return closeLabels.map(function (l) { return 'svg[aria-label="' + l + '"]'; }).join(',');
+  // core.js의 공용 도우미(번들에서는 ns.util, 단독 실행 테스트에서는 require)
+  function coreUtil(ns) {
+    if (ns.util) return ns.util;
+    return typeof module !== 'undefined' && module.exports ? require('./core.js').util : null;
   }
 
   // 화면 종류: inbox | thread | profile | embed | other
@@ -57,6 +59,9 @@
     var rr = ns.remoteRules || {};
     closeLabels = rr.closeLabels || CLOSE_LABELS;
     backLabels = rr.backLabels || BACK_LABELS;
+    var U = coreUtil(ns);
+    var closeSel = U.svgLabelSel(closeLabels);
+    var backSel = U.svgLabelSel(backLabels);
 
     function updatePage() {
       var k = pageKind(win.location.pathname, reserved);
@@ -65,7 +70,7 @@
       return k;
     }
 
-    function isSafe() { return !!(doc.documentElement && doc.documentElement.hasAttribute('data-onlydm-safe')); }
+    function isSafe() { return U.isSafe(doc); }
 
     function attachStyle() {
       if (isSafe()) return true;
@@ -123,18 +128,29 @@
     function scan() {
       if (!doc.body || isSafe()) return;
       hideTabbar();
-      var closes = doc.querySelectorAll(closeSel());
+      var closes = doc.querySelectorAll(closeSel);
       for (var i = 0; i < closes.length; i++) {
         var b = findBanner(closes[i]);
         if (b && !b.hasAttribute('data-onlydm-hidden')) b.setAttribute('data-onlydm-hidden', '1');
       }
-      if (!doc.querySelector('video')) return;
-      var divs = doc.querySelectorAll('div');
-      for (var j = 0; j < divs.length; j++) {
-        if (divs[j].hasAttribute('data-onlydm-locked') || isReelBox(divs[j])) {
-          lockBox(divs[j]);
-          pauseExtras(divs[j]);
+      // 릴스 상자는 영상을 품은 div다. 문서의 모든 div 대신 영상의 조상 div만 본다.
+      var videos = doc.querySelectorAll('video');
+      if (!videos.length) return;
+      // 표시가 붙은 상자는 영상 조상이 아니어도 예전처럼 따로 처리한다.
+      var boxes = Array.prototype.slice.call(doc.querySelectorAll('div[data-onlydm-locked]'));
+      var seen = [];
+      for (var v = 0; v < videos.length; v++) {
+        // 이미 본 조상에 닿으면 그 위는 앞 영상에서 다 봤다.
+        for (var n = videos[v].parentElement; n && seen.indexOf(n) < 0; n = n.parentElement) {
+          seen.push(n);
+          if (n.tagName === 'DIV' && !n.hasAttribute('data-onlydm-locked') && isReelBox(n)) boxes.push(n);
         }
+      }
+      // 잠금 순서(lockedBoxes)는 예전처럼 문서 순서를 따른다.
+      boxes.sort(function (a, b) { return a.compareDocumentPosition(b) & 4 ? -1 : 1; });
+      for (var j = 0; j < boxes.length; j++) {
+        lockBox(boxes[j]);
+        pauseExtras(boxes[j]);
       }
     }
 
@@ -198,7 +214,7 @@
         var box = lockedBoxes[i];
         if (!box.isConnected) continue;
         var fx = fixedAncestor(box) || box;
-        var svgs = fx.querySelectorAll(closeSel());
+        var svgs = fx.querySelectorAll(closeSel);
         for (var k = 0; k < svgs.length; k++) {
           if (svgs[k].getBoundingClientRect().top < 120) {
             var btn = svgs[k].closest('[role=button]');
@@ -208,11 +224,10 @@
       }
       // 받은편지함 검색 모드: 입력창 옆 돌아가기 버튼을 눌러 검색을 닫는다.
       if (updatePage() === 'inbox') {
-        var sel = backLabels.map(function (l) { return 'svg[aria-label="' + l + '"]'; }).join(',');
         var bs = doc.querySelectorAll('[role=button]');
         for (var j = 0; j < bs.length; j++) {
           var b = bs[j];
-          if (!b.querySelector(sel)) continue;
+          if (!b.querySelector(backSel)) continue;
           var sib = b.nextElementSibling;
           while (sib && sib.tagName !== 'INPUT') sib = sib.nextElementSibling;
           if (sib) { b.click(); return true; }
@@ -228,21 +243,7 @@
     }
 
     // 주소 변경 갱신
-    ['pushState', 'replaceState'].forEach(function (name) {
-      var orig = win.history[name];
-      if (typeof orig !== 'function') return;
-      win.history[name] = function () {
-        var r = orig.apply(this, arguments);
-        updatePage();
-        schedule();
-        return r;
-      };
-    });
-    win.addEventListener('popstate', function () { updatePage(); schedule(); });
-    var nav = win.navigation;
-    if (nav && typeof nav.addEventListener === 'function') {
-      nav.addEventListener('navigatesuccess', function () { updatePage(); schedule(); });
-    }
+    U.onNav(win, function () { updatePage(); schedule(); });
 
     updatePage();
     attachStyle();

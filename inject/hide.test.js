@@ -144,6 +144,16 @@ test('T37 R8: 입력창이 없거나 다른 화면이면 false', () => {
   assert.strictEqual(win.__onlydm.closeOverlay(), false);
 });
 
+test('T64: 표시된 잠금 상자는 영상 조상이 아니어도 잠근다(영상이 있을 때)', () => {
+  const win = setup('/direct/t/1/', '<div id="mk" data-onlydm-locked=""></div><div><video id="v1"></video></div>');
+  fixture(win);
+  win.__onlydm.scanHide();
+  const mk = win.document.getElementById('mk');
+  assert.strictEqual(mk.getAttribute('data-onlydm-locked'), '1');
+  assert.strictEqual(mk.style.overflowY, 'hidden');
+  assert.strictEqual(mk.style.touchAction, 'none');
+});
+
 test('T11: 이미 처리한 덮개·배너·dataset은 다시 쓰지 않는다', () => {
   const win = setup('/direct/t/1/', REEL +
     '<div id="bn" style="position:fixed"><svg aria-label="닫기" data-top="750"></svg></div>');

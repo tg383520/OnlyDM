@@ -2511,18 +2511,67 @@
       "epic": "E12",
       "title": "주입 스크립트 정리 1(core·guard·hide·keyboard·url-policy·remote-rules)",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "여러 모듈에 중복된 헬퍼가 core.js로 모였다",
         "MutationObserver·querySelectorAll의 감시 범위나 실행 횟수가 줄었다(diff로 확인)",
         "기존 테스트 기대값을 바꾸지 않고 npm test가 통과한다"
       ],
-      "base": null,
-      "author": null,
+      "base": "a620d5b1c71f77b0a18b75e853401ba596ee55fe",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-03T13:21:33.997Z"
+      "calls": 2,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-03T13:35:41.355Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-03T13:37:16.936Z"
+        },
+        {
+          "round": 3,
+          "by": "claude-reviewer",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": true,
+          "at": "2026-12-03T13:38:39.194Z"
+        }
+      ],
+      "created": "2026-12-03T13:21:33.997Z",
+      "updated": "2026-12-03T13:38:44.953Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "inject/hide.js:138 | The scan now considers locked boxes only when they are ancestors of a `<video>`. Previously, every `div[data-onlydm-locked]` was processed even without a video, so such boxes no longer get locked. | Process marked locked boxes independently of the video-ancestor scan, while keeping reel-box detection limited to video ancestors.",
+          "status": "resolved",
+          "round": 1
+        },
+        {
+          "id": "R2-B1",
+          "severity": "blocking",
+          "text": "inject/hide.js:135 | R1-B1 remains unresolved: `scan()` returns when there are no videos before querying marked locked boxes, so a `div[data-onlydm-locked]` without a video is still skipped. | Process marked boxes before returning for an empty video list; keep reel detection limited to video ancestors.",
+          "status": "resolved",
+          "round": 2
+        }
+      ],
+      "crossReview": "pending"
     },
     {
       "id": "T65",

@@ -7,6 +7,31 @@
     return m ? parseInt(m[1], 10) : 0;
   }
 
+  // 여러 모듈이 함께 쓰는 도우미. 번들에서는 ns.util로, 단독 테스트에서는 require('./core.js').util로 받는다.
+  // 주소가 바뀐 뒤(pushState·replaceState·popstate·navigatesuccess) fn을 부른다. 부를 때마다 따로 감싼다(감싸는 순서 유지).
+  function onNav(win, fn) {
+    ['pushState', 'replaceState'].forEach(function (name) {
+      var orig = win.history && win.history[name];
+      if (typeof orig !== 'function') return;
+      win.history[name] = function () {
+        var r = orig.apply(this, arguments);
+        fn();
+        return r;
+      };
+    });
+    win.addEventListener('popstate', fn);
+    var nav = win.navigation;
+    if (nav && typeof nav.addEventListener === 'function') nav.addEventListener('navigatesuccess', fn);
+  }
+  function isSafe(doc) {
+    return !!(doc.documentElement && doc.documentElement.hasAttribute('data-onlydm-safe'));
+  }
+  // 문구 목록 -> 'svg[aria-label="A"],svg[aria-label="B"]'
+  function svgLabelSel(labels) {
+    return labels.map(function (l) { return 'svg[aria-label="' + l + '"]'; }).join(',');
+  }
+  var util = { onNav: onNav, isSafe: isSafe, svgLabelSel: svgLabelSel };
+
   // 안전 모드: 숨김(hide·sharecard)만 끈다. url-policy·guard의 이동 차단은 그대로 둔다.
   var INBOX_TIMEOUT_MS = 10000;
   var INBOX_POLL_MS = 500;
@@ -70,22 +95,11 @@
         win.setTimeout(tick, INBOX_POLL_MS);
       })();
     }
-    ['pushState', 'replaceState'].forEach(function (name) {
-      var orig = win.history && win.history[name];
-      if (typeof orig !== 'function') return;
-      win.history[name] = function () {
-        var r = orig.apply(this, arguments);
-        watchInbox();
-        return r;
-      };
-    });
-    win.addEventListener('popstate', watchInbox);
-    var nav = win.navigation;
-    if (nav && typeof nav.addEventListener === 'function') nav.addEventListener('navigatesuccess', watchInbox);
+    onNav(win, watchInbox);
     watchInbox();
   }
 
-  var api = { readUnreadFromTitle: readUnreadFromTitle, initCount: 0, INBOX_TIMEOUT_MS: INBOX_TIMEOUT_MS };
+  var api = { readUnreadFromTitle: readUnreadFromTitle, initCount: 0, INBOX_TIMEOUT_MS: INBOX_TIMEOUT_MS, util: util };
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
@@ -93,6 +107,7 @@
 
   if (root && typeof root === 'object') {
     var ns = root.__onlydm = root.__onlydm || {};
+    if (!ns.util) ns.util = util; // 안전 모드 설치보다 먼저 둔다(뒤에서 던져도 다른 모듈이 쓸 수 있게)
     if (ns._core) return; // 중복 주입 방지 (스크립트별 플래그)
     ns._core = true;
     ns.readUnreadFromTitle = readUnreadFromTitle;

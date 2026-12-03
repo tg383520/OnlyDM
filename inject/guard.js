@@ -52,6 +52,10 @@
       }
     }
 
+    function goHome() {
+      if (opts.replace) opts.replace(HOME); else win.location.replace(HOME);
+    }
+
     function replaceTo(target) {
       try { win.sessionStorage.setItem(PENDING, '1'); } catch (e) { /* 무시 */ }
       if (opts.replace) opts.replace(target); else win.location.replace(target);
@@ -68,7 +72,7 @@
         afterAuth = /^\/(accounts|challenge|two_factor)/.test(lp);
       } catch (e) { /* 무시 */ }
       if (afterAuth || win.location.pathname === '/') {
-        if (opts.replace) opts.replace(HOME); else win.location.replace(HOME);
+        goHome();
         return;
       }
       showToast();
@@ -155,7 +159,7 @@
     function checkCurrent() {
       var cur = win.location.href;
       if (landsOffInbox(cur) && win.location.pathname !== '/direct') {
-        if (opts.replace) opts.replace(HOME); else win.location.replace(HOME);
+        goHome();
         return false;
       }
       var v = verdict(cur);
@@ -172,7 +176,7 @@
           var abs;
           try { abs = new win.URL(String(url), win.location.href).href; } catch (e) { abs = null; }
           if (abs && verdict(abs) === 'block') { revert(); return; }
-          if (abs && landsOffInbox(abs)) { if (opts.replace) opts.replace(HOME); else win.location.replace(HOME); return; }
+          if (abs && landsOffInbox(abs)) { goHome(); return; }
           var r = orig.apply(this, arguments);
           if (abs && verdict(abs) === 'allow') setLast(abs);
           return r;
