@@ -77,6 +77,13 @@
       "spec": "specs/E11.md",
       "status": "open",
       "created": "2026-12-03T12:48:21.464Z"
+    },
+    {
+      "id": "E12",
+      "title": "리팩터링: 더 빠르고 가볍게",
+      "spec": "specs/E12.md",
+      "status": "open",
+      "created": "2026-12-03T13:21:33.660Z"
     }
   ],
   "tasks": [
@@ -2433,6 +2440,96 @@
       "authorVendors": [
         "anthropic"
       ]
+    },
+    {
+      "id": "T62",
+      "epic": "E12",
+      "title": "MainActivity 나누기(파일 선택·카메라, 설정 열기, 뒤로가기·대화 열기)",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "MainActivity.kt가 500줄 이하이고 옮긴 코드는 별도 .kt 파일에 있다",
+        "기존 테스트 기대값을 바꾸지 않고 gate가 통과한다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-03T13:21:33.766Z"
+    },
+    {
+      "id": "T63",
+      "epic": "E12",
+      "title": "알림 서비스 쪽 정리(중복 제거, 메인 스레드 무거운 일 줄이기)",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "DmListenerService·DmNotifLogic·ChatLookup·LookupPlan에서 중복 로직이 한 곳으로 모였다",
+        "비트맵·JSON 처리 등 무거운 일이 필요할 때만 실행된다(diff로 확인)",
+        "기존 테스트 기대값을 바꾸지 않고 gate가 통과한다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-03T13:21:33.887Z"
+    },
+    {
+      "id": "T64",
+      "epic": "E12",
+      "title": "주입 스크립트 정리 1(core·guard·hide·keyboard·url-policy·remote-rules)",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "여러 모듈에 중복된 헬퍼가 core.js로 모였다",
+        "MutationObserver·querySelectorAll의 감시 범위나 실행 횟수가 줄었다(diff로 확인)",
+        "기존 테스트 기대값을 바꾸지 않고 npm test가 통과한다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-03T13:21:33.997Z"
+    },
+    {
+      "id": "T65",
+      "epic": "E12",
+      "title": "주입 스크립트 정리 2(settings·openchat·sharecard·camera)",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "settings.js의 DOM 생성·문자열 중복이 줄었다",
+        "core 헬퍼를 재사용하고 반복 DOM 탐색이 줄었다",
+        "기존 테스트 기대값을 바꾸지 않고 npm test가 통과한다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-03T13:21:34.103Z"
+    },
+    {
+      "id": "T66",
+      "epic": "E12",
+      "title": "릴리스 빌드 R8·리소스 축소 + 안 쓰는 코드·리소스·권한 제거",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "release buildType에 isMinifyEnabled=true, isShrinkResources=true, debug 키 서명이 있다",
+        "proguard 규칙이 @JavascriptInterface 메서드와 서비스·액티비티를 지킨다",
+        "gradlew assembleRelease가 성공한다",
+        "지운 코드·리소스·권한은 grep으로 쓰는 곳이 없음을 확인했다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-03T13:21:34.210Z"
     }
   ]
 }
