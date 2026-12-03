@@ -2744,18 +2744,50 @@
       "epic": "E13",
       "title": "알림 토큰으로 외부 앱의 대화 열기 막기(S4)",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R1: 우리 알림 PendingIntent에 설치별 무작위 토큰 extra가 들어가고, 토큰이 없거나 틀린 intent의 onlydm.chat/onlydm.preview는 무시된다(단위 테스트)",
         "R1: 받아들인 값은 200자로 잘린다(단위 테스트)",
         "토큰은 로그·진단에 남지 않는다"
       ],
-      "base": null,
-      "author": null,
+      "base": "46bac0dea977a18172ff347db1bb1bc8a129a124",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-03T14:43:51.595Z"
+      "calls": 2,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-03T14:49:30.103Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-03T14:51:08.365Z"
+        }
+      ],
+      "created": "2026-12-03T14:43:51.595Z",
+      "updated": "2026-12-03T14:51:16.330Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "android/app/src/main/java/app/onlydm/ChatNavigator.kt:51 | An external intent can provide a non-string value for `onlydm.chat`, `onlydm.preview`, or `onlydm.token`; `getStringExtra()` may throw `ClassCastException` before the mismatched intent is ignored, crashing the exported activity. | Read extras with type-safe extraction and treat non-string values as absent; add coverage for malformed extras.",
+          "status": "resolved",
+          "round": 1
+        }
+      ]
     },
     {
       "id": "T70",

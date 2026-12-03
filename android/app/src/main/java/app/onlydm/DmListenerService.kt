@@ -286,6 +286,7 @@ class DmListenerService : NotificationListenerService() {
         val open = openIntent(this)
         val chatName = chat ?: sender
         for ((k, v) in DmNotifLogic.openExtras(false, chatName, body)) open.putExtra(k, v)
+        open.putExtra(OpenToken.EXTRA_TOKEN, openToken(this))
         // 대화마다 Intent가 달라지도록 data Uri에 키를 넣어 PendingIntent가 서로 덮어쓰지 않게 한다.
         open.data = android.net.Uri.Builder().scheme("onlydm").authority("chat").appendPath(key).build()
         val pi = PendingIntent.getActivity(
@@ -379,6 +380,16 @@ class DmListenerService : NotificationListenerService() {
         private fun isChatTag(s: StatusBarNotification, tag: String): Boolean =
             s.tag == tag && s.id == DmNotifLogic.CHAT_ID
 
+        private val tokenLock = Any()
+
+        // 설치별 알림 토큰. 없거나 망가졌으면 새로 만들어 저장한다(값은 로그에 남기지 않는다).
+        fun openToken(ctx: Context): String = synchronized(tokenLock) {
+            val prefs = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            prefs.getString(OpenToken.PREF_KEY, null)?.takeIf { OpenToken.isValid(it) } ?: OpenToken.generate().also {
+                prefs.edit().putString(OpenToken.PREF_KEY, it).commit()
+            }
+        }
+
         private fun openIntent(ctx: Context): Intent = Intent(ctx, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
@@ -404,6 +415,7 @@ class DmListenerService : NotificationListenerService() {
             val text = DmNotifLogic.summaryText(count)
             val open = openIntent(ctx)
             for ((k, v) in DmNotifLogic.openExtras(true, null, "")) open.putExtra(k, v)
+            open.putExtra(OpenToken.EXTRA_TOKEN, openToken(ctx))
             val b = Notification.Builder(ctx, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_dm)
                 .setCategory(Notification.CATEGORY_MESSAGE)

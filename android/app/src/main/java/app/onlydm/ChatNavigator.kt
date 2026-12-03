@@ -17,16 +17,16 @@ internal class ChatNavigator(
     private var pendingSince = 0L
 
     fun initFrom(intent: Intent?) {
-        pendingChat = chatNameOf(intent) ?: previewOf(intent)
-        pendingIsPreview = chatNameOf(intent) == null && pendingChat != null
+        val req = requestOf(intent)
+        pendingChat = req?.first
+        pendingIsPreview = req?.second == true
         pendingSince = android.os.SystemClock.elapsedRealtime()
     }
 
     fun onNewIntent(intent: Intent) {
-        val byName = chatNameOf(intent)
-        val name = byName ?: previewOf(intent) ?: return
+        val (name, isPreview) = requestOf(intent) ?: return
         pendingChat = name
-        pendingIsPreview = byName == null
+        pendingIsPreview = isPreview
         pendingSince = android.os.SystemClock.elapsedRealtime()
         dispatchTries = 0
         dispatchPendingChat()
@@ -42,11 +42,19 @@ internal class ChatNavigator(
         dispatchTries = 0
     }
 
-    private fun chatNameOf(i: Intent?): String? =
-        i?.getStringExtra(DmListenerService.EXTRA_CHAT)?.takeIf { it.isNotBlank() }
-
-    private fun previewOf(i: Intent?): String? =
-        i?.getStringExtra(DmListenerService.EXTRA_PREVIEW)?.takeIf { it.isNotBlank() }
+    // 우리 알림 토큰이 맞을 때만 받아들인다(S4). 다른 앱이 붙인 extra는 무시한다. (이름, 미리보기인지) 또는 null.
+    // getStringExtra는 문자열이 아닌 값이면 경고만 남기고 null을 준다. 하지만 다른 앱이 넣은 깨진/모르는
+    // Parcelable extra는 extras를 풀 때 BadParcelableException 등 RuntimeException을 던질 수 있어,
+    // 세 extra 읽기를 OpenToken.readSafely로 감싸 요청이 없는 intent로 본다.
+    private fun requestOf(i: Intent?): Pair<String, Boolean>? {
+        if (i == null) return null
+        return OpenToken.readSafely {
+            val expected = DmListenerService.openToken(activity)
+            val given = i.getStringExtra(OpenToken.EXTRA_TOKEN)
+            OpenToken.accept(expected, given, i.getStringExtra(DmListenerService.EXTRA_CHAT))?.let { it to false }
+                ?: OpenToken.accept(expected, given, i.getStringExtra(DmListenerService.EXTRA_PREVIEW))?.let { it to true }
+        }
+    }
 
     // 받은편지함이 떠 있으면 JS 함수를 부르고 이름을 비운다. 아니면 받은편지함으로 가거나 잠시 뒤 다시 본다(이름은 로그에 남기지 않는다).
     fun dispatchPendingChat() {
