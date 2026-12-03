@@ -135,6 +135,7 @@
       }
       // 릴스 상자는 영상을 품은 div다. 문서의 모든 div 대신 영상의 조상 div만 본다.
       var videos = doc.querySelectorAll('video');
+      // 영상이 없으면 표시된 상자도 건드리지 않는다. T64 이전부터의 동작이다(그때도 div 순회 전에 return).
       if (!videos.length) return;
       // 표시가 붙은 상자는 영상 조상이 아니어도 예전처럼 따로 처리한다.
       var boxes = Array.prototype.slice.call(doc.querySelectorAll('div[data-onlydm-locked]'));

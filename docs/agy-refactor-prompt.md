@@ -30,7 +30,8 @@
 - 메인 스레드에서 하는 파일·비트맵·JSON 작업, 매번 다시 만드는 객체(정규식, Paint, JSONObject 등).
 - 안 쓰는 함수·변수·리소스·권한(grep으로 정말 안 쓰는지 확인 후 삭제).
 - Kotlin: 관용적 표현(scope 함수, when, data class), 널 처리 단순화. JS: 오래된 패턴 정리(var→const/let 등). 단, 실행 대상 WebView(Chrome 기반, 최신)에서 동작해야 한다.
-- release 빌드의 proguard 규칙이 너무 넓거나 좁지 않은지.
+- release 빌드의 proguard 규칙이 너무 넓거나 좁지 않은지(android/app/proguard-rules.pro). release는 지금 debug 키로 서명된다(의도된 임시 설정, 바꾸지 마라).
+- 1차 검수에서 남은 메모: inject/openchat.js 미리보기 매칭에서 `weight(titleSpan)`(getComputedStyle)가 미리보기가 맞지 않는 행에도 실행된다. 필요할 때만 계산하도록 바꿀 수 있는지 봐라.
 
 ## 끝내기 전에
 - 다음 두 명령을 실행해 모두 통과시켜라. 명령과 마지막 몇 줄을 보고서에 붙여라.
