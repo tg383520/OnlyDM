@@ -473,3 +473,45 @@ test('T67 제목 없이 머리줄이 붙은 뒤 제목이 들어오면 200ms 뒤
   assert.ok(t.hasAttribute('data-onlydm-title'));
   assert.strictEqual($(win, '#onlydm-settings-button').parentNode, row);
 });
+
+const HEADER_L = '<div id="hd"><a id="nm" href="/direct/new/"><svg width="24" height="24"></svg></a><div id="tt">이름</div></div>';
+
+for (const [name, html] of [['href 링크', HEADER_L], ['aria-label 아이콘', HEADER_T]]) {
+  test('T68 (' + name + ') 주소만 thread로 바뀌고 머리줄이 남아 있으면 표시와 톱니가 유지되고, 머리줄이 제거되면 마이크로태스크 뒤 없다', async () => {
+    const win = setup('inbox', { html });
+    const d = win.document;
+    const de = d.documentElement;
+    win.__onlydm.scanSettings();
+    assert.ok(de.hasAttribute('data-onlydm-hdr-on'));
+    const css = d.getElementById('onlydm-settings-style').textContent;
+    assert.ok(!/html\[data-onlydm-page=inbox\] [^{]*(data-onlydm-(hdr|newmsg|title)|mode=header)/.test(css));
+    de.setAttribute('data-onlydm-page', 'thread');
+    await Promise.resolve();
+    assert.strictEqual($(win, '#onlydm-settings-button').parentNode.id, 'hd');
+    assert.ok(d.getElementById('hd').hasAttribute('data-onlydm-hdr'));
+    assert.ok(d.getElementById('nm').hasAttribute('data-onlydm-newmsg'));
+    assert.ok(de.hasAttribute('data-onlydm-hdr-on'));
+    await new Promise((r) => setTimeout(r, 250));
+    assert.ok($(win, '#onlydm-settings-button'), '200ms 검사도 남아 있는 머리줄의 톱니를 치우지 않는다');
+    assert.ok(d.getElementById('nm').hasAttribute('data-onlydm-newmsg'));
+    d.getElementById('hd').remove();
+    d.body.insertAdjacentHTML('beforeend', '<div id="th"><a id="back" href="/direct/inbox/"></a><div>상대</div></div>');
+    await Promise.resolve();
+    assert.ok(!$(win, '#onlydm-settings-button'));
+    assert.ok(!d.querySelector('[data-onlydm-hdr],[data-onlydm-newmsg],[data-onlydm-title]'));
+    assert.ok(!de.hasAttribute('data-onlydm-hdr-on'));
+  });
+}
+
+test('T68 표시한 새 메시지 링크가 표시한 줄 밖으로 나가면 마이크로태스크 뒤 톱니와 표시가 없다', async () => {
+  const win = setup('inbox', { html: HEADER_L + '<div id="other"></div>' });
+  const d = win.document;
+  win.__onlydm.scanSettings();
+  d.documentElement.setAttribute('data-onlydm-page', 'other');
+  await Promise.resolve();
+  assert.ok($(win, '#onlydm-settings-button'));
+  d.getElementById('other').appendChild(d.getElementById('nm'));
+  await Promise.resolve();
+  assert.ok(!$(win, '#onlydm-settings-button'));
+  assert.ok(!d.querySelector('[data-onlydm-hdr],[data-onlydm-newmsg],[data-onlydm-title]'));
+});

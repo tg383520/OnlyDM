@@ -108,15 +108,18 @@
       if (on) HTML.setAttribute(STORY_ATTR, '1'); else HTML.removeAttribute(STORY_ATTR);
     }
 
+    // 머리줄 배치 규칙은 주소(data-onlydm-page)가 아니라 이 속성으로 켠다. 주소가 먼저 바뀌어도
+    // 받은편지함 머리줄이 아직 화면에 있는 동안 배치가 풀려 깜빡이지 않게 하려는 것이다.
+    var HDR_ON = 'data-onlydm-hdr-on';
     var SCOPE = '#' + BTN_ID + ',#' + DLG_ID;
     var D = '#' + DLG_ID;
     var CSS = SCOPE + '{--bg:#FFFFFF;--surface:#EFEFEF;--text:#000000;--text-2:#737373;--border:#DBDBDB;--primary:#0095F6;--danger:#ED4956;}\n' +
       '@media (prefers-color-scheme: dark){' + SCOPE + '{--bg:#000000;--surface:#262626;--text:#F5F5F5;--text-2:#A8A8A8;--border:#363636;}}\n' +
       '#' + BTN_ID + '{position:relative;display:inline-flex;align-items:center;justify-content:center;background:none;color:currentColor;cursor:pointer;margin:0 8px;}\n' +
-      'html[data-onlydm-page=inbox] [data-onlydm-hdr]{position:relative;}\n' +
-      'html[data-onlydm-page=inbox] [data-onlydm-newmsg]{position:absolute;left:16px;top:50%;transform:translateY(-50%);margin:0;}\n' +
-      'html[data-onlydm-page=inbox] [data-onlydm-title]{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);}\n' +
-      'html[data-onlydm-page=inbox] #' + BTN_ID + '[data-onlydm-mode=header]{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:24px;height:24px;margin:0;}\n' +
+      'html[' + HDR_ON + '] [data-onlydm-hdr]{position:relative;}\n' +
+      'html[' + HDR_ON + '] [data-onlydm-newmsg]{position:absolute;left:16px;top:50%;transform:translateY(-50%);margin:0;}\n' +
+      'html[' + HDR_ON + '] [data-onlydm-title]{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);}\n' +
+      'html[' + HDR_ON + '] #' + BTN_ID + '[data-onlydm-mode=header]{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:24px;height:24px;margin:0;}\n' +
       '#' + BTN_ID + '[data-onlydm-mode=float]{position:fixed;right:16px;bottom:16px;width:32px;height:32px;margin:0;border-radius:50%;' +
       'background:var(--surface);color:var(--text-2);opacity:.85;z-index:2147483000;}\n' +
       'html[data-onlydm-safe] #' + BTN_ID + '::after{content:"";position:absolute;top:-1px;right:-1px;width:8px;height:8px;border-radius:50%;background:#F5A623;}\n' +
@@ -334,6 +337,7 @@
         for (var m = 1; m < rest.length; m++) if (hasText(rest[m]) && !hasText(rest[m - 1])) title = rest[m];
       } else if (rest.length === 1 && hasText(rest[0])) title = rest[0];
       setMarks([row, f.anchor, title]);
+      HTML.setAttribute(HDR_ON, '1');
       markedRow = row;
       markedAnchor = f.anchor;
       markedTitle = title;
@@ -355,7 +359,34 @@
         if (keep) keep.setAttribute(a, '1');
       });
     }
-    function clearMarks() { setMarks([]); }
+    function clearMarks() {
+      setMarks([]);
+      if (HTML) HTML.removeAttribute(HDR_ON);
+      markedRow = markedAnchor = markedTitle = null;
+    }
+
+    // 새 메시지 링크로 볼 수 있는지(href가 /direct/new/이거나 새 메시지 aria-label 아이콘을 품었는지)
+    function isNewMsg(a) {
+      if (a.matches && a.matches(NEW_LINK)) return true;
+      var svgs = a.querySelectorAll ? a.querySelectorAll('svg[aria-label]') : [];
+      for (var i = 0; i < svgs.length; i++) {
+        if (NEW_MSG.indexOf(String(svgs[i].getAttribute('aria-label') || '').toLowerCase()) >= 0) return true;
+      }
+      return false;
+    }
+
+    // 표시한 받은편지함 머리줄이 아직 화면에 붙어 있는지 가볍게 본다(주소가 바뀐 직후 쓰임).
+    function inboxHeaderPresent() {
+      return !!(markedRow && markedAnchor && markedAnchor.isConnected && markedRow.isConnected &&
+        markedRow.contains(markedAnchor) && isNewMsg(markedAnchor));
+    }
+
+    // 톱니와 머리줄 표시를 모두 치운다.
+    function removeGear() {
+      var existing = doc.getElementById(BTN_ID);
+      if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+      clearMarks();
+    }
 
     function makeButton(found) {
       var b = doc.createElement('div');
@@ -376,17 +407,18 @@
     }
 
     // 받은편지함 밖에서 단추·표시·창을 이미 치웠으면 true. 그동안은 DOM 변화마다 다시 훑지 않는다.
+    // force가 아니면 받은편지함 머리줄이 아직 붙어 있는 동안 톱니·표시를 남긴다(떨어지면 MutationObserver가 치운다).
     var idle = false;
-    function scan() {
+    function scan(force) {
       if (!doc.body || !HTML) return;
-      var existing = doc.getElementById(BTN_ID);
       if (HTML.getAttribute('data-onlydm-page') !== 'inbox') {
-        if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
-        clearMarks();
         closeDialog();
+        if (force !== true && inboxHeaderPresent()) { idle = false; return; }
+        removeGear();
         idle = true;
         return;
       }
+      var existing = doc.getElementById(BTN_ID);
       idle = false;
       var found = findHeaderAnchor();
       if (found) { applyHeader(found, existing); return; }
@@ -446,7 +478,13 @@
     if (typeof win.MutationObserver === 'function' && HTML) {
       new win.MutationObserver(function () {
         var inbox = HTML.getAttribute('data-onlydm-page') === 'inbox';
-        if (idle && !inbox) return;
+        if (!inbox) {
+          if (idle) return;
+          // 받은편지함 머리줄이 떨어졌으면 다음 그리기 전에 바로 치운다(대화방 머리줄에 배치가 묻지 않게).
+          if ((markedRow || doc.getElementById(BTN_ID)) && !inboxHeaderPresent()) removeGear();
+          schedule();
+          return;
+        }
         // 머리줄이 제자리에 붙어 있고 제목도 표시돼 있으면 가벼운 확인으로 끝낸다(200ms 뒤 전체 검사를 다시 하지 않는다).
         // 제목을 아직 못 찾았으면 나중에 들어오는 제목을 위해 전체 검사를 예약한다.
         if (inbox && applyHeaderNow() && markedTitle) return;
@@ -458,7 +496,8 @@
     schedule();
 
     ns.refreshNotifyStatus = refreshNotifyStatus;
-    ns.scanSettings = scan;
+    // 밖에서 부르면 받은편지함 밖에서는 머리줄이 남아 있어도 바로 치운다.
+    ns.scanSettings = function () { scan(true); };
     ns.setSharePreviewSetting = setPreview;
     ns.setStorySetting = setStory;
     return ns;
