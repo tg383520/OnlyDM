@@ -2412,6 +2412,23 @@
       "authorVendors": [
         "anthropic"
       ]
+    },
+    {
+      "id": "T61",
+      "epic": "E11",
+      "title": "보류 알림: 이름 못 찾고 여전히 대화를 보는 중이면 소리 없이 띄우기",
+      "size": "quick",
+      "status": "todo",
+      "acceptance": [
+        "heldOutcome이 이름을 못 찾았을 때(null) 지금 보고 있는 대화가 있으면 POST_ANON_QUIET, 없으면 POST_ANON — 단위 테스트",
+        "POST_ANON_QUIET는 알림을 버리지 않고 소리·진동 없이(setOnlyAlertOnce + GROUP_ALERT_SUMMARY 등 T56과 같은 방식) 임시 알림으로 띄운다; 판단은 해결 시점(타임아웃·실패)의 viewing 값으로 한다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-03T13:08:37.796Z"
     }
   ]
 }
