@@ -47,6 +47,27 @@ class DmNotifLogicTest {
         assertEquals("kim", DmNotifLogic.displayName("kim"))
     }
 
+    @Test fun selfNameByLanguage() {
+        assertEquals("나", DmNotifLogic.selfName("ko"))
+        assertEquals("Me", DmNotifLogic.selfName("en"))
+    }
+
+    @Test fun conversationLayoutGroupOnlyWhenChatDiffers() {
+        assertEquals(DmNotifLogic.ConvLayout("room", true), DmNotifLogic.conversationLayout("room", "kim"))
+        assertEquals(DmNotifLogic.ConvLayout(null, false), DmNotifLogic.conversationLayout("kim", "kim"))
+        assertEquals(DmNotifLogic.ConvLayout(null, false), DmNotifLogic.conversationLayout(null, "kim"))
+        assertEquals(DmNotifLogic.ConvLayout(null, false), DmNotifLogic.conversationLayout("kim", null))
+        assertEquals(DmNotifLogic.ConvLayout(null, false), DmNotifLogic.conversationLayout(null, null))
+    }
+
+    @Test fun messageSenderNameFallbacks() {
+        assertEquals("lee", DmNotifLogic.messageSenderName("lee", "room", "kim", true))
+        assertEquals("kim", DmNotifLogic.messageSenderName(null, "kim", "kim", false))
+        assertEquals("kim", DmNotifLogic.messageSenderName(" ", null, "kim", false))
+        assertEquals("Instagram", DmNotifLogic.messageSenderName(null, "room", "kim", true))
+        assertEquals("Instagram", DmNotifLogic.messageSenderName(null, null, null, false))
+    }
+
     @Test fun circleMath() {
         assertEquals(40, DmNotifLogic.circleSide(100, 40))
         assertEquals(-30f, DmNotifLogic.circleOffsetX(100, 40), 0f)

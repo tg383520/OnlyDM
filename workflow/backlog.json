@@ -2357,17 +2357,40 @@
       "epic": "E11",
       "title": "알림 모양 통일 (이름+내용, 단축키 없음)",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "대화마다 알림 하나, 각 줄은 보낸 사람 이름 + 내용(MessagingStyle); 1:1은 대화 제목 없음, 그룹(chat≠sender)만 방 이름 제목 + 그룹 표시, 나 Person은 나/Me — 결정 로직 순수 함수 단위 테스트",
         "이름 못 찾은 임시 알림의 보낸 사람은 Instagram; ShortcutManager·LocusId 코드는 넣지 않는다"
       ],
-      "base": null,
-      "author": null,
+      "base": "60f89073c7fa66ce37e5361fb20e36901fccc954",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-03T12:51:06.735Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 1,
+          "lowTrust": false,
+          "at": "2026-12-03T13:01:07.960Z"
+        }
+      ],
+      "created": "2026-12-03T12:51:06.735Z",
+      "updated": "2026-12-03T13:06:14.107Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-N1",
+          "severity": "note",
+          "text": "`workflow/backlog.json` | T59 status is `doing`, not `done`; update it through `node workflow/kit/kit.mjs` when the task is complete.",
+          "status": "open",
+          "round": 1
+        }
+      ]
     }
   ]
 }

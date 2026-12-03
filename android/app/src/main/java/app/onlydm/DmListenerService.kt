@@ -255,24 +255,22 @@ class DmListenerService : NotificationListenerService() {
         nm: NotificationManager, tag: String, key: String, chat: String?, sender: String?, body: String,
         postTime: Long, large: Icon?, entries: List<Entry>, update: Boolean
     ) {
-        val me = if (Build.VERSION.SDK_INT >= 28) Person.Builder().setName(DmNotifLogic.displayName(null)).build() else null
+        val selfName = DmNotifLogic.selfName(java.util.Locale.getDefault().language)
+        val me = if (Build.VERSION.SDK_INT >= 28) Person.Builder().setName(selfName).build() else null
         val style = if (me != null) Notification.MessagingStyle(me) else
-            @Suppress("DEPRECATION") Notification.MessagingStyle(DmNotifLogic.displayName(null))
-        val group = chat != null && chat != sender
-        if (group) {
-            style.setConversationTitle(chat)
-            if (Build.VERSION.SDK_INT >= 28) style.setGroupConversation(true)
-        } else {
-            style.setConversationTitle(DmNotifLogic.displayName(chat ?: sender))
-        }
+            @Suppress("DEPRECATION") Notification.MessagingStyle(selfName)
+        val layout = DmNotifLogic.conversationLayout(chat, sender)
+        if (layout.title != null) style.setConversationTitle(layout.title)
+        if (Build.VERSION.SDK_INT >= 28) style.setGroupConversation(layout.isGroup)
         for (e in entries) {
+            val senderName = DmNotifLogic.messageSenderName(e.sender, chat, sender, layout.isGroup)
             if (Build.VERSION.SDK_INT >= 28) {
-                val pb = Person.Builder().setName(DmNotifLogic.displayName(e.sender ?: if (update) null else chat))
+                val pb = Person.Builder().setName(senderName)
                 if (e.icon != null) pb.setIcon(e.icon)
                 style.addMessage(Notification.MessagingStyle.Message(e.body, e.time, pb.build()))
             } else {
                 @Suppress("DEPRECATION")
-                style.addMessage(Notification.MessagingStyle.Message(e.body, e.time, e.sender))
+                style.addMessage(Notification.MessagingStyle.Message(e.body, e.time, senderName))
             }
         }
 

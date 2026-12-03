@@ -82,6 +82,23 @@ object DmNotifLogic {
     // 보낸 사람이 없거나 비면 "Instagram". Person 이름·대화 제목은 절대 비지 않는다.
     fun displayName(sender: String?): String = sender?.takeIf { it.isNotBlank() } ?: DEFAULT_NAME
 
+    data class ConvLayout(val title: String?, val isGroup: Boolean)
+
+    fun selfName(lang: String): String = if (lang == "ko") "나" else "Me"
+
+    // 그룹은 chat과 sender가 모두 있고 서로 다를 때만. 1:1은 제목 없음.
+    fun conversationLayout(chat: String?, sender: String?): ConvLayout =
+        if (chat != null && sender != null && chat != sender) ConvLayout(chat, true) else ConvLayout(null, false)
+
+    fun messageSenderName(entrySender: String?, chat: String?, sender: String?, isGroup: Boolean): String {
+        if (!entrySender.isNullOrBlank()) return entrySender
+        if (!isGroup) {
+            val n = chat?.takeIf { it.isNotBlank() } ?: sender?.takeIf { it.isNotBlank() }
+            if (n != null) return n
+        }
+        return DEFAULT_NAME
+    }
+
     // 원형 자르기 계산: 한 변은 짧은 쪽, 원본을 가운데에 맞추는 왼쪽·위 오프셋(음수 = 넘치는 부분).
     fun circleSide(w: Int, h: Int): Int = minOf(w, h)
     fun circleOffsetX(w: Int, side: Int): Float = (side - w) / 2f
