@@ -2898,18 +2898,33 @@
       "epic": "E13",
       "title": "웹뷰 조이기: 제3자 쿠키·content 접근·기기 이전 제외(R5)",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R5: 메인 웹뷰 setAcceptThirdPartyCookies(false), 두 웹뷰 allowContentAccess=false",
         "R5: 매니페스트에 dataExtractionRules(cloud-backup·device-transfer 모두 제외) 추가",
         "R5: 마스터가 실기기에서 로그인 유지·사진 첨부·카메라·음성 메시지·임베드를 확인하고, 깨진 항목은 되돌린다"
       ],
-      "base": null,
-      "author": null,
+      "base": "6ba06a9616629f90665856cddce03552f00fc5ce",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-03T14:43:51.947Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-03T15:04:53.280Z"
+        }
+      ],
+      "created": "2026-12-03T14:43:51.947Z",
+      "updated": "2026-12-03T15:05:02.022Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     }
   ]
 }

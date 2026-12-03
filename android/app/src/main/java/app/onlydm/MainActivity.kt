@@ -137,9 +137,13 @@ class MainActivity : Activity() {
         )
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
+        // R5: the page never needs content:// URIs (file picks go through onShowFileChooser),
+        // so close that read path off.
+        webView.settings.allowContentAccess = false
         CookieManager.getInstance().apply {
             setAcceptCookie(true)
-            setAcceptThirdPartyCookies(webView, true)
+            // R5: Instagram login uses first-party cookies only; block third-party trackers.
+            setAcceptThirdPartyCookies(webView, false)
         }
 
         RemoteRules.refreshOnce(this)

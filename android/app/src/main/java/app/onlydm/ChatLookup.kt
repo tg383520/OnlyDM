@@ -91,6 +91,8 @@ object ChatLookup {
         v.settings.javaScriptEnabled = true
         v.settings.domStorageEnabled = true
         v.settings.blockNetworkImage = true
+        // R5: headless lookup never reads content:// URIs.
+        v.settings.allowContentAccess = false
         CookieManager.getInstance().setAcceptCookie(true)
         headlessInjected = InjectBundle.installDocumentStart(app, v)
         v.webViewClient = object : WebViewClient() {
