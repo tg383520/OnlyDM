@@ -26,4 +26,19 @@ class BackgroundDetachTest {
             assertEquals(u, LookupPlan.INBOX_URL, BackgroundDetach.restoreUrl(u))
         }
     }
+    @Test fun restoresUppercaseHost() {
+        val u = "https://WWW.Instagram.COM/direct/t/123/"
+        assertEquals(u, BackgroundDetach.restoreUrl(u))
+    }
+    @Test fun restoresDefaultPort() {
+        val u = "https://www.instagram.com:443/direct/t/123/"
+        assertEquals(u, BackgroundDetach.restoreUrl(u))
+    }
+    @Test fun otherPortGoesToInbox() =
+        assertEquals(LookupPlan.INBOX_URL, BackgroundDetach.restoreUrl("https://www.instagram.com:8443/direct/inbox/"))
+    @Test fun userInfoGoesToInbox() {
+        for (u in listOf("https://user@www.instagram.com/", "https://a:b@www.instagram.com/direct/inbox/")) {
+            assertEquals(u, LookupPlan.INBOX_URL, BackgroundDetach.restoreUrl(u))
+        }
+    }
 }

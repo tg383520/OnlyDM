@@ -299,6 +299,17 @@ test('R7 안전 모드면 스토리 숨김 스타일이 없고 원격 규칙이 
 
 const HEADER = '<div id="hd"><div role="button" id="nm"><svg aria-label="새 메시지" width="28" height="28"></svg></div></div>';
 
+test('T72 톱니 svg 크기는 setAttribute로 들어가 마크업으로 번지지 않는다', () => {
+  const html = `<div id="hd"><div role="button" id="nm"><svg aria-label="새 메시지" width='28" onload="x' height="30"></svg></div></div>`;
+  const win = setup('inbox', { html });
+  win.__onlydm.scanSettings();
+  const svg = $(win, '#onlydm-settings-button').querySelector('svg');
+  assert.strictEqual(svg.getAttribute('width'), '28" onload="x');
+  assert.strictEqual(svg.getAttribute('height'), '30');
+  assert.strictEqual(svg.getAttribute('onload'), null);
+  assert.strictEqual(svg.getAttribute('viewBox'), '0 0 24 24');
+});
+
 test('T48 머리줄 새 메시지 아이콘 앞에 톱니가 끼워지고 크기를 따른다', () => {
   const win = setup('inbox', { html: HEADER });
   win.__onlydm.scanSettings();

@@ -150,6 +150,8 @@ class MainActivity : Activity() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (!request.isForMainFrame) return false
                 val uri = request.url
+                // 인스타 호스트의 http:// 는 https 로 바꿔 다시 연다.
+                LookupPlan.httpsUpgrade(uri.toString())?.let { view.loadUrl(it); return true }
                 val target = externalTarget(uri) ?: return false // instagram 계열: 웹뷰가 로드, 경로 판단은 guard
                 openExternal(target)
                 return true
@@ -278,7 +280,8 @@ class MainActivity : Activity() {
     private fun retryFailed() {
         val url = failedUrl ?: return
         failedUrl = null
-        webView.loadUrl(url)
+        // 허용 origin의 https 주소만 다시 열고, 아니면 DM 목록.
+        webView.loadUrl(BackgroundDetach.restoreUrl(url))
     }
 
     private fun registerNetworkCallback() {
@@ -483,9 +486,7 @@ class MainActivity : Activity() {
         private const val REFRESH_JS =
             "window.__onlydm&&window.__onlydm.refreshNotifyStatus&&window.__onlydm.refreshNotifyStatus()"
         // 합치는 순서는 inject/bundle-order.json (assets)에 있고 inject/bundle.test.js가 같은 파일을 쓴다.
-        private val INSTAGRAM_HOSTS = setOf(
-            "instagram.com", "www.instagram.com", "m.instagram.com", "accountscenter.instagram.com"
-        )
+        private val INSTAGRAM_HOSTS = LookupPlan.INSTAGRAM_HOSTS
         private const val CHECK_JS = "window.__onlydm&&window.__onlydm.check?" +
             "window.__onlydm.check(location.href):'allow'"
         private const val REVERT_JS = "window.__onlydm&&window.__onlydm.revert&&window.__onlydm.revert()"

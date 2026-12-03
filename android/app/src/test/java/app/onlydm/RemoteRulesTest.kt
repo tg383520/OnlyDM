@@ -65,4 +65,10 @@ class RemoteRulesTest {
         val body = js.removePrefix("window.__onlydmRemoteRules=\"").removeSuffix("\";\n")
         assertFalse(body.replace("\\\\", "").replace("\\\"", "").contains('"'))
     }
+
+    @Test
+    fun storyTrayIsAllowedKey() {
+        assertTrue(RemoteRules.isValidShape("""{"storyTray":"ul.x"}"""))
+        assertFalse(RemoteRules.isValidShape("""{"storyTray":["ul.x"]}"""))
+    }
 }

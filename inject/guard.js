@@ -18,6 +18,11 @@
     ns._guard = true;
 
     var decideFn = opts.decide || ns.decide;
+    // JS가 직접 이동할 때 인스타 http:// 주소는 https:// 로 바꾼다.
+    function secure(u) {
+      var f = opts.toHttps || ns.toHttps;
+      return typeof f === 'function' ? f(u) : u;
+    }
     var memAllowed = '';
     var toastShown = false;
 
@@ -60,6 +65,7 @@
 
     function replaceTo(target) {
       try { win.sessionStorage.setItem(PENDING, '1'); } catch (e) { /* 무시 */ }
+      target = secure(target);
       if (opts.replace) opts.replace(target); else win.location.replace(target);
     }
 
@@ -122,6 +128,7 @@
           if (typeof ns.openViewer === 'function') {
             ns.openViewer(new win.URL(emb).pathname);
           } else {
+            emb = secure(emb);
             allowDest(emb);
             if (opts.assign) opts.assign(emb); else win.location.assign(emb);
           }

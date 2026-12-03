@@ -2847,19 +2847,51 @@
       "epic": "E13",
       "title": "작은 강화 묶음(F4·F7·F11·storyTray)",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R4 F4: 인스타 호스트의 http:// 메인 프레임 이동은 https 주소로 열린다(MainActivity 판단 함수와 url-policy.js 테스트)",
         "R4 F7: settings.js 톱니 버튼의 svg width·height가 innerHTML 문자열이 아니라 setAttribute로 들어간다",
         "R4 F11: retryFailed는 허용 origin 주소만 다시 열고 아니면 DM 목록을 연다",
         "R4: RemoteRules.kt 허용 키에 storyTray가 있다(단위 테스트)"
       ],
-      "base": null,
-      "author": null,
+      "base": "2708c24cb6b0fccfb8b2fb38e978273526902696",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-03T14:43:51.863Z"
+      "calls": 2,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "REVISE",
+          "blocking": 1,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-03T14:59:28.688Z"
+        },
+        {
+          "round": 2,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-03T15:00:54.565Z"
+        }
+      ],
+      "created": "2026-12-03T14:43:51.863Z",
+      "updated": "2026-12-03T15:01:02.517Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": [
+        {
+          "id": "R1-B1",
+          "severity": "blocking",
+          "text": "android/app/src/main/java/app/onlydm/BackgroundDetach.kt:17 | `retryFailed()` uses `restoreUrl()`, which compares the extracted origin to exact allowlist strings. Valid HTTPS URLs with an uppercase Instagram hostname or explicit default port `:443` are sent to the DM inbox instead of being retried. | Parse and normalize the URL origin before checking it against the allowlist.",
+          "status": "resolved",
+          "round": 1
+        }
+      ]
     },
     {
       "id": "T73",

@@ -274,3 +274,17 @@ test('T39 R12: 로그인 뒤 허용된 프로필 주소에 내려도 /direct/inb
   install(d2.window, { replace: (u) => c2.push(u) });
   assert.deepStrictEqual(c2, ['/direct/inbox/']);
 });
+
+test('T72 JS 되돌리기는 인스타 http:// 주소를 https:// 로 연다', () => {
+  const { toHttps } = require('./url-policy');
+  const dom = new JSDOM('<!doctype html><body></body>', { url: B + '/direct/inbox/', pretendToBeVisual: true });
+  const win = dom.window;
+  const calls = [];
+  win.setTimeout = () => 0;
+  // http 주소는 history.back 대상으로 쓰지 않게 막아 replace 경로를 탄다.
+  win.__onlydm = { decide: (u, p) => (/^http:/.test(u) ? 'block' : decide(u, p)), toHttps };
+  install(win, { replace: (u) => calls.push(u) });
+  win.sessionStorage.setItem('onlydm.lastAllowed', 'http://www.instagram.com/direct/t/1/');
+  win.history.pushState({}, '', '/explore/');
+  assert.deepStrictEqual(calls, ['https://www.instagram.com/direct/t/1/']);
+});

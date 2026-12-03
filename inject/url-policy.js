@@ -73,7 +73,18 @@
     return url;
   }
 
-  var api = { decide: decide, externalTarget: externalTarget, RESERVED_PATHS: RESERVED };
+  // 인스타 호스트의 http:// 주소는 https:// 로 바꾼다(포트·사용자 정보는 버린다). 그 밖은 입력 그대로.
+  function toHttps(url) {
+    if (typeof url !== 'string') return url;
+    var s = url.trim();
+    var r = /^http:\/\/([^\/?#]*)([\s\S]*)$/i.exec(s);
+    if (!r) return url;
+    var host = r[1].replace(/^.*@/, '').replace(/:\d*$/, '').toLowerCase();
+    if (MAIN_HOSTS.indexOf(host) < 0 && host !== 'accountscenter.instagram.com') return url;
+    return 'https://' + host + r[2];
+  }
+
+  var api = { decide: decide, externalTarget: externalTarget, toHttps: toHttps, RESERVED_PATHS: RESERVED };
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
@@ -85,6 +96,7 @@
       root.__onlydm._policy = true;
       root.__onlydm.decide = decide;
       root.__onlydm.externalTarget = externalTarget;
+      root.__onlydm.toHttps = toHttps;
       root.__onlydm.RESERVED_PATHS = RESERVED;
     }
   }

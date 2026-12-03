@@ -11,9 +11,12 @@ object BackgroundDetach {
     // 인스타 허용 origin의 https 주소면 그대로, 아니면 DM 목록.
     fun restoreUrl(savedUrl: String?): String {
         val u = savedUrl ?: return LookupPlan.INBOX_URL
-        if (!u.startsWith("https://")) return LookupPlan.INBOX_URL
-        val origin = u.removePrefix("https://").substringBefore('/').substringBefore('?').substringBefore('#')
-        val ok = "https://$origin" in InjectBundle.ALLOWED_ORIGINS
+        val uri = try { java.net.URI(u) } catch (e: Exception) { return LookupPlan.INBOX_URL }
+        if (!"https".equals(uri.scheme, ignoreCase = true)) return LookupPlan.INBOX_URL
+        if (uri.rawUserInfo != null) return LookupPlan.INBOX_URL
+        if (uri.port != -1 && uri.port != 443) return LookupPlan.INBOX_URL
+        val host = uri.host?.lowercase()?.removeSuffix(".") ?: return LookupPlan.INBOX_URL
+        val ok = "https://$host" in InjectBundle.ALLOWED_ORIGINS
         return if (ok) u else LookupPlan.INBOX_URL
     }
 }

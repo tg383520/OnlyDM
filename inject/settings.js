@@ -397,8 +397,12 @@
       b.setAttribute('aria-label', t().settings);
       var w = (found && found.svg.getAttribute('width')) || '24';
       var h = (found && found.svg.getAttribute('height')) || w;
-      b.innerHTML = '<svg width="' + (found ? w : 20) + '" height="' + (found ? h : 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+      // 페이지에서 읽은 width·height는 문자열로 이어 붙이지 않고 setAttribute로 넣는다.
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
         'stroke-linecap="round" stroke-linejoin="round"><path d="' + GEAR + '"/><circle cx="12" cy="12" r="3"/></svg>';
+      var svg = b.firstChild;
+      svg.setAttribute('width', String(found ? w : 20));
+      svg.setAttribute('height', String(found ? h : 20));
       b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openDialog(); });
       b.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDialog(); }

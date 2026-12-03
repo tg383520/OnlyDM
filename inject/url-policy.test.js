@@ -108,3 +108,19 @@ test('T39 R12: 로그인·계정 추가·보안 확인·전환 주소는 allow',
   assert.strictEqual(decide('https://accountscenter.instagram.com/password_and_security/'), 'allow');
   assert.strictEqual(decide(B + '/'), 'block');
 });
+
+test('T72 toHttps: 인스타 호스트 http:// 는 https:// 로', () => {
+  const { toHttps } = require('./url-policy');
+  assert.strictEqual(toHttps('http://www.instagram.com/direct/inbox/'), 'https://www.instagram.com/direct/inbox/');
+  assert.strictEqual(toHttps('HTTP://Instagram.com/x/?a=1#h'), 'https://instagram.com/x/?a=1#h');
+  assert.strictEqual(toHttps('http://m.instagram.com'), 'https://m.instagram.com');
+  assert.strictEqual(toHttps('http://u:p@www.instagram.com:80/direct/'), 'https://www.instagram.com/direct/');
+  assert.strictEqual(toHttps('http://accountscenter.instagram.com/'), 'https://accountscenter.instagram.com/');
+  // 그 밖은 그대로
+  assert.strictEqual(toHttps('https://www.instagram.com/direct/'), 'https://www.instagram.com/direct/');
+  assert.strictEqual(toHttps('/direct/inbox/'), '/direct/inbox/');
+  assert.strictEqual(toHttps('http://example.com/'), 'http://example.com/');
+  assert.strictEqual(toHttps('http://www.instagram.com.evil.com/'), 'http://www.instagram.com.evil.com/');
+  assert.strictEqual(toHttps('http://l.instagram.com/?u=x'), 'http://l.instagram.com/?u=x');
+  assert.strictEqual(toHttps(null), null);
+});
