@@ -84,6 +84,13 @@
       "spec": "specs/E12.md",
       "status": "done",
       "created": "2026-12-03T13:21:33.660Z"
+    },
+    {
+      "id": "E13",
+      "title": "보안 강화",
+      "spec": "specs/E13.md",
+      "status": "open",
+      "created": "2026-12-03T14:43:51.511Z"
     }
   ],
   "tasks": [
@@ -2731,6 +2738,95 @@
         "anthropic"
       ],
       "issues": []
+    },
+    {
+      "id": "T69",
+      "epic": "E13",
+      "title": "알림 토큰으로 외부 앱의 대화 열기 막기(S4)",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R1: 우리 알림 PendingIntent에 설치별 무작위 토큰 extra가 들어가고, 토큰이 없거나 틀린 intent의 onlydm.chat/onlydm.preview는 무시된다(단위 테스트)",
+        "R1: 받아들인 값은 200자로 잘린다(단위 테스트)",
+        "토큰은 로그·진단에 남지 않는다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-03T14:43:51.595Z"
+    },
+    {
+      "id": "T70",
+      "epic": "E13",
+      "title": "알림 본문으로 대화방 이름 사칭 막기(S3)",
+      "size": "quick",
+      "status": "todo",
+      "acceptance": [
+        "R2: '공격자: 님이 가족방에: 안녕' 같은 글은 SIMPLE(보낸 사람=공격자, 대화방 없음)으로 해석된다(단위 테스트)",
+        "R2: 정상 'A님이 B에: C'와 기존 파서 테스트는 그대로 통과한다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-03T14:43:51.683Z"
+    },
+    {
+      "id": "T71",
+      "epic": "E13",
+      "title": "사진 해시로 붙인 이름 다시 확인(S2)",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R3: 해시로 이름을 붙인 알림도 ChatLookup.find를 호출한다",
+        "R3: 찾은 이름이 다르면 알림·기록을 찾은 이름으로 옮기고 FaceNames를 그 이름으로 고친다. 같거나 못 찾으면 그대로 둔다(판단 로직은 순수 함수 단위 테스트)"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-03T14:43:51.769Z"
+    },
+    {
+      "id": "T72",
+      "epic": "E13",
+      "title": "작은 강화 묶음(F4·F7·F11·storyTray)",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R4 F4: 인스타 호스트의 http:// 메인 프레임 이동은 https 주소로 열린다(MainActivity 판단 함수와 url-policy.js 테스트)",
+        "R4 F7: settings.js 톱니 버튼의 svg width·height가 innerHTML 문자열이 아니라 setAttribute로 들어간다",
+        "R4 F11: retryFailed는 허용 origin 주소만 다시 열고 아니면 DM 목록을 연다",
+        "R4: RemoteRules.kt 허용 키에 storyTray가 있다(단위 테스트)"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-03T14:43:51.863Z"
+    },
+    {
+      "id": "T73",
+      "epic": "E13",
+      "title": "웹뷰 조이기: 제3자 쿠키·content 접근·기기 이전 제외(R5)",
+      "size": "lite",
+      "status": "todo",
+      "acceptance": [
+        "R5: 메인 웹뷰 setAcceptThirdPartyCookies(false), 두 웹뷰 allowContentAccess=false",
+        "R5: 매니페스트에 dataExtractionRules(cloud-backup·device-transfer 모두 제외) 추가",
+        "R5: 마스터가 실기기에서 로그인 유지·사진 첨부·카메라·음성 메시지·임베드를 확인하고, 깨진 항목은 되돌린다"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-03T14:43:51.947Z"
     }
   ]
 }
