@@ -1,18 +1,18 @@
 # OnlyDM 구조도
 
-> 사실 부분은 `node workflow/kit/kit.mjs map`이 코드에서 뽑고(손으로 고치지 않음), 설명 부분은 AI가 쓴다. 에픽이 끝날 때마다 처음부터 다시 만든다. 마지막 생성: 2026-12-02
+> 사실 부분은 `node workflow/kit/kit.mjs map`이 코드에서 뽑고(손으로 고치지 않음), 설명 부분은 AI가 쓴다. 에픽이 끝날 때마다 처음부터 다시 만든다. 마지막 생성: 2026-12-03
 
 <!-- map:facts:start (kit.mjs map generates this block; do not edit) -->
 ## 폴더 (깊이 2)
 ```
-android/  (65 files)
-  app/  (41 files)
+android/  (79 files)
+  app/  (55 files)
   gradle/  (2 files)
-docs/  (5 files)
+docs/  (6 files)
 inject/  (23 files)
 rules/  (1 files)
-scripts/  (1 files)
-specs/  (9 files)
+scripts/  (2 files)
+specs/  (12 files)
 wiki/  (3 files)
 workflow/  (9 files)
   kit/  (7 files)
@@ -31,19 +31,19 @@ package.json
 ## 모듈 의존
 ```mermaid
 graph LR
-  inject_camera["inject/camera"]
-  inject_core["inject/core"]
+  inject_camera["inject/camera"] --> inject_core["inject/core"]
+  inject_hide["inject/hide"] --> inject_core["inject/core"]
+  inject_settings["inject/settings"] --> inject_core["inject/core"]
+  inject_sharecard["inject/sharecard"] --> inject_core["inject/core"]
   inject_guard["inject/guard"]
-  inject_hide["inject/hide"]
   inject_keyboard["inject/keyboard"]
   inject_openchat["inject/openchat"]
   inject_remote_rules["inject/remote-rules"]
-  inject_settings["inject/settings"]
-  inject_sharecard["inject/sharecard"]
   inject_url_policy["inject/url-policy"]
   scripts_android_build["scripts/android-build"]
+  scripts_render_icons["scripts/render-icons"]
 ```
-(화살표 = import. 테스트 파일 제외, 파일 11개, 의존 0개)
+(화살표 = import. 테스트 파일 제외, 파일 12개, 의존 4개)
 <!-- map:facts:end -->
 
 <!-- map:explain:start -->
@@ -58,23 +58,24 @@ graph LR
 ## 주요 모듈
 | 모듈 | 하는 일 | 없으면 깨지는 것 |
 |---|---|---|
-| `MainActivity.kt` | 앱 본체. 웹뷰, 허용 주소 목록, 주입, 쿠키, 뒤로가기, 파일 선택기·카메라, 사진 저장, 설정 다리 처리, 앱을 다시 열면 알림 지우기, 웹뷰 렌더러가 죽으면 복구, 접속 오류 시 오프라인 화면(`OfflineView.kt`, 밤 색 지원), 적응형 런처 아이콘과 안드로이드 12 시작 화면, 마이크 권한 요청 처리. | DM 화면, 차단, 로그인 유지, 사진 첨부·저장이 모두 멈춘다. |
+| `MainActivity.kt` | 앱 본체. 웹뷰, 허용 주소 목록, 주입, 쿠키, 사진 저장, 설정 다리 처리, 앱을 다시 열면 알림 지우기, 렌더러 죽음 복구, 접속 오류 시 오프라인 화면(`OfflineView.kt`), 적응형 아이콘·시작 화면, 마이크 권한. 아래 분리된 파일을 불러 쓴다. | DM 화면, 차단, 로그인 유지, 사진 저장이 모두 멈춘다. |
+| `FileChooser.kt`, `NotifySettings.kt` | 파일 선택기·카메라 촬영본 저장(Pictures/OnlyDM)과, 설정 화면이 묻는 알림 상태·시스템 설정 열기. 둘 다 `MainActivity`에서 떼어낸 것이다. | 사진 첨부·촬영과 설정의 알림 항목이 안 된다. |
+| `ChatNavigator.kt`, `BackPlan.kt` | 뒤로가기와 알림을 눌러 해당 대화 열기. `BackPlan`은 판단만 하는 순수 로직(앞 기록이 인스타면 웹뷰 뒤로, 아니면 DM 목록, 목록이면 앱을 뒤로 보냄). | 뒤로가기가 앱을 닫거나 막힌 화면에 갇히고, 알림 눌러도 대화가 안 열린다. |
 | `DmListenerService.kt`, `DmNotifParser.kt` | 알림 리스너. 파서가 Chrome의 instagram.com 웹 푸시 알림을 Ignore(무시)·Drop(지우기만)·Message(메시지)로 가르면, Chrome 인스타 알림을 먼저 취소하고, 대화별 태그로 OnlyDM 대화형(MessagingStyle) 알림을 다시 올린다. 둥근 프로필 사진을 쓴다. | 알림이 Chrome 것으로 남거나 아예 안 뜬다. |
 | `DmNotifLogic.kt` | 순수 계산. 알림 키·태그·사진 자르기 수학, 요약 문구("새 메시지 N개"). 이름 없는 1:1 알림은 보낸 사람 프로필 사진의 픽셀 해시(face 키)로 같은 사람끼리 묶고, 해시→이름은 메모리에만 두며 앱 재시작 후엔 떠 있는 알림에서 복원한다. | 대화별 알림 묶기와 둥근 사진이 틀어진다. |
 | `BackgroundDetach.kt`, `NotifDiag.kt`, `NotifDiagFormat.kt` | 화면이 가려진 지 60초 뒤 메인 웹뷰를 about:blank로 비우고 돌아오면 원래 주소(허용 주소만, 아니면 DM 목록)로 복원해, 인스타가 웹 푸시를 보내게 한다. 디버그 빌드만 알림의 모양과 짧은 끝 해시를 `filesDir/notif-diag.log`에 남긴다(이름·본문 없음). | 앱이 열린 채 가려져 있으면 푸시가 안 오고, 알림 문제를 추적할 근거가 없다. |
 | `ChatLookup.kt`, `LookupPlan.kt` | 알림에 보낸 사람 이름이 없을 때 받은편지함 미리보기 글을 맞춰 1:1 상대 이름을 찾고 알림을 조용히 고친다. 열려 있는 웹뷰나 크기를 준 숨은 웹뷰를 고르는 계획과, 렌더러 복구 여부·오프라인 화면 표시 판단은 `LookupPlan`이 맡는다. | 알림에 상대 이름이 안 나온다. |
-| `InjectBundle.kt` | 주입 스크립트를 합치는 일을 화면 웹뷰와 숨은 웹뷰가 함께 쓰게 한다. | 숨은 웹뷰에 차단·조회 스크립트가 안 들어간다. |
-| `OpenChatJs.kt`, `BridgeCommand.kt` | 순수 도우미. 웹에 보낼 안전한 JS 호출 문자열을 만들고, 웹이 앱에 보낸 명령을 해석한다. | 이름이 특수문자일 때 JS가 깨지고, 설정 화면 명령이 앱에 안 닿는다. |
+| `InjectBundle.kt`, `OpenChatJs.kt`, `BridgeCommand.kt` | 주입 스크립트 합치기를 화면·숨은 웹뷰가 함께 쓰게 하고, 웹에 보낼 안전한 JS 호출 문자열을 만들며, 웹이 보낸 명령을 해석한다. | 숨은 웹뷰에 스크립트가 안 들어가고, 특수문자 이름에서 JS가 깨지며, 설정 명령이 안 닿는다. |
 | `SaveUrl.kt`, `CssColor.kt`, `MicPermission.kt` | 저장 주소 검사(cdninstagram.com·fbcdn.net의 https만 통과), CSS 색 해석, 마이크 요청은 instagram 출처의 녹음 단독 요청만 허용(권한 없으면 물어봄). | 아무 주소나 내려받거나 아무 페이지가 마이크를 쓰고, 음성 메시지가 막힌다. |
 | `RemoteRules.kt`, `inject/remote-rules.js`, `rules/` | 원격 규칙은 데이터(선택자·문구)뿐, 코드는 안 받는다. 앱이 64KB 이하 https 응답만 검사해 저장하고 다음 시작에 쓰며, JS가 허용 키·길이를 다시 검사해 틀리면 내장 규칙을 쓴다. | 인스타 화면이 바뀔 때 앱 업데이트 없이 고칠 길이 사라진다(내장 규칙은 남음). |
 | `inject/url-policy.js`, `guard.js` | 주소를 allow·block·external로 판정하고, 막힌 이동은 되돌리며 안내를 띄운다. 게시물 링크는 임베드로 연다. | 피드·릴스 차단 전체가 무너진다. |
 | `inject/hide.js`, `sharecard.js` | 홈 버튼·하단 탭·릴스 넘기기를 숨기고, 공유 카드를 한 줄 글로 접는다. | 피드·릴스로 가는 버튼과 깜빡이는 카드가 남는다. |
 | `inject/camera.js`, `keyboard.js` | 입력줄 카메라 버튼. keyboard는 새 메시지 화면에서 키보드가 올라올 때 인스타가 입력창을 자동으로 벗어나게(blur) 해 키보드가 닫히는 것을 막는다. | 촬영 전송 길이 없어지고 새 메시지 입력 중 키보드가 닫힌다. |
-| `inject/core.js` | 중복 초기화 방지, 제목 `(N)`에서 안 읽은 수 읽기, 안전 모드: 받은편지함 목록을 10초 안에 못 찾으면 숨김만 끄고 톱니에 주황 점을 띄우며(이동 차단은 유지), 감시는 세대 번호로 끊기는 setTimeout 사슬이라 목록이 다시 보이면 스스로 빠져나온다. | 인스타 화면이 바뀌어 숨김이 오작동해도 앱이 쓸모없어진다. |
+| `inject/core.js` | 중복 초기화 방지, 제목 `(N)`에서 안 읽은 수 읽기, 여러 모듈이 같이 쓰는 도우미를 `ns.util`로 내놓는다(`onNav`, `isSafe`, `svgLabelSel`, `addStyle`). 안전 모드: 받은편지함 목록을 10초 안에 못 찾으면 숨김만 끄고 톱니에 주황 점을 띄우며(이동 차단은 유지), 목록이 다시 보이면 스스로 빠져나온다. | 인스타 화면이 바뀌어 숨김이 오작동해도 앱이 쓸모없어지고, 다른 주입 모듈이 도우미를 못 얻는다. |
 | `inject/openchat.js` | `openChatByName`, `findChatByPreview`, `openChatByPreview`. 이름이나 미리보기로 대화방을 열고, 안 맞으면 안 읽은 줄이 하나일 때 그 줄로 대신한다. | 알림 누르기와 보낸 사람 찾기가 안 된다. |
 | `inject/settings.js` | 톱니를 인스타 받은편지함 머리의 `/direct/new/` 링크 옆에 끼워 넣고(못 찾으면 화면에 띄움), 전체 화면 설정 페이지를 `DESIGN.md` 색·간격 값과 어두운 모드로 그린다: 미리보기 토글, 알림 토글과 설정 체크리스트(알림 접근·권한, OnlyDM·Chrome 배터리 제한 없음 확인, `onlydmNative` 다리). | 사용자가 알림·미리보기를 바꿀 방법이 없다. |
 | `inject/bundle-order.json`, `inject/*.test.js` | 합칠 순서 목록과 jsdom(가짜 브라우저) 검사. `encoding.test.js`는 소스에 깨진 글자(U+FFFD)가 없는지 지킨다. 앱과 `bundle.test.js`가 같은 목록을 읽는다. | 합침이 틀어지고 규칙이 깨져도 못 잡는다. |
-| `package.json`, `scripts/android-build.mjs`, `android/app/src/test` | `npm test`, 그리고 Kotlin 단위 테스트(JUnit)를 돌린 뒤 디버그 APK를 빌드한다. | 게이트의 두 검사가 안 돈다. |
+| `package.json`, `scripts/android-build.mjs`, `android/app/src/test` | `npm test`, 그리고 Kotlin 단위 테스트(JUnit)를 돌린 뒤 디버그 APK를 빌드한다. 릴리스 빌드는 R8(코드 줄이기)과 리소스 축소를 켜서 안 쓰는 코드·리소스를 뺀다. | 게이트의 두 검사가 안 돌고, 릴리스 앱이 커진다. |
 | `workflow/`, `docs/`, `specs/` | 작업 관리 도구(`backlog.json`, `kit.json`), 계획·인스타 웹 구조 기록, 에픽 요구사항. | 작업 관리와 판단 근거가 사라진다. |
 
 ## 용어집
