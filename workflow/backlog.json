@@ -2391,6 +2391,23 @@
           "round": 1
         }
       ]
+    },
+    {
+      "id": "T60",
+      "epic": "E11",
+      "title": "뒤로가기: 스크립트 클릭으로 생긴 기록도 뒤로 가게 history.back 사용",
+      "size": "quick",
+      "status": "todo",
+      "acceptance": [
+        "BackPlan이 GO_BACK이면 webView.goBack() 대신 페이지의 history.back()을 부른다(Chrome이 사용자 동작 없는 pushState 기록을 goBack에서 건너뛰어 알림으로 연 대화에서 뒤로가기가 안 되던 문제)",
+        "LOAD_INBOX·MINIMIZE 동작과 오버레이 닫기 우선 순서는 그대로"
+      ],
+      "base": null,
+      "author": null,
+      "commit": null,
+      "calls": 0,
+      "reviews": [],
+      "created": "2026-12-03T13:06:14.529Z"
     }
   ]
 }
