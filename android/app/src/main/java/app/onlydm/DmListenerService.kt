@@ -99,7 +99,7 @@ class DmListenerService : NotificationListenerService() {
 
     private class Entry(var sender: String?, val body: String, val time: Long, val icon: Icon?)
 
-    private fun post(sbn: StatusBarNotification, m0: DmNotif.Message, held: Boolean = false) {
+    private fun post(sbn: StatusBarNotification, m0: DmNotif.Message, held: Boolean = false, quiet: Boolean = false) {
         val nm = getSystemService(NotificationManager::class.java) ?: return
         ensureChannel(nm)
         val unnamed = m0.chat == null && m0.sender == null
@@ -116,6 +116,7 @@ class DmListenerService : NotificationListenerService() {
             val body = m.body
             val resolve = { found: String? ->
                 if (once.compareAndSet(false, true)) {
+                    // 판단은 해결 시점(타임아웃·실패 포함)의 viewing 값으로 한다.
                     when (DmNotifLogic.heldOutcome(found, viewing)) {
                         DmNotifLogic.Held.DROP -> NotifDiag.log(this, "own", mapOf("e" to "held-drop"))
                         DmNotifLogic.Held.POST_NAMED -> {
@@ -123,6 +124,7 @@ class DmListenerService : NotificationListenerService() {
                             post(sbn, DmNotif.Message(found, null, body), true)
                         }
                         DmNotifLogic.Held.POST_ANON -> post(sbn, m0, true)
+                        DmNotifLogic.Held.POST_ANON_QUIET -> post(sbn, m0, true, true)
                     }
                 }
             }
@@ -155,7 +157,7 @@ class DmListenerService : NotificationListenerService() {
                 "h" to NotifDiagFormat.tailHash(m.body)
             )
         )
-        render(nm, tag, key, m.chat, m.sender, m.body, sbn.postTime, large, entries, false)
+        render(nm, tag, key, m.chat, m.sender, m.body, sbn.postTime, large, entries, false, quiet)
         if (anon && !held) {
             // 이름이 없으면 알림은 먼저 띄우고, 찾으면 기록을 이름 알림으로 옮기고 임시 알림을 지운다.
             ChatLookup.find(this, m.body) { name ->
@@ -253,7 +255,7 @@ class DmListenerService : NotificationListenerService() {
 
     private fun render(
         nm: NotificationManager, tag: String, key: String, chat: String?, sender: String?, body: String,
-        postTime: Long, large: Icon?, entries: List<Entry>, update: Boolean
+        postTime: Long, large: Icon?, entries: List<Entry>, update: Boolean, quiet: Boolean = false
     ) {
         val selfName = DmNotifLogic.selfName(java.util.Locale.getDefault().language)
         val me = if (Build.VERSION.SDK_INT >= 28) Person.Builder().setName(selfName).build() else null
@@ -293,9 +295,9 @@ class DmListenerService : NotificationListenerService() {
             .setShowWhen(true)
             .setGroup(DmNotifLogic.GROUP_KEY)
             .setContentIntent(pi)
-            .setOnlyAlertOnce(update)
+            .setOnlyAlertOnce(update || quiet)
         // 플랫폼 Builder에는 setSilent가 없어, 묶음 알림이 요약만 울리게 해서 소리 없이 띄운다.
-        if (update) b.setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
+        if (update || quiet) b.setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
         if (large != null) b.setLargeIcon(large)
         try {
             nm.notify(tag, DmNotifLogic.CHAT_ID, b.build())

@@ -145,7 +145,7 @@ class DmNotifLogicTest {
     }
 
     @Test fun heldOutcomeDecides() {
-        assertEquals(DmNotifLogic.Held.POST_ANON, DmNotifLogic.heldOutcome(null, "Kim"))
+        assertEquals(DmNotifLogic.Held.POST_ANON_QUIET, DmNotifLogic.heldOutcome(null, "Kim"))
         assertEquals(DmNotifLogic.Held.POST_ANON, DmNotifLogic.heldOutcome(null, null))
         assertEquals(DmNotifLogic.Held.DROP, DmNotifLogic.heldOutcome("Kim", "Kim"))
         assertEquals(DmNotifLogic.Held.POST_NAMED, DmNotifLogic.heldOutcome("Lee", "Kim"))
