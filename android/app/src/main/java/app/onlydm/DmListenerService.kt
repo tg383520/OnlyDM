@@ -147,9 +147,10 @@ class DmListenerService : NotificationListenerService() {
         }
         val large = circular(largeIcon, loadedDrawable)
         val restored = restoreIfEmpty(nm, key, tag)
+        val entry = Entry(m.sender, m.body, sbn.postTime, large)
         val entries = synchronized(history) {
             seed(key, restored)
-            history.add(key, Entry(m.sender, m.body, sbn.postTime, large))
+            history.add(key, entry)
         }
 
         NotifDiag.log(this, "own") {
@@ -168,6 +169,45 @@ class DmListenerService : NotificationListenerService() {
                 applyName(tag, key, name)
             }
         }
+        if (known != null && !held) {
+            // 사진 해시 이름은 바로 보이되, 미리보기로 한 번 더 확인해 다르면 이 메시지만 찾은 대화로 옮긴다(S2).
+            ChatLookup.find(this, m.body) { name -> recheckFace(tag, key, known, hash, entry, name) }
+        }
+    }
+
+    // 해시로 붙인 이름(known)과 찾은 이름이 다르면 해시 기억을 고치고 이 메시지 하나만 찾은 대화로 옮긴다.
+    private fun recheckFace(knownTag: String, knownKey: String, known: String, hash: String?, entry: Entry, found: String) {
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        val active = try {
+            nm.activeNotifications.any { isChatTag(it, knownTag) }
+        } catch (e: RuntimeException) {
+            false
+        }
+        val foundKey = DmNotifLogic.messageKey(found, found, knownKey)
+        val fix = DmNotifLogic.faceRecheck(known, found, active, isViewing(foundKey))
+        if (fix == DmNotifLogic.FaceFix.KEEP) return
+        faceNames.remember(hash, found)
+        NotifDiag.log(this, "own", mapOf("e" to "face-corrected", "fix" to fix.name))
+        val remaining = synchronized(history) {
+            if (!history.removeOne(knownKey, entry)) null else history.get(knownKey)
+        } ?: return
+        if (fix == DmNotifLogic.FaceFix.FORGET) return
+        val last = remaining.lastOrNull()
+        if (last == null) {
+            cancelChat(this, nm, knownTag)
+        } else {
+            render(nm, knownTag, knownKey, null, known, last.body, last.time, last.icon, remaining, true)
+        }
+        if (fix != DmNotifLogic.FaceFix.MOVE) return
+        val foundTag = DmNotifLogic.notificationTag(foundKey)
+        val restored = restoreIfEmpty(nm, foundKey, foundTag)
+        val entries = synchronized(history) {
+            seed(foundKey, restored)
+            entry.sender = found
+            history.insert(foundKey, entry)
+        }
+        val top = entries.lastOrNull() ?: return
+        render(nm, foundTag, foundKey, found, found, top.body, top.time, top.icon, entries, true)
     }
 
     // 메모리 기록이 비어 있을 때만 떠 있는 알림에서 복원한다(아니면 빈 목록).

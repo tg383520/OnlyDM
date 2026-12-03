@@ -50,6 +50,24 @@ object DmNotifLogic {
 
         fun remove(key: String) { map.remove(key) }
 
+        // key 기록에서 item 하나만(같은 객체) 뺀다. 비면 key도 지운다. 뺐으면 true.
+        fun removeOne(key: String, item: T): Boolean {
+            val list = map[key] ?: return false
+            val i = list.indexOfFirst { it === item }
+            if (i < 0) return false
+            list.removeAt(i)
+            if (list.isEmpty()) map.remove(key)
+            return true
+        }
+
+        // item을 key 기록에 시간순으로 넣고(같은 시간이면 뒤에) 자른다.
+        fun insert(key: String, item: T): List<T> {
+            val merged = ((map[key] ?: mutableListOf<T>()) + item).sortedBy(timeOf)
+            val t = trim(merged, max).toList()
+            map[key] = t.toMutableList()
+            return t
+        }
+
         // from 기록을 to 기록에 시간순으로 합치고(안정 정렬) 자른 뒤 from은 지운다.
         fun move(from: String, to: String): List<T> {
             if (from == to) return get(to)
@@ -116,6 +134,17 @@ object DmNotifLogic {
         found == null -> if (viewing != null) Held.POST_ANON_QUIET else Held.POST_ANON
         viewing != null && found == viewing -> Held.DROP
         else -> Held.POST_NAMED
+    }
+
+    // 사진 해시로 붙인 이름(known)을 ChatLookup 결과(found)로 다시 확인한 뒤 할 일.
+    // KEEP: 못 찾았거나 같음. FORGET: 알림이 이미 사라짐 → 기록에서만 뺀다. HIDE: 찾은 대화를 보는 중 → 빼고 새 알림은 없음. MOVE: 찾은 대화로 옮긴다.
+    enum class FaceFix { KEEP, FORGET, HIDE, MOVE }
+
+    fun faceRecheck(known: String, found: String?, knownActive: Boolean, viewingFound: Boolean): FaceFix = when {
+        found.isNullOrBlank() || found == known -> FaceFix.KEEP
+        !knownActive -> FaceFix.FORGET
+        viewingFound -> FaceFix.HIDE
+        else -> FaceFix.MOVE
     }
 
     fun notificationTag(key: String): String = TAG_PREFIX + key

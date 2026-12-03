@@ -151,4 +151,41 @@ class DmNotifLogicTest {
         assertEquals(DmNotifLogic.Held.POST_NAMED, DmNotifLogic.heldOutcome("Lee", "Kim"))
         assertEquals(DmNotifLogic.Held.POST_NAMED, DmNotifLogic.heldOutcome("Lee", null))
     }
+    @Test fun faceRecheckKeepsWhenSameOrMissing() {
+        assertEquals(DmNotifLogic.FaceFix.KEEP, DmNotifLogic.faceRecheck("Kim", "Kim", true, false))
+        assertEquals(DmNotifLogic.FaceFix.KEEP, DmNotifLogic.faceRecheck("Kim", null, true, false))
+        assertEquals(DmNotifLogic.FaceFix.KEEP, DmNotifLogic.faceRecheck("Kim", " ", true, false))
+        assertEquals(DmNotifLogic.FaceFix.KEEP, DmNotifLogic.faceRecheck("Kim", "Kim", false, true))
+    }
+
+    @Test fun faceRecheckCorrectsWhenDifferent() {
+        assertEquals(DmNotifLogic.FaceFix.MOVE, DmNotifLogic.faceRecheck("Kim", "Fake", true, false))
+        assertEquals(DmNotifLogic.FaceFix.HIDE, DmNotifLogic.faceRecheck("Kim", "Fake", true, true))
+        assertEquals(DmNotifLogic.FaceFix.FORGET, DmNotifLogic.faceRecheck("Kim", "Fake", false, false))
+        assertEquals(DmNotifLogic.FaceFix.FORGET, DmNotifLogic.faceRecheck("Kim", "Fake", false, true))
+    }
+
+    @Test fun removeOneTakesOnlyThatItem() {
+        val h = DmNotifLogic.KeyedHistory<Pair<String, Long>>({ it.second })
+        val a = Pair("a", 1L)
+        val b = Pair("b", 2L)
+        val c = Pair("b", 2L)
+        h.add("k", a); h.add("k", b); h.add("k", c)
+        assertTrue(h.removeOne("k", b))
+        assertEquals(listOf(a, c), h.get("k"))
+        assertTrue(h.get("k")[1] === c)
+        assertEquals(false, h.removeOne("k", b))
+        assertEquals(false, h.removeOne("none", a))
+        assertTrue(h.removeOne("k", a))
+        assertTrue(h.removeOne("k", c))
+        assertTrue(h.isEmpty("k"))
+    }
+
+    @Test fun insertKeepsTimeOrderAndTrims() {
+        val h = DmNotifLogic.KeyedHistory<Long>({ it }, 3)
+        h.add("k", 1L); h.add("k", 5L)
+        assertEquals(listOf(1L, 3L, 5L), h.insert("k", 3L))
+        assertEquals(listOf(3L, 5L, 9L), h.insert("k", 9L))
+        assertEquals(listOf(4L), h.insert("new", 4L))
+    }
 }

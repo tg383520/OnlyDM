@@ -2815,17 +2815,32 @@
       "epic": "E13",
       "title": "사진 해시로 붙인 이름 다시 확인(S2)",
       "size": "lite",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "R3: 해시로 이름을 붙인 알림도 ChatLookup.find를 호출한다",
         "R3: 찾은 이름이 다르면 알림·기록을 찾은 이름으로 옮기고 FaceNames를 그 이름으로 고친다. 같거나 못 찾으면 그대로 둔다(판단 로직은 순수 함수 단위 테스트)"
       ],
-      "base": null,
-      "author": null,
+      "base": "fe2401b910af9fc5af63bf9c0951b289d92ed798",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-03T14:43:51.769Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-03T14:55:28.544Z"
+        }
+      ],
+      "created": "2026-12-03T14:43:51.769Z",
+      "updated": "2026-12-03T14:55:36.564Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     },
     {
       "id": "T72",
