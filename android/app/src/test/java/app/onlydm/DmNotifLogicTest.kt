@@ -67,11 +67,44 @@ class DmNotifLogicTest {
         org.junit.Assert.assertEquals("kim", DmNotifLogic.messageKey(null, "kim", k1))
     }
 
-    @Test fun faceKeyRules() {
-        assertEquals("Kim", DmNotifLogic.messageKey("Kim", null, "k1", "ab"))
-        assertEquals("face:ab", DmNotifLogic.messageKey(null, null, "k1", "ab"))
-        assertEquals("anon:k1", DmNotifLogic.messageKey(null, null, "k1", null))
-        assertEquals("anon:k1", DmNotifLogic.messageKey(null, null, "k1", ""))
+    @Test fun keyRulesNoFaceKeys() {
+        assertEquals("Kim", DmNotifLogic.messageKey("Kim", null, "k1"))
+        assertEquals("Lee", DmNotifLogic.messageKey(null, "Lee", "k1"))
+        assertEquals("anon:k1", DmNotifLogic.messageKey(null, null, "k1"))
+    }
+
+    @Test fun plainFaceRules() {
+        val gray = IntArray(256) { (0xFF shl 24) or (0x80 shl 16) or (0x88 shl 8) or 0x90 }
+        assertEquals(true, DmNotifLogic.isPlainFace(gray))
+        val photo = gray.copyOf().also { it[5] = (0xFF shl 24) or (0xC8 shl 16) or (0x40 shl 8) or 0x30 }
+        assertEquals(false, DmNotifLogic.isPlainFace(photo))
+        assertEquals(true, DmNotifLogic.isPlainFace(IntArray(256)))
+        // 투명 픽셀의 색은 무시
+        val mixed = gray.copyOf().also { it[0] = (0x05 shl 24) or (0xFF shl 16) }
+        assertEquals(true, DmNotifLogic.isPlainFace(mixed))
+    }
+
+    @Test fun historyMoveMergesByNameAndNeverMixes() {
+        val h = DmNotifLogic.KeyedHistory<Pair<String, Long>>({ it.second })
+        h.add("anon:1", "a1" to 10L)
+        h.add("anon:2", "b1" to 11L)
+        h.add("Kim", "k0" to 5L)
+        h.add("Kim", "k2" to 20L)
+        val kim = h.move("anon:1", "Kim")
+        assertEquals(listOf("k0", "a1", "k2"), kim.map { it.first })
+        val lee = h.move("anon:2", "Lee")
+        assertEquals(listOf("b1"), lee.map { it.first })
+        assertEquals(listOf("k0", "a1", "k2"), h.get("Kim").map { it.first })
+        assertEquals(true, h.get("anon:1").isEmpty())
+        assertEquals(true, h.get("anon:2").isEmpty())
+    }
+
+    @Test fun historyTrimsToMax() {
+        val h = DmNotifLogic.KeyedHistory<Long>({ it }, 3)
+        for (i in 1L..5L) h.add("a", i)
+        h.add("b", 0L)
+        assertEquals(listOf(3L, 4L, 5L), h.get("a"))
+        assertEquals(listOf(0L, 3L, 4L, 5L).takeLast(3), h.move("b", "a"))
     }
 
     @Test fun faceHashStableAndDistinct() {

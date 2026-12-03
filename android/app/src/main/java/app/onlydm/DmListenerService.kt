@@ -103,39 +103,39 @@ class DmListenerService : NotificationListenerService() {
         val nm = getSystemService(NotificationManager::class.java) ?: return
         ensureChannel(nm)
         val unnamed = m0.chat == null && m0.sender == null
-        val hash = if (unnamed) faceHashOf(sbn.notification.getLargeIcon()) else null
-        val key = DmNotifLogic.messageKey(m0.chat, m0.sender, sbn.key, hash)
-        val known = if (unnamed) faceNames.find(hash) else null
-        val m = if (known != null) DmNotif.Message(known, known, m0.body) else m0
+        val px = if (unnamed) facePixels(sbn.notification.getLargeIcon()) else null
+        // 사진을 못 읽었거나 기본(회색) 사진이면 사진 해시 기억을 읽지도 쓰지도 않는다.
+        val plain = px == null || DmNotifLogic.isPlainFace(px)
+        val hash = if (px != null && !plain) DmNotifLogic.faceHash(px) else null
+        val known = if (unnamed && !plain) faceNames.find(hash) else null
+        val m = if (known != null) DmNotif.Message(known, null, m0.body) else m0
+        val anon = unnamed && known == null
+        val key = DmNotifLogic.messageKey(m.chat, m.sender, sbn.key)
         val tag = DmNotifLogic.notificationTag(key)
         val large = circular(sbn.notification.getLargeIcon())
         var restored: List<Entry> = emptyList()
-        val needRestore = synchronized(history) { history[key].isNullOrEmpty() }
+        val needRestore = synchronized(history) { history.isEmpty(key) }
         if (needRestore) restored = restoreEntries(nm, tag)
         val entries = synchronized(history) {
-            val list = history.getOrPut(key) { mutableListOf() }
-            if (list.isEmpty() && restored.isNotEmpty()) list.addAll(restored)
-            list.add(Entry(m.sender, m.body, sbn.postTime, large))
-            val trimmed = DmNotifLogic.trim(list)
-            history[key] = trimmed.toMutableList()
-            trimmed.toList()
+            if (restored.isNotEmpty() && history.isEmpty(key)) history.set(key, restored)
+            history.add(key, Entry(m.sender, m.body, sbn.postTime, large))
         }
 
         NotifDiag.log(
             this, "own",
             mapOf(
-                "key" to (if (!unnamed) "chat" else if (hash != null) "face" else "anon"),
+                "key" to (if (known != null) "known" else if (!unnamed) "chat" else "anon"),
                 "named" to (m.chat != null || m.sender != null).toString(),
                 "h" to NotifDiagFormat.tailHash(m.body)
             )
         )
         render(nm, tag, key, m.chat, m.sender, m.body, sbn.postTime, large, entries, false)
-        if (unnamed && known == null) {
-            // 이름이 없으면 알림은 먼저 띄우고, 찾으면 같은 tag를 소리 없이 갱신한다.
+        if (anon) {
+            // 이름이 없으면 알림은 먼저 띄우고, 찾으면 기록을 이름 알림으로 옮기고 임시 알림을 지운다.
             ChatLookup.find(this, m.body) { name ->
                 NotifDiag.log(this, "own", mapOf("e" to "lookup-found", "h" to NotifDiagFormat.tailHash(m.body)))
-                faceNames.remember(hash, name)
-                applyName(tag, key, m.body, name)
+                if (!plain) faceNames.remember(hash, name)
+                applyName(tag, key, name)
             }
         }
     }
@@ -169,8 +169,8 @@ class DmListenerService : NotificationListenerService() {
         }
     }
 
-    // 큰 아이콘을 16x16 비트맵에 그려 픽셀 해시를 만든다. 실패하면 null.
-    private fun faceHashOf(icon: Icon?): String? {
+    // 큰 아이콘을 16x16 비트맵에 그려 픽셀 배열을 만든다. 실패하면 null.
+    private fun facePixels(icon: Icon?): IntArray? {
         if (icon == null) return null
         return try {
             val d = icon.loadDrawable(this) ?: return null
@@ -179,28 +179,40 @@ class DmListenerService : NotificationListenerService() {
             d.draw(Canvas(bmp))
             val px = IntArray(16 * 16)
             bmp.getPixels(px, 0, 16, 0, 0, 16, 16)
-            DmNotifLogic.faceHash(px)
+            px
         } catch (e: Exception) {
             null
         }
     }
 
-    // 찾은 이름으로 기록을 채우고, 알림이 아직 떠 있을 때만 같은 tag를 조용히 갱신한다.
-    private fun applyName(tag: String, key: String, body: String, name: String) {
+    // 찾은 이름의 기록으로 anon 기록을 옮기고, 임시 알림이 아직 떠 있을 때만 이름 알림을 조용히 띄운다.
+    private fun applyName(anonTag: String, anonKey: String, name: String) {
         val nm = getSystemService(NotificationManager::class.java) ?: return
         val active = try {
-            nm.activeNotifications.any { it.tag == tag && it.id == DmNotifLogic.CHAT_ID }
+            nm.activeNotifications.any { it.tag == anonTag && it.id == DmNotifLogic.CHAT_ID }
         } catch (e: RuntimeException) {
             false
         }
-        if (!LookupPlan.shouldUpdate(name, active)) return
+        if (!LookupPlan.shouldUpdate(name, active)) {
+            synchronized(history) { history.remove(anonKey) }
+            return
+        }
+        val nameKey = DmNotifLogic.messageKey(name, name, anonKey)
+        val nameTag = DmNotifLogic.notificationTag(nameKey)
+        val restored = if (synchronized(history) { history.isEmpty(nameKey) }) restoreEntries(nm, nameTag) else emptyList()
         val entries = synchronized(history) {
-            val list = history[key] ?: return
-            for (e in list) if (e.sender == null && e.body == body) e.sender = name
-            list.toList()
+            if (restored.isNotEmpty() && history.isEmpty(nameKey)) history.set(nameKey, restored)
+            val moved = history.move(anonKey, nameKey)
+            for (e in moved) if (e.sender == null) e.sender = name
+            moved
         }
         val last = entries.lastOrNull() ?: return
-        render(nm, tag, key, name, name, last.body, last.time, last.icon, entries, true)
+        try {
+            nm.cancel(anonTag, DmNotifLogic.CHAT_ID)
+        } catch (e: RuntimeException) {
+            // 무시
+        }
+        render(nm, nameTag, nameKey, name, name, last.body, last.time, last.icon, entries, true)
     }
 
     private fun render(
@@ -248,6 +260,8 @@ class DmListenerService : NotificationListenerService() {
             .setGroup(DmNotifLogic.GROUP_KEY)
             .setContentIntent(pi)
             .setOnlyAlertOnce(update)
+        // 플랫폼 Builder에는 setSilent가 없어, 묶음 알림이 요약만 울리게 해서 소리 없이 띄운다.
+        if (update) b.setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
         if (large != null) b.setLargeIcon(large)
         try {
             nm.notify(tag, DmNotifLogic.CHAT_ID, b.build())
@@ -339,7 +353,7 @@ class DmListenerService : NotificationListenerService() {
         const val EXTRA_CHAT = "onlydm.chat"
         const val EXTRA_PREVIEW = "onlydm.preview"
 
-        private val history = HashMap<String, MutableList<Entry>>()
+        private val history = DmNotifLogic.KeyedHistory<Entry>({ it.time })
         private val faceNames = DmNotifLogic.FaceNames()
 
         // 앱이 앞에 오면 우리가 띄운 DM 알림과 메모리 기록을 지운다.

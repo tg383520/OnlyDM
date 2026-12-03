@@ -11,11 +11,56 @@ object DmNotifLogic {
         chat?.takeIf { it.isNotBlank() } ?: sender?.takeIf { it.isNotBlank() } ?: FALLBACK_KEY
 
     // 보낸 사람·채팅이 둘 다 없으면 메시지마다 다른 키(Chrome 알림 고유 sbn.key). 같은 알림은 같은 키.
-    // 이름이 없고 프로필 사진 해시가 있으면 "face:<해시>"로 같은 사람 메시지를 묶는다.
-    fun messageKey(chat: String?, sender: String?, sbnKey: String, faceHash: String? = null): String {
+    fun messageKey(chat: String?, sender: String?, sbnKey: String): String {
         val k = chatKey(chat, sender)
-        if (k != FALLBACK_KEY) return k
-        return if (!faceHash.isNullOrEmpty()) "face:" + faceHash else "anon:" + sbnKey
+        return if (k != FALLBACK_KEY) k else "anon:" + sbnKey
+    }
+
+    // 거의 회색(기본 사진)이거나 전부 투명이면 true. 투명(alpha < 16) 픽셀은 무시한다.
+    fun isPlainFace(pixels: IntArray): Boolean {
+        for (p in pixels) {
+            if (((p ushr 24) and 0xFF) < 16) continue
+            val r = (p shr 16) and 0xFF
+            val g = (p shr 8) and 0xFF
+            val b = p and 0xFF
+            if (maxOf(r, g, b) - minOf(r, g, b) > 24) return false
+        }
+        return true
+    }
+
+    // 키별 메시지 기록. 순수 로직(시간순 병합·자르기)이라 단위 테스트한다.
+    class KeyedHistory<T>(private val timeOf: (T) -> Long, private val max: Int = MAX_HISTORY) {
+        private val map = HashMap<String, MutableList<T>>()
+
+        fun get(key: String): List<T> = map[key]?.toList() ?: emptyList()
+
+        fun isEmpty(key: String): Boolean = map[key].isNullOrEmpty()
+
+        fun set(key: String, items: List<T>) {
+            map[key] = trim(items, max).toMutableList()
+        }
+
+        fun add(key: String, item: T): List<T> {
+            val list = map.getOrPut(key) { mutableListOf() }
+            list.add(item)
+            val t = trim(list, max).toList()
+            map[key] = t.toMutableList()
+            return t
+        }
+
+        fun remove(key: String) { map.remove(key) }
+
+        // from 기록을 to 기록에 시간순으로 합치고(안정 정렬) 자른 뒤 from은 지운다.
+        fun move(from: String, to: String): List<T> {
+            if (from == to) return get(to)
+            val src = map.remove(from) ?: mutableListOf()
+            val merged = ((map[to] ?: mutableListOf<T>()) + src).sortedBy(timeOf)
+            val t = trim(merged, max).toList()
+            map[to] = t.toMutableList()
+            return t
+        }
+
+        fun clear() { map.clear() }
     }
 
     // 축소 픽셀 배열 -> 해시 문자열. 같은 배열은 같은 값.

@@ -2254,18 +2254,33 @@
       "epic": "E11",
       "title": "이름 없는 알림: 기본 사진 제외, 찾은 이름 알림으로 옮기기",
       "size": "full",
-      "status": "todo",
+      "status": "done",
       "acceptance": [
         "기본 사진(거의 회색 픽셀) 판정 순수 함수 단위 테스트: 회색 배열 true, 컬러 사진 false",
         "기본 사진이면 사진 해시 기억을 읽지도 쓰지도 않고, face: 키를 쓰지 않는다(messageKey 단위 테스트)",
         "이름 찾기 성공 시 임시 anon 알림의 메시지를 이름 키 기록에 합치고 anon 알림을 지운다(병합 순수 로직 단위 테스트: 서로 다른 이름은 섞이지 않음)"
       ],
-      "base": null,
-      "author": null,
+      "base": "dfac3e733e1af6c23164d4cb27d48a9f509abca3",
+      "author": "claude-implementer",
       "commit": null,
-      "calls": 0,
-      "reviews": [],
-      "created": "2026-12-03T12:48:21.644Z"
+      "calls": 1,
+      "reviews": [
+        {
+          "round": 1,
+          "by": "codex",
+          "verdict": "APPROVE",
+          "blocking": 0,
+          "notes": 0,
+          "lowTrust": false,
+          "at": "2026-12-03T12:53:52.445Z"
+        }
+      ],
+      "created": "2026-12-03T12:48:21.644Z",
+      "updated": "2026-12-03T12:54:01.058Z",
+      "authorVendors": [
+        "anthropic"
+      ],
+      "issues": []
     },
     {
       "id": "T57",
