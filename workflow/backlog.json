@@ -82,7 +82,7 @@
       "id": "E12",
       "title": "리팩터링: 더 빠르고 가볍게",
       "spec": "specs/E12.md",
-      "status": "open",
+      "status": "done",
       "created": "2026-12-03T13:21:33.660Z"
     }
   ],
@@ -2628,7 +2628,7 @@
       ],
       "base": "57e589c70e716cd237d9a9709858ee5bda09a32e",
       "author": "claude-implementer",
-      "commit": null,
+      "commit": "10fc004",
       "calls": 1,
       "reviews": [
         {
