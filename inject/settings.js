@@ -334,12 +334,19 @@
         for (var m = 1; m < rest.length; m++) if (hasText(rest[m]) && !hasText(rest[m - 1])) title = rest[m];
       } else if (rest.length === 1 && hasText(rest[0])) title = rest[0];
       setMarks([row, f.anchor, title]);
+      markedRow = row;
+      markedAnchor = f.anchor;
+      markedTitle = title;
     }
 
     function hasText(n) { return !!String(n.textContent || '').replace(/\s+/g, ''); }
 
     // 머리줄 표시 3개(MARKS 순서)를 targets로 옮긴다. 대상이 없으면(null) 그 표시는 지운다.
     var MARKS = ['data-onlydm-hdr', 'data-onlydm-newmsg', 'data-onlydm-title'];
+    // 마지막으로 표시를 붙인 머리줄과 새 메시지 아이콘(가벼운 '제자리' 확인용)
+    var markedRow = null;
+    var markedAnchor = null;
+    var markedTitle = null;
     function setMarks(targets) {
       MARKS.forEach(function (a, i) {
         var keep = targets[i];
@@ -382,15 +389,49 @@
       }
       idle = false;
       var found = findHeaderAnchor();
-      if (found) markHeader(found); else clearMarks();
+      if (found) { applyHeader(found, existing); return; }
+      clearMarks();
       if (existing) {
-        var mode = existing.getAttribute('data-onlydm-mode');
-        if (found ? (mode === 'header' && existing.parentNode === found.row) : mode === 'float') return;
+        if (existing.getAttribute('data-onlydm-mode') === 'float') return;
         if (existing.parentNode) existing.parentNode.removeChild(existing);
       }
       ensureStyle();
-      if (found) found.row.appendChild(makeButton(found));
-      else doc.body.appendChild(makeButton(null));
+      doc.body.appendChild(makeButton(null));
+    }
+
+    // 찾은 머리줄에 표시를 붙이고 톱니를 머리줄 모드로 그 줄에 둔다(scan과 즉시 적용이 같이 쓴다).
+    function applyHeader(found, existing) {
+      markHeader(found);
+      if (existing) {
+        if (existing.getAttribute('data-onlydm-mode') === 'header' && existing.parentNode === found.row) return;
+        if (existing.parentNode) existing.parentNode.removeChild(existing);
+      }
+      ensureStyle();
+      found.row.appendChild(makeButton(found));
+    }
+
+    // 받은편지함 머리줄에 톱니·표시가 제자리에 붙어 있는지 가볍게 확인한다(요소 찾기·속성·부모만 본다).
+    function headerApplied() {
+      var b = doc.getElementById(BTN_ID);
+      return !!(b && b.getAttribute('data-onlydm-mode') === 'header' && markedRow && b.parentNode === markedRow &&
+        markedRow.hasAttribute('data-onlydm-hdr') && markedAnchor && markedAnchor.hasAttribute('data-onlydm-newmsg') &&
+        markedAnchor.isConnected && markedRow.contains(markedAnchor) &&
+        (!markedTitle || (markedTitle.isConnected && markedTitle.hasAttribute('data-onlydm-title') &&
+          markedRow.contains(markedTitle))));
+    }
+
+    // 대화에서 받은편지함으로 돌아오면 인스타가 머리줄을 새로 만든다. 200ms를 기다리면 원래 머리줄이
+    // 잠깐 보였다가 바뀌므로(깜빡임), 다음 그리기 전에 머리줄만 바로 다시 붙인다.
+    // 머리줄을 못 찾으면 아무것도 안 한다(대체 버튼은 schedule 뒤 scan이 만든다).
+    // 머리줄이 (이제) 제자리에 붙어 있으면 true를 돌려준다.
+    function applyHeaderNow() {
+      if (!doc.body) return false;
+      if (headerApplied()) return true;
+      var found = findHeaderAnchor();
+      if (!found) return false;
+      idle = false;
+      applyHeader(found, doc.getElementById(BTN_ID));
+      return headerApplied();
     }
 
     var timer = null;
@@ -404,7 +445,11 @@
 
     if (typeof win.MutationObserver === 'function' && HTML) {
       new win.MutationObserver(function () {
-        if (idle && HTML.getAttribute('data-onlydm-page') !== 'inbox') return;
+        var inbox = HTML.getAttribute('data-onlydm-page') === 'inbox';
+        if (idle && !inbox) return;
+        // 머리줄이 제자리에 붙어 있고 제목도 표시돼 있으면 가벼운 확인으로 끝낸다(200ms 뒤 전체 검사를 다시 하지 않는다).
+        // 제목을 아직 못 찾았으면 나중에 들어오는 제목을 위해 전체 검사를 예약한다.
+        if (inbox && applyHeaderNow() && markedTitle) return;
         schedule();
       }).observe(HTML, {
         childList: true, subtree: true, attributes: true, attributeFilter: ['data-onlydm-page']

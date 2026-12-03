@@ -396,3 +396,80 @@ test('T54 머리줄을 못 찾으면 연필에 표시가 붙지 않고 대체 �
   assert.ok(!win.document.querySelector('[data-onlydm-newmsg]'));
   assert.ok(!win.document.documentElement.hasAttribute('data-onlydm-safe'));
 });
+
+test('T67 받은편지함으로 돌아와 머리줄이 들어오면 타이머 없이 마이크로태스크만 지나도 톱니와 표시가 붙는다', async () => {
+  const win = setup('thread');
+  const d = win.document;
+  win.__onlydm.scanSettings();
+  assert.ok(!$(win, '#onlydm-settings-button'));
+  d.documentElement.setAttribute('data-onlydm-page', 'inbox');
+  await Promise.resolve();
+  assert.ok(!$(win, '#onlydm-settings-button'), '머리줄이 없을 때는 대체 버튼을 바로 만들지 않는다');
+  d.body.insertAdjacentHTML('beforeend', HEADER);
+  await Promise.resolve();
+  const b = $(win, '#onlydm-settings-button');
+  assert.ok(b);
+  assert.strictEqual(b.getAttribute('data-onlydm-mode'), 'header');
+  assert.strictEqual(b.parentNode.id, 'hd');
+  assert.ok(d.getElementById('hd').hasAttribute('data-onlydm-hdr'));
+  assert.ok(d.getElementById('nm').hasAttribute('data-onlydm-newmsg'));
+  await Promise.resolve();
+  assert.strictEqual(d.querySelectorAll('#onlydm-settings-button').length, 1);
+  d.getElementById('hd').remove();
+  d.body.insertAdjacentHTML('beforeend', HEADER);
+  await Promise.resolve();
+  assert.strictEqual($(win, '#onlydm-settings-button').parentNode, d.getElementById('hd'));
+  assert.strictEqual(d.querySelectorAll('#onlydm-settings-button').length, 1);
+});
+
+const HEADER_T = '<div id="hd"><div role="button" id="nm"><svg aria-label="새 메시지" width="28" height="28"></svg></div>' +
+  '<div id="tt">이름</div></div>';
+
+test('T67 머리줄과 제목이 이미 제자리면 DOM 변화가 있어도 200ms 타이머(전체 검사)를 다시 걸지 않는다', async () => {
+  const win = setup('inbox', { html: HEADER_T });
+  const d = win.document;
+  win.__onlydm.scanSettings();
+  await new Promise((r) => setTimeout(r, 250));
+  let timers = 0;
+  const orig = win.setTimeout;
+  win.setTimeout = function () { timers++; return orig.apply(win, arguments); };
+  d.body.appendChild(d.createElement('div'));
+  await Promise.resolve();
+  assert.strictEqual(timers, 0);
+  assert.strictEqual($(win, '#onlydm-settings-button').parentNode.id, 'hd');
+});
+
+test('T67 표시했던 제목 요소가 바뀌면 타이머 없이 새 제목에 표시가 붙는다', async () => {
+  const H = '<div id="hd"><div role="button" id="nm"><svg aria-label="새 메시지" width="28" height="28"></svg></div>' +
+    '<div id="tt">이름</div></div>';
+  const win = setup('inbox', { html: H });
+  const d = win.document;
+  win.__onlydm.scanSettings();
+  assert.ok(d.getElementById('tt').hasAttribute('data-onlydm-title'));
+  const row = d.getElementById('hd');
+  const t2 = d.createElement('div');
+  t2.id = 'tt2';
+  t2.textContent = '새이름';
+  d.getElementById('tt').remove();
+  row.insertBefore(t2, $(win, '#onlydm-settings-button'));
+  await Promise.resolve();
+  assert.ok(t2.hasAttribute('data-onlydm-title'));
+  assert.strictEqual(d.querySelectorAll('[data-onlydm-title]').length, 1);
+  assert.strictEqual($(win, '#onlydm-settings-button').parentNode, row);
+});
+
+test('T67 제목 없이 머리줄이 붙은 뒤 제목이 들어오면 200ms 뒤 제목에 표시가 붙는다', async () => {
+  const win = setup('inbox', { html: HEADER });
+  const d = win.document;
+  win.__onlydm.scanSettings();
+  await new Promise((r) => setTimeout(r, 250));
+  assert.ok(!d.querySelector('[data-onlydm-title]'));
+  const row = d.getElementById('hd');
+  const t = d.createElement('div');
+  t.id = 'tt';
+  t.textContent = '이름';
+  row.insertBefore(t, $(win, '#onlydm-settings-button'));
+  await new Promise((r) => setTimeout(r, 250));
+  assert.ok(t.hasAttribute('data-onlydm-title'));
+  assert.strictEqual($(win, '#onlydm-settings-button').parentNode, row);
+});
