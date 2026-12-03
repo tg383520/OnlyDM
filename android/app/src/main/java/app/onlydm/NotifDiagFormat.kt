@@ -34,5 +34,10 @@ object NotifDiagFormat {
         return if (i < content.size) i + 1 else content.size
     }
 
-    private fun clean(s: String): String = s.map { if (it.isWhitespace()) '_' else it }.joinToString("")
+    private fun clean(s: String): String {
+        if (s.none { it.isWhitespace() }) return s
+        return buildString(s.length) {
+            for (c in s) append(if (c.isWhitespace()) '_' else c)
+        }
+    }
 }

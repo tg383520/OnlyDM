@@ -72,10 +72,9 @@ class MainActivity : Activity() {
         registerNetworkCallback()
 
         if (Build.VERSION.SDK_INT >= 33) {
-            backCallback = OnBackInvokedCallback { nav.handleBack() }
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback!!
-            )
+            val cb = OnBackInvokedCallback { nav.handleBack() }
+            backCallback = cb
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb)
         }
 
         if (savedInstanceState == null || nav.pendingChat != null) {
@@ -138,8 +137,10 @@ class MainActivity : Activity() {
         )
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
-        CookieManager.getInstance().setAcceptCookie(true)
-        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+        CookieManager.getInstance().apply {
+            setAcceptCookie(true)
+            setAcceptThirdPartyCookies(webView, true)
+        }
 
         RemoteRules.refreshOnce(this)
         documentStartInstalled = installDocumentStart()
@@ -172,27 +173,22 @@ class MainActivity : Activity() {
 
             // 렌더러가 죽어도 앱은 죽지 않는다. 죽은 웹뷰를 버리고 새 웹뷰로 DM 목록을 다시 연다.
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-                val action = LookupPlan.renderGoneAction(view === webView, isDestroyed, renderRecoveries)
+                val current = view === webView
+                val action = LookupPlan.renderGoneAction(current, isDestroyed, renderRecoveries)
                 Log.w(TAG, "render process gone: $action")
+                ChatLookup.clearLive(view)
+                container.removeView(view)
+                view.destroy()
                 if (action == LookupPlan.Recovery.RELOAD) {
                     renderRecoveries++
-                    ChatLookup.clearLive(view)
-                    container.removeView(view)
-                    view.destroy()
                     detached = false
                     detachedUrl = null
                     setupWebView()
                     webView.loadUrl(START_URL)
-                } else {
-                    // 복구하지 않는 경우에도 죽은 웹뷰는 정리한다. 현재 웹뷰면 빈 화면이 남지 않도록 화면을 닫는다.
-                    val current = view === webView
-                    ChatLookup.clearLive(view)
-                    container.removeView(view)
-                    view.destroy()
-                    if (current) {
-                        webViewDestroyed = true
-                        if (!isDestroyed) finish()
-                    }
+                } else if (current) {
+                    // 복구하지 않는 경우에도 현재 웹뷰면 빈 화면이 남지 않도록 화면을 닫는다.
+                    webViewDestroyed = true
+                    if (!isDestroyed) finish()
                 }
                 return true
             }
@@ -236,9 +232,9 @@ class MainActivity : Activity() {
                 r.type != WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
             ) return@setOnLongClickListener false
             val url = r.extra
-            if (!SaveUrl.isAllowed(url)) return@setOnLongClickListener false
+            if (url == null || !SaveUrl.isAllowed(url)) return@setOnLongClickListener false
             AlertDialog.Builder(this)
-                .setItems(arrayOf("사진 저장")) { _, _ -> savePhoto(url!!) }
+                .setItems(arrayOf("사진 저장")) { _, _ -> savePhoto(url) }
                 .show()
             true
         }
@@ -340,11 +336,8 @@ class MainActivity : Activity() {
         container.requestApplyInsets()
     }
 
-    private val bgJs = "(function(){var b=document.body;var c=b?getComputedStyle(b).backgroundColor:'';" +
-        "if(!c||c==='rgba(0, 0, 0, 0)'||c==='transparent'){c=getComputedStyle(document.documentElement).backgroundColor;}return c;})()"
-
     private fun syncBackground() {
-        webView.evaluateJavascript(bgJs) { raw ->
+        webView.evaluateJavascript(BG_JS) { raw ->
             val color = CssColor.parse(CssColor.unquote(raw)) ?: return@evaluateJavascript
             val opaque = color or (0xFF shl 24)
             container.setBackgroundColor(opaque)
@@ -389,9 +382,11 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == NotifySettings.REQ_NOTIF) webView.evaluateJavascript(REFRESH_JS, null)
-        if (requestCode == REQ_MIC) {
-            finishMic(grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED)
+        when (requestCode) {
+            NotifySettings.REQ_NOTIF -> webView.evaluateJavascript(REFRESH_JS, null)
+            REQ_MIC -> finishMic(
+                grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
+            )
         }
     }
 
@@ -494,6 +489,8 @@ class MainActivity : Activity() {
         private const val CHECK_JS = "window.__onlydm&&window.__onlydm.check?" +
             "window.__onlydm.check(location.href):'allow'"
         private const val REVERT_JS = "window.__onlydm&&window.__onlydm.revert&&window.__onlydm.revert()"
+        private const val BG_JS = "(function(){var b=document.body;var c=b?getComputedStyle(b).backgroundColor:'';" +
+            "if(!c||c==='rgba(0, 0, 0, 0)'||c==='transparent'){c=getComputedStyle(document.documentElement).backgroundColor;}return c;})()"
         internal const val START_URL = "https://www.instagram.com/direct/inbox/"
     }
 }

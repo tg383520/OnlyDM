@@ -92,14 +92,9 @@
     var HTML = doc.documentElement;
     var U = coreUtil(ns);
 
-    var host = doc.head || HTML;
+    const shareCss = buildCss(R) + buildStoryCss(R);
     function attachShareStyle() {
-      if (host && !U.isSafe(doc) && !doc.getElementById('onlydm-share-style')) {
-        var st = doc.createElement('style');
-        st.id = 'onlydm-share-style';
-        st.textContent = buildCss(R) + buildStoryCss(R);
-        host.appendChild(st);
-      }
+      if (!U.isSafe(doc)) U.addStyle(doc, 'onlydm-share-style', shareCss);
     }
     attachShareStyle();
     ns.attachShareStyle = attachShareStyle;

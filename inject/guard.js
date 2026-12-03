@@ -1,10 +1,12 @@
 (function (root) {
   'use strict';
 
-  var HOME = '/direct/inbox/';
-  var KEY = 'onlydm.lastAllowed';
-  var PENDING = 'onlydm.pendingToast';
-  var MSG = 'DM만 사용할 수 있어요';
+  const HOME = '/direct/inbox/';
+  const KEY = 'onlydm.lastAllowed';
+  const PENDING = 'onlydm.pendingToast';
+  const MSG = 'DM만 사용할 수 있어요';
+  const AUTH_RE = /^\/(accounts|challenge|two_factor)/;
+  const EMBED_KINDS = ['p', 'reel', 'reels', 'tv'];
 
   // win: window 또는 jsdom window. opts.replace: 테스트용 되돌리기 함수.
   function install(win, opts) {
@@ -66,10 +68,10 @@
       var last = getLast();
       var target = !last || last === cur ? HOME : last;
       // 로그인·계정 전환 뒤 홈("/")이나 막힌 곳에 내리면 로그인 화면으로 되돌리지 않고 DM 목록으로 보낸다.
-      var afterAuth = false;
+      let afterAuth = false;
       try {
-        var lp = new win.URL(last, cur).pathname;
-        afterAuth = /^\/(accounts|challenge|two_factor)/.test(lp);
+        const lp = new win.URL(last, cur).pathname;
+        afterAuth = AUTH_RE.test(lp);
       } catch (e) { /* 무시 */ }
       if (afterAuth || win.location.pathname === '/') {
         goHome();
@@ -91,13 +93,12 @@
 
     // 단일 항목 링크 -> /<kind>/<id>/embed/captioned/ (아니면 null)
     function embedTarget(href) {
-      var u;
+      let u;
       try { u = new win.URL(href, win.location.href); } catch (e) { return null; }
-      var segs = u.pathname.split('/').filter(function (x) { return x; });
-      var kinds = ['p', 'reel', 'reels', 'tv'];
-      var i = kinds.indexOf((segs[0] || '').toLowerCase()) >= 0 ? 0 : 1;
-      var k = (segs[i] || '').toLowerCase();
-      if (kinds.indexOf(k) < 0 || !segs[i + 1] || segs.length !== i + 2) return null;
+      const segs = u.pathname.split('/').filter(Boolean);
+      const i = EMBED_KINDS.includes((segs[0] || '').toLowerCase()) ? 0 : 1;
+      const k = (segs[i] || '').toLowerCase();
+      if (!EMBED_KINDS.includes(k) || !segs[i + 1] || segs.length !== i + 2) return null;
       return u.origin + '/' + (k === 'reels' ? 'reel' : k) + '/' + segs[i + 1] + '/embed/captioned/';
     }
 
@@ -145,14 +146,13 @@
       if (decideFn && decideFn(dest, win.location.href) === 'allow') setLast(dest);
     }
 
-    var AUTH = /^\/(accounts|challenge|two_factor)/;
     // 로그인·보안 확인·계정 전환 직후 DM 밖(허용된 프로필 등)에 내리면 DM 목록으로 보낸다.
     function landsOffInbox(dest) {
       try {
-        var d = new win.URL(String(dest), win.location.href);
-        var l = new win.URL(getLast() || '', win.location.href);
-        if (d.hostname !== win.location.hostname || !AUTH.test(l.pathname)) return false;
-        return !AUTH.test(d.pathname) && d.pathname.indexOf('/direct/') !== 0;
+        const d = new win.URL(String(dest), win.location.href);
+        const l = new win.URL(getLast() || '', win.location.href);
+        if (d.hostname !== win.location.hostname || !AUTH_RE.test(l.pathname)) return false;
+        return !AUTH_RE.test(d.pathname) && d.pathname.indexOf('/direct/') !== 0;
       } catch (e) { return false; }
     }
 

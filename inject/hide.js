@@ -72,16 +72,10 @@
 
     function isSafe() { return U.isSafe(doc); }
 
+    const hideCss = buildCss();
     function attachStyle() {
       if (isSafe()) return true;
-      if (doc.getElementById('onlydm-hide')) return true;
-      var host = doc.head || doc.documentElement;
-      if (!host) return false;
-      var st = doc.createElement('style');
-      st.id = 'onlydm-hide';
-      st.textContent = buildCss();
-      host.appendChild(st);
-      return true;
+      return U.addStyle(doc, 'onlydm-hide', hideCss);
     }
 
     function isFixed(el) {
@@ -138,12 +132,12 @@
       // 영상이 없으면 표시된 상자도 건드리지 않는다. T64 이전부터의 동작이다(그때도 div 순회 전에 return).
       if (!videos.length) return;
       // 표시가 붙은 상자는 영상 조상이 아니어도 예전처럼 따로 처리한다.
-      var boxes = Array.prototype.slice.call(doc.querySelectorAll('div[data-onlydm-locked]'));
-      var seen = [];
-      for (var v = 0; v < videos.length; v++) {
+      const boxes = Array.from(doc.querySelectorAll('div[data-onlydm-locked]'));
+      const seen = new Set();
+      for (let v = 0; v < videos.length; v++) {
         // 이미 본 조상에 닿으면 그 위는 앞 영상에서 다 봤다.
-        for (var n = videos[v].parentElement; n && seen.indexOf(n) < 0; n = n.parentElement) {
-          seen.push(n);
+        for (let n = videos[v].parentElement; n && !seen.has(n); n = n.parentElement) {
+          seen.add(n);
           if (n.tagName === 'DIV' && !n.hasAttribute('data-onlydm-locked') && isReelBox(n)) boxes.push(n);
         }
       }

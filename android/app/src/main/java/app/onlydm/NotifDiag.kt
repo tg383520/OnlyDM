@@ -12,6 +12,8 @@ object NotifDiag {
     private const val FILE = "notif-diag.log"
     private const val MAX_BYTES = 1_000_000L
     private val io = Executors.newSingleThreadExecutor()
+    // 단일 스레드(io)에서만 쓴다.
+    private val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
     @Volatile private var booted = false
 
     fun log(ctx: Context, src: String, fields: Map<String, String> = emptyMap()) {
@@ -21,7 +23,7 @@ object NotifDiag {
         io.execute {
             try {
                 // 시각 형식화와 줄 만들기는 기록 스레드에서 한다.
-                val ts = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date(now))
+                val ts = dateFormat.format(Date(now))
                 val text = NotifDiagFormat.line(ts, src, fields)
                 val f = File(dir, FILE)
                 val add = (text + "\n").toByteArray(Charsets.UTF_8)

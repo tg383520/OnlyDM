@@ -14,7 +14,6 @@ import android.widget.Toast
 // 웹뷰 파일 선택·카메라 촬영. MainActivity의 onShowFileChooser·onActivityResult가 이리로 넘긴다.
 internal class FileChooser(private val activity: Activity) {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
-    private var fileParams: WebChromeClient.FileChooserParams? = null
     private val cameraUris = mutableListOf<Uri>()
 
     fun show(
@@ -23,7 +22,6 @@ internal class FileChooser(private val activity: Activity) {
     ): Boolean {
         finish(null) // 이전 요청이 남아 있으면 null로 닫는다
         fileCallback = callback
-        fileParams = params
         return try {
             if (params.isCaptureEnabled) {
                 if (Build.VERSION.SDK_INT < 29) {
@@ -70,33 +68,36 @@ internal class FileChooser(private val activity: Activity) {
         try {
             val stamp = System.currentTimeMillis()
             if (wantImage) {
-                val v = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, "OnlyDM_$stamp.jpg")
-                    put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/OnlyDM")
-                }
-                val uri = activity.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v)
-                if (uri != null) {
-                    cameraUris.add(uri)
-                    result.add(cameraIntent(MediaStore.ACTION_IMAGE_CAPTURE, uri))
-                }
+                addCameraItem(
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                    "OnlyDM_$stamp.jpg", "image/jpeg", "Pictures/OnlyDM",
+                    MediaStore.ACTION_IMAGE_CAPTURE, result
+                )
             }
             if (wantVideo) {
-                val v = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, "OnlyDM_$stamp.mp4")
-                    put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "Movies/OnlyDM")
-                }
-                val uri = activity.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v)
-                if (uri != null) {
-                    cameraUris.add(uri)
-                    result.add(cameraIntent(MediaStore.ACTION_VIDEO_CAPTURE, uri))
-                }
+                addCameraItem(
+                    MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                    "OnlyDM_$stamp.mp4", "video/mp4", "Movies/OnlyDM",
+                    MediaStore.ACTION_VIDEO_CAPTURE, result
+                )
             }
         } catch (e: Exception) {
             Log.w(TAG, "camera item failed: ${e.javaClass.simpleName}")
         }
         return result
+    }
+
+    private fun addCameraItem(
+        contentUri: Uri, name: String, mime: String, dir: String, action: String, out: MutableList<Intent>
+    ) {
+        val v = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(MediaStore.MediaColumns.MIME_TYPE, mime)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, dir)
+        }
+        val uri = activity.contentResolver.insert(contentUri, v) ?: return
+        cameraUris.add(uri)
+        out.add(cameraIntent(action, uri))
     }
 
     private fun cameraIntent(action: String, output: Uri): Intent =
@@ -108,7 +109,6 @@ internal class FileChooser(private val activity: Activity) {
     fun finish(uris: Array<Uri>?) {
         val cb = fileCallback
         fileCallback = null
-        fileParams = null
         val used = uris?.toSet() ?: emptySet()
         for (u in cameraUris) {
             if (u in used) continue

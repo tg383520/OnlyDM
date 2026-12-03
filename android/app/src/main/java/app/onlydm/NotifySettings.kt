@@ -10,8 +10,11 @@ import android.util.Log
 // 설정 화면(주입 스크립트)이 묻는 알림 상태와, 눌렀을 때 여는 시스템 설정 화면.
 internal class NotifySettings(private val activity: Activity) {
 
+    private fun notifManager() =
+        activity.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+
     private fun listenerGranted(): Boolean {
-        val nm = activity.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val nm = notifManager()
         if (Build.VERSION.SDK_INT >= 27) return nm.isNotificationListenerAccessGranted(listenerComponent())
         val flat = android.provider.Settings.Secure.getString(activity.contentResolver, "enabled_notification_listeners")
         return flat?.split(":")?.any { it == listenerComponent().flattenToString() } == true
@@ -24,7 +27,7 @@ internal class NotifySettings(private val activity: Activity) {
 
     fun statusJson(): String {
         val prefs = activity.getSharedPreferences(DmListenerService.PREFS, Context.MODE_PRIVATE)
-        val nm = activity.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val nm = notifManager()
         return org.json.JSONObject()
             .put("notifyEnabled", prefs.getBoolean(DmListenerService.KEY_ENABLED, true))
             .put("listenerGranted", listenerGranted())
@@ -66,7 +69,7 @@ internal class NotifySettings(private val activity: Activity) {
                         )
                 } else Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
             "appNotif" -> {
-                val nm = activity.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+                val nm = notifManager()
                 if (Build.VERSION.SDK_INT >= 33 && !nm.areNotificationsEnabled()) {
                     activity.requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), REQ_NOTIF)
                     return
@@ -88,13 +91,7 @@ internal class NotifySettings(private val activity: Activity) {
             "chromeInstagram" -> {
                 val view = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/"))
                     .addCategory(Intent.CATEGORY_BROWSABLE)
-                try {
-                    activity.startActivity(Intent(view).setPackage(CHROME_PKG))
-                } catch (e: android.content.ActivityNotFoundException) {
-                    try { activity.startActivity(view) } catch (e2: Exception) { Log.w(TAG, "open failed") }
-                } catch (e: Exception) {
-                    Log.w(TAG, "open failed: ${e.javaClass.simpleName}")
-                }
+                tryStart(Intent(view).setPackage(CHROME_PKG), view)
                 return
             }
             "batteryApp" -> {

@@ -10,6 +10,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Path
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.notification.NotificationListenerService
@@ -102,7 +103,12 @@ class DmListenerService : NotificationListenerService() {
         val nm = getSystemService(NotificationManager::class.java) ?: return
         ensureChannel(nm)
         val unnamed = m0.chat == null && m0.sender == null
-        val px = if (unnamed) facePixels(sbn.notification.getLargeIcon()) else null
+        val largeIcon = sbn.notification.getLargeIcon()
+        // Icon.loadDrawable() 비용을 아끼기 위해 unnamed일 때만 한 번 읽어 facePixels와 circular가 함께 쓴다.
+        val loadedDrawable = if (unnamed && largeIcon != null) {
+            try { largeIcon.loadDrawable(this) } catch (e: Exception) { null }
+        } else null
+        val px = if (loadedDrawable != null) facePixels(loadedDrawable) else null
         // 사진을 못 읽었거나 기본(회색) 사진이면 사진 해시 기억을 읽지도 쓰지도 않는다.
         val plain = px == null || DmNotifLogic.isPlainFace(px)
         val hash = if (px != null && !plain) DmNotifLogic.faceHash(px) else null
@@ -129,7 +135,7 @@ class DmListenerService : NotificationListenerService() {
             }
             NotifDiag.log(this, "own", mapOf("e" to "held"))
             ChatLookup.find(this, body, { resolve(null) }) { name -> resolve(name) }
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ resolve(null) }, HOLD_TIMEOUT_MS)
+            mainHandler.postDelayed({ resolve(null) }, HOLD_TIMEOUT_MS)
             return
         }
         val key = DmNotifLogic.messageKey(m.chat, m.sender, sbn.key)
@@ -139,7 +145,7 @@ class DmListenerService : NotificationListenerService() {
             NotifDiag.log(this, "own", mapOf("e" to "skip-viewing"))
             return
         }
-        val large = circular(sbn.notification.getLargeIcon())
+        val large = circular(largeIcon, loadedDrawable)
         val restored = restoreIfEmpty(nm, key, tag)
         val entries = synchronized(history) {
             seed(key, restored)
@@ -202,16 +208,18 @@ class DmListenerService : NotificationListenerService() {
     }
 
     // 큰 아이콘을 16x16 비트맵에 그려 픽셀 배열을 만든다. 실패하면 null.
-    private fun facePixels(icon: Icon?): IntArray? {
-        if (icon == null) return null
+    private fun facePixels(d: Drawable): IntArray? {
         return try {
-            val d = icon.loadDrawable(this) ?: return null
             val bmp = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
-            d.setBounds(0, 0, 16, 16)
-            d.draw(Canvas(bmp))
-            val px = IntArray(16 * 16)
-            bmp.getPixels(px, 0, 16, 0, 0, 16, 16)
-            px
+            try {
+                d.setBounds(0, 0, 16, 16)
+                d.draw(Canvas(bmp))
+                val px = IntArray(16 * 16)
+                bmp.getPixels(px, 0, 16, 0, 0, 16, 16)
+                px
+            } finally {
+                bmp.recycle()
+            }
         } catch (e: Exception) {
             null
         }
@@ -319,10 +327,10 @@ class DmListenerService : NotificationListenerService() {
     }
 
     // 큰 아이콘을 원형으로 자른다. 실패하면 원래 아이콘을 쓴다.
-    private fun circular(icon: Icon?): Icon? {
+    private fun circular(icon: Icon?, preloaded: Drawable? = null): Icon? {
         if (icon == null) return null
         return try {
-            val d = icon.loadDrawable(this) ?: return icon
+            val d = preloaded ?: icon.loadDrawable(this) ?: return icon
             val w = d.intrinsicWidth.takeIf { it > 0 } ?: 128
             val h = d.intrinsicHeight.takeIf { it > 0 } ?: 128
             val side = DmNotifLogic.circleSide(w, h)
@@ -363,6 +371,7 @@ class DmListenerService : NotificationListenerService() {
         const val EXTRA_CHAT = "onlydm.chat"
         const val EXTRA_PREVIEW = "onlydm.preview"
 
+        private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
         private val history = DmNotifLogic.KeyedHistory<Entry>({ it.time })
         private val faceNames = DmNotifLogic.FaceNames()
         @Volatile private var channelLang: String? = null

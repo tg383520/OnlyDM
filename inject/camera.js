@@ -1,13 +1,12 @@
 (function (root) {
   'use strict';
 
-  var PHOTO_LABELS = ['사진 또는 동영상 추가', 'Add photo or video'];
-  var CAMERA_KO = '카메라';
-  var CAMERA_EN = 'Camera';
-  var MARK = 'data-onlydm-camera';
+  const CAMERA_KO = '카메라';
+  const CAMERA_EN = 'Camera';
+  const MARK = 'data-onlydm-camera';
 
   function cameraLabel(doc) {
-    var lang = String((doc.documentElement && doc.documentElement.getAttribute('lang')) || '').toLowerCase();
+    const lang = String((doc.documentElement && doc.documentElement.getAttribute('lang')) || '').toLowerCase();
     return lang.indexOf('ko') === 0 ? CAMERA_KO : CAMERA_EN;
   }
 
@@ -18,29 +17,29 @@
   }
 
   function install(win) {
-    var ns = win.__onlydm = win.__onlydm || {};
+    const ns = win.__onlydm = win.__onlydm || {};
     if (win.top !== win) return ns;
     if (ns._camera) return ns;
     ns._camera = true;
-    var doc = win.document;
-    var U = coreUtil(ns);
+    const doc = win.document;
+    const U = coreUtil(ns);
 
-    var CSS = '[' + MARK + ']{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:32px;height:32px;' +
+    const CSS = '[' + MARK + ']{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:32px;height:32px;' +
       'border-radius:50%;background:#0095F6;color:#FFFFFF;margin:0 8px 6px -4px;align-self:flex-end;cursor:pointer;}\n' +
       '[' + MARK + '] svg{width:19px;height:19px;}';
 
     function ensureStyle() { U.addStyle(doc, 'onlydm-camera-style', CSS); }
 
-    var INPUT_MARK = 'data-onlydm-camera-input';
+    const INPUT_MARK = 'data-onlydm-camera-input';
 
     function pasteFiles(files, row) {
       if (!files || !files.length) return false;
       if (typeof win.DataTransfer !== 'function' || typeof win.ClipboardEvent !== 'function') return false;
       try {
-        var box = row && row.querySelector('[role=textbox][contenteditable]');
+        const box = row && row.querySelector('[role=textbox][contenteditable]');
         if (!box) return false;
-        var dt = new win.DataTransfer();
-        for (var i = 0; i < files.length; i++) dt.items.add(files[i]);
+        const dt = new win.DataTransfer();
+        for (let i = 0; i < files.length; i++) dt.items.add(files[i]);
         if (typeof box.focus === 'function') box.focus();
         box.dispatchEvent(new win.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
         return true;
@@ -48,7 +47,7 @@
     }
 
     function hiddenInput() {
-      var input = doc.querySelector('input[' + INPUT_MARK + ']');
+      let input = doc.querySelector('input[' + INPUT_MARK + ']');
       if (input) return input;
       input = doc.createElement('input');
       input.type = 'file';
@@ -57,8 +56,8 @@
       input.setAttribute('capture', 'environment');
       input.style.display = 'none';
       input.addEventListener('change', function () {
-        var cam = doc.querySelector('[' + MARK + ']');
-        var files = input.files ? Array.prototype.slice.call(input.files) : [];
+        const cam = doc.querySelector('[' + MARK + ']');
+        const files = input.files ? Array.from(input.files) : [];
         if (files.length) pasteFiles(files, cam && cam.parentNode);
         try { input.value = ''; } catch (e) {}
       });
@@ -67,9 +66,9 @@
     }
 
     function openCamera() {
-      var cam = doc.querySelector('[' + MARK + ']');
-      var row = cam && cam.parentNode;
-      var input = row && row.querySelector('input[type=file]');
+      const cam = doc.querySelector('[' + MARK + ']');
+      const row = cam && cam.parentNode;
+      const input = row && row.querySelector('input[type=file]');
       if (input) {
         input.setAttribute('capture', 'environment');
         try { input.click(); } finally { input.removeAttribute('capture'); }
@@ -81,8 +80,8 @@
     }
 
     function makeButton() {
-      var label = cameraLabel(doc);
-      var b = doc.createElement('div');
+      const label = cameraLabel(doc);
+      const b = doc.createElement('div');
       b.setAttribute('role', 'button');
       b.setAttribute('tabindex', '0');
       b.setAttribute(MARK, '1');
@@ -101,12 +100,12 @@
     function scan() {
       if (!doc.body || !doc.documentElement) return;
       if (doc.documentElement.getAttribute('data-onlydm-page') !== 'thread') return;
-      var boxes = doc.querySelectorAll('[role=textbox][contenteditable]');
-      for (var i = 0; i < boxes.length; i++) {
-        var col = boxes[i].parentNode;
-        var row = col && col.parentNode;
+      const boxes = doc.querySelectorAll('[role=textbox][contenteditable]');
+      for (let i = 0; i < boxes.length; i++) {
+        const col = boxes[i].parentNode;
+        const row = col && col.parentNode;
         if (!row || row === doc.body) continue;
-        var existing = row.querySelector(':scope > [' + MARK + ']');
+        const existing = row.querySelector(':scope > [' + MARK + ']');
         if (existing && row.firstElementChild === existing) continue;
         ensureStyle();
         if (existing) row.removeChild(existing);
@@ -114,7 +113,7 @@
       }
     }
 
-    var timer = null;
+    let timer = null;
     function schedule() {
       if (timer) return;
       timer = win.setTimeout(function () { timer = null; scan(); }, 200);
@@ -130,7 +129,7 @@
     return ns;
   }
 
-  var api = { install: install };
+  const api = { install: install };
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
