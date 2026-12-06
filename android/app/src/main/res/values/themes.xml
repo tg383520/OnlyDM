@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DeviceDefault.DayNight는 API 29+라 minSdk 26에서는 values/·values-night/로 나눈다. -->
+    <style name="Theme.OnlyDM" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_bg</item>
+    </style>
+</resources>

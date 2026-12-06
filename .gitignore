@@ -1,0 +1,12 @@
+.work/
+node_modules/
+android/local.properties
+android/build/
+android/app/build/
+android/.gradle/
+android/.kotlin/
+
+# 서명 키·비밀번호는 저장소 밖(~/.onlydm)에 둔다
+keystore.properties*
+*.jks
+*.keystore
