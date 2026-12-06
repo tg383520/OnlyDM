@@ -4,14 +4,18 @@ OnlyDM은 인스타그램 웹(instagram.com)을 DM 중심으로 감싼 안드로
 
 공식 앱이 아닙니다. Meta와는 관련이 없습니다.
 
+**[⬇ OnlyDM APK 다운로드](https://github.com/tg383520/OnlyDM/releases/latest/download/OnlyDM.apk)**
+
 ## 다운로드
 
-[GitHub Releases](https://github.com/tg383520/OnlyDM/releases)에서 `OnlyDM-1.0.0.apk`를 받으세요.
+[OnlyDM APK 다운로드](https://github.com/tg383520/OnlyDM/releases/latest/download/OnlyDM.apk)를 누르면 최신 버전이 바로 받아집니다.
+
+지난 버전과 변경 내용은 [릴리스 목록](https://github.com/tg383520/OnlyDM/releases)에서 볼 수 있습니다.
 
 ## 설치
 
-1. Android 8.0 이상 폰이 필요합니다.
-2. 받은 APK를 엽니다.
+1. Android 8.0 이상 폰에서 위 [다운로드 링크](https://github.com/tg383520/OnlyDM/releases/latest/download/OnlyDM.apk)를 눌러 `OnlyDM.apk`를 받습니다.
+2. 받은 `OnlyDM.apk`를 엽니다.
 3. 막히면 "출처를 알 수 없는 앱 설치"를 허용하세요. 브라우저나 파일 앱에 대해 허용하면 됩니다.
 4. 설치를 마치고 OnlyDM을 엽니다.
 
