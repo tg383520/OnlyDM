@@ -252,3 +252,35 @@ test('T39: 받은편지함 규칙은 계정 전환 시트·라디오·계정 추
   }
   assert.ok(!/presentation|radio|h1/i.test(css));
 });
+
+test('T106 closeOverlay: 알림 권한 하위 화면이면 설정 화면으로만 돌아가고, 설정 화면이면 닫는다', () => {
+  const { JSDOM } = require('jsdom');
+  const win = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://www.instagram.com/direct/inbox/' }).window;
+  win.__onlydm = {};
+  require('./hide').install(win);
+  const d = win.document.createElement('div');
+  d.id = 'onlydm-settings-dialog';
+  d.setAttribute('data-onlydm-sub', 'perm');
+  const back = win.document.createElement('button');
+  back.setAttribute('data-onlydm-sub-back', '1');
+  let clicks = 0;
+  back.addEventListener('click', () => { clicks++; d.removeAttribute('data-onlydm-sub'); });
+  d.appendChild(back);
+  win.document.body.appendChild(d);
+  assert.strictEqual(win.__onlydm.closeOverlay(), true);
+  assert.strictEqual(clicks, 1);
+  assert.ok(win.document.getElementById('onlydm-settings-dialog'));
+  assert.strictEqual(win.__onlydm.closeOverlay(), true);
+  assert.ok(!win.document.getElementById('onlydm-settings-dialog'));
+});
+
+test('T118 closeOverlay: 첫 설정 마법사가 있으면 마법사 뒤로 규칙이 먼저 쓰인다', () => {
+  const { JSDOM } = require('jsdom');
+  const win = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://www.instagram.com/direct/inbox/' }).window;
+  win.__onlydm = {};
+  require('./hide').install(win);
+  let calls = 0;
+  win.__onlydm.wizardBack = () => { calls++; return true; };
+  assert.strictEqual(win.__onlydm.closeOverlay(), true);
+  assert.strictEqual(calls, 1);
+});

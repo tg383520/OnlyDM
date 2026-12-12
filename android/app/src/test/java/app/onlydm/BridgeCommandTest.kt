@@ -8,9 +8,18 @@ class BridgeCommandTest {
     @Test fun status() = assertEquals(Command.Status, BridgeCommand.parse("""{"cmd":"status"}"""))
 
     @Test fun openTargets() {
-        for (t in listOf("listener", "appNotif", "chromeChannel", "chromeInstagram", "batteryApp", "batteryChrome", "appInfo")) {
+        for (t in listOf("listener", "appNotif", "chromeChannel", "chromeInstagram", "batteryApp", "batteryChrome", "appInfo", "update")) {
             assertEquals(Command.Open(t), BridgeCommand.parse("""{"cmd":"open","target":"$t"}"""))
         }
+    }
+
+    @Test fun skipUpdate() {
+        assertEquals(Command.SkipUpdate("v1.2.3"), BridgeCommand.parse("""{"cmd":"skipUpdate","version":"v1.2.3"}"""))
+        assertEquals(Command.SkipUpdate("1.0"), BridgeCommand.parse("""{"cmd":"skipUpdate","version":" 1.0 "}"""))
+        assertNull(BridgeCommand.parse("""{"cmd":"skipUpdate"}"""))
+        assertNull(BridgeCommand.parse("""{"cmd":"skipUpdate","version":"latest"}"""))
+        assertNull(BridgeCommand.parse("""{"cmd":"skipUpdate","version":""}"""))
+        assertNull(BridgeCommand.parse("""{"cmd":"skipUpdate","version":5}"""))
     }
 
     @Test fun setupDone() {
@@ -20,6 +29,22 @@ class BridgeCommandTest {
     @Test fun setNotify() {
         assertEquals(Command.SetNotify(true), BridgeCommand.parse("""{"cmd":"setNotify","on":true}"""))
         assertEquals(Command.SetNotify(false), BridgeCommand.parse("""{"cmd":"setNotify","on":false}"""))
+    }
+
+    @Test fun storyOn() {
+        assertEquals(Command.StoryOn, BridgeCommand.parse("""{"cmd":"storyOn"}"""))
+    }
+
+    @Test fun setNotifyMode() {
+        assertEquals(Command.SetNotifyMode("simple"), BridgeCommand.parse("""{"cmd":"setNotifyMode","mode":"simple"}"""))
+        assertEquals(Command.SetNotifyMode("detailed"), BridgeCommand.parse("""{"cmd":"setNotifyMode","mode":"detailed"}"""))
+        assertNull(BridgeCommand.parse("""{"cmd":"setNotifyMode"}"""))
+        assertNull(BridgeCommand.parse("""{"cmd":"setNotifyMode","mode":null}"""))
+        assertNull(BridgeCommand.parse("""{"cmd":"setNotifyMode","mode":""}"""))
+        assertNull(BridgeCommand.parse("""{"cmd":"setNotifyMode","mode":"other"}"""))
+        assertNull(BridgeCommand.parse("""{"cmd":"setNotifyMode","mode":"SIMPLE"}"""))
+        assertNull(BridgeCommand.parse("""{"cmd":"setNotifyMode","mode":1}"""))
+        assertNull(BridgeCommand.parse("""{"cmd":"setNotifyMode","mode":true}"""))
     }
 
     @Test fun ignoresUnknownOrMalformed() {

@@ -1,8 +1,22 @@
 package app.onlydm
 
-// 순수 Kotlin: 웹뷰 복구·주소 규칙의 결정 로직. 이름·본문은 로그에 남기지 않는다.
+// 순수 Kotlin: 대화 열기·웹뷰 복구·주소 규칙의 결정 로직. 이름·본문은 로그에 남기지 않는다.
 object LookupPlan {
     const val INBOX_URL = "https://www.instagram.com/direct/inbox/"
+
+    enum class Dispatch { OPEN, LOAD_START, WAIT_FREE, WAIT_RETRY, GIVE_UP }
+
+    const val MAX_TRIES = 10
+    const val INBOX_WAIT_CAP_MS = 15000L
+
+    // 누르기 재시도 판단. tries는 지금까지 소비한 횟수. 주소가 받은편지함인데 표식이 아직이면 횟수를 쓰지 않고 총 15초까지 기다린다.
+    fun dispatchDecision(pageIsInbox: Boolean, urlIsInbox: Boolean, tries: Int, elapsedMs: Long): Dispatch = when {
+        pageIsInbox -> Dispatch.OPEN
+        urlIsInbox -> if (elapsedMs < INBOX_WAIT_CAP_MS) Dispatch.WAIT_FREE else Dispatch.GIVE_UP
+        tries >= MAX_TRIES -> Dispatch.GIVE_UP
+        tries == 0 -> Dispatch.LOAD_START
+        else -> Dispatch.WAIT_RETRY
+    }
 
     enum class Recovery { RELOAD, SKIP }
 
@@ -13,9 +27,7 @@ object LookupPlan {
         if (isCurrent && !activityDestroyed && recoveries < MAX_RECOVERIES) Recovery.RELOAD else Recovery.SKIP
 
     // 웹뷰가 직접 여는 인스타 호스트.
-    val INSTAGRAM_HOSTS = setOf(
-        "instagram.com", "www.instagram.com", "m.instagram.com", "accountscenter.instagram.com"
-    )
+    val INSTAGRAM_HOSTS = HostPolicy.INSTAGRAM_HOSTS
 
     // 메인 프레임 이동이 인스타 호스트의 http:// 이면 https 주소(포트·사용자 정보는 버린다), 아니면 null.
     fun httpsUpgrade(url: String?): String? {
@@ -24,7 +36,7 @@ object LookupPlan {
         val rest = u.substring(7)
         val end = rest.indexOfFirst { it == '/' || it == '?' || it == '#' }.let { if (it < 0) rest.length else it }
         val host = rest.substring(0, end).substringAfterLast('@').substringBefore(':').lowercase()
-        if (host !in INSTAGRAM_HOSTS) return null
+        if (!HostPolicy.isInstagramHost(host)) return null
         return "https://" + host + rest.substring(end)
     }
 

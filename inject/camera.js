@@ -113,15 +113,9 @@
       }
     }
 
-    let timer = null;
-    function schedule() {
-      if (timer) return;
-      timer = win.setTimeout(function () { timer = null; scan(); }, 200);
-    }
+    const schedule = U.debounce(win, scan, 200);
 
-    if (typeof win.MutationObserver === 'function' && doc.documentElement) {
-      new win.MutationObserver(schedule).observe(doc.documentElement, { childList: true, subtree: true });
-    }
+    U.observeDom(win, doc.documentElement, schedule);
     schedule();
 
     ns.scanCamera = scan;

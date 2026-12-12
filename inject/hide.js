@@ -202,8 +202,18 @@
     }
 
     function closeOverlay() {
+      // 새 버전 알림 시트가 열려 있으면 '나중에'와 같게 닫는다.
+      if (ns.updateBack && ns.updateBack()) return true;
+      // 첫 설정 마법사가 맨 위에 있다(작동 방식 창 → 마법사 뒤로 순서).
+      if (ns.wizardBack && ns.wizardBack()) return true;
       var sd = doc.getElementById('onlydm-settings-dialog');
-      if (sd && sd.parentNode) { sd.parentNode.removeChild(sd); return true; }
+      if (sd && sd.parentNode) {
+        // 알림 권한 하위 화면이 열려 있으면 설정 화면으로만 돌아간다.
+        var sb = sd.hasAttribute('data-onlydm-sub') ? sd.querySelector('[data-onlydm-sub-back]') : null;
+        if (sb) { sb.click(); return true; }
+        sd.parentNode.removeChild(sd);
+        return true;
+      }
       if (closeViewer()) return true;
       for (var i = 0; i < lockedBoxes.length; i++) {
         var box = lockedBoxes[i];
@@ -231,11 +241,7 @@
       return false;
     }
 
-    var timer = null;
-    function schedule() {
-      if (timer) return;
-      timer = win.setTimeout(function () { timer = null; attachStyle(); scan(); }, 200);
-    }
+    var schedule = U.debounce(win, function () { attachStyle(); scan(); }, 200);
 
     // 주소 변경 갱신
     U.onNav(win, function () { updatePage(); schedule(); });
@@ -245,9 +251,7 @@
     if (!doc.head || doc.readyState === 'loading') {
       doc.addEventListener('DOMContentLoaded', function () { attachStyle(); updatePage(); scan(); }, { once: true });
     }
-    if (typeof win.MutationObserver === 'function' && doc.documentElement) {
-      new win.MutationObserver(schedule).observe(doc.documentElement, { childList: true, subtree: true });
-    }
+    U.observeDom(win, doc.documentElement, schedule);
     schedule();
 
     ns.closeOverlay = closeOverlay;

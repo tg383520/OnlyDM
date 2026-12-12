@@ -5,7 +5,7 @@ object MicPermission {
     enum class Decision { GRANT, ASK, DENY }
 
     const val AUDIO_CAPTURE = "android.webkit.resource.AUDIO_CAPTURE" // PermissionRequest.RESOURCE_AUDIO_CAPTURE
-    private const val ORIGIN = "https://www.instagram.com"
+    private const val ORIGIN = HostPolicy.WWW_ORIGIN
 
     fun decide(origin: String?, resources: Array<String>?, recordAudioGranted: Boolean): Decision {
         if (origin != ORIGIN && origin != "$ORIGIN/") return Decision.DENY

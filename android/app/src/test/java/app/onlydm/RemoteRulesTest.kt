@@ -67,6 +67,19 @@ class RemoteRulesTest {
     }
 
     @Test
+    fun storyLabelKeysAreStrings() {
+        assertTrue(RemoteRules.isValidShape("""{"storyLabel":"x","storyUnseen":"y"}"""))
+        assertFalse(RemoteRules.isValidShape("""{"storyLabel":["x"]}"""))
+        assertFalse(RemoteRules.isValidShape("""{"storyUnseen":1}"""))
+    }
+
+    @Test
+    fun storyItemIsAllowedKey() {
+        assertTrue(RemoteRules.isValidShape("""{"storyItem":"p.x"}"""))
+        assertFalse(RemoteRules.isValidShape("""{"storyItem":["p.x"]}"""))
+    }
+
+    @Test
     fun storyTrayIsAllowedKey() {
         assertTrue(RemoteRules.isValidShape("""{"storyTray":"ul.x"}"""))
         assertFalse(RemoteRules.isValidShape("""{"storyTray":["ul.x"]}"""))

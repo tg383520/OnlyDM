@@ -7,6 +7,28 @@ import android.net.Uri
 import android.os.Build
 import android.util.Log
 
+internal enum class BatteryStep { REQUEST, LIST, APP_INFO }
+
+// 이미 배터리 최적화 제외면 요청 화면이 바로 닫히므로 앱 정보를 먼저 연다.
+internal fun batteryAppOrder(alreadyIgnoring: Boolean): List<BatteryStep> =
+    if (alreadyIgnoring) listOf(BatteryStep.APP_INFO, BatteryStep.REQUEST, BatteryStep.LIST)
+    else listOf(BatteryStep.REQUEST, BatteryStep.LIST, BatteryStep.APP_INFO)
+
+// 설정 명령이 저장할 값 하나와, 알림을 모두 지울지 여부(순수 판단).
+internal sealed class SettingsEdit {
+    data class Bool(val key: String, val value: Boolean, val cancelAll: Boolean = false) : SettingsEdit()
+    data class Str(val key: String, val value: String, val cancelAll: Boolean) : SettingsEdit()
+}
+
+// prevMode: 저장돼 있던 알림 모드(파싱된 값). 설정 명령이 아니면 null.
+internal fun settingsEditFor(cmd: Command, prevMode: String): SettingsEdit? = when (cmd) {
+    is Command.SetNotify -> SettingsEdit.Bool(DmListenerService.KEY_ENABLED, cmd.on)
+    is Command.SetNotifyMode ->
+        SettingsEdit.Str(DmListenerService.KEY_NOTIFY_MODE, cmd.mode, prevMode != cmd.mode)
+    is Command.SetupDone -> SettingsEdit.Bool(DmListenerService.KEY_SETUP_DONE, true)
+    else -> null
+}
+
 // 설정 화면(주입 스크립트)이 묻는 알림 상태와, 눌렀을 때 여는 시스템 설정 화면.
 internal class NotifySettings(private val activity: Activity) {
 
@@ -30,6 +52,7 @@ internal class NotifySettings(private val activity: Activity) {
         val nm = notifManager()
         return org.json.JSONObject()
             .put("notifyEnabled", prefs.getBoolean(DmListenerService.KEY_ENABLED, true))
+            .put("notifyMode", DmNotifLogic.parseNotifyMode(prefs.getString(DmListenerService.KEY_NOTIFY_MODE, null)))
             .put("listenerGranted", listenerGranted())
             .put("appNotifGranted", nm.areNotificationsEnabled())
             .put("chromeChannelSeen", prefs.getString(DmListenerService.KEY_CHANNEL, null) != null)
@@ -38,6 +61,24 @@ internal class NotifySettings(private val activity: Activity) {
             .put("setupDone", prefs.getBoolean(DmListenerService.KEY_SETUP_DONE, false))
             .put("chromeLastSeen", prefs.getLong(DmListenerService.KEY_LAST_SEEN, 0L))
             .toString()
+    }
+
+    // SetNotify·SetNotifyMode·SetupDone을 저장하고, 모드가 바뀌면 알림을 모두 지운다.
+    fun apply(cmd: Command) {
+        val prefs = activity.getSharedPreferences(DmListenerService.PREFS, Context.MODE_PRIVATE)
+        val prev = DmNotifLogic.parseNotifyMode(prefs.getString(DmListenerService.KEY_NOTIFY_MODE, null))
+        val edit = settingsEditFor(cmd, prev) ?: return
+        val ed = prefs.edit()
+        when (edit) {
+            is SettingsEdit.Bool -> ed.putBoolean(edit.key, edit.value)
+            is SettingsEdit.Str -> ed.putString(edit.key, edit.value)
+        }
+        ed.apply()
+        val cancel = when (edit) {
+            is SettingsEdit.Bool -> edit.cancelAll
+            is SettingsEdit.Str -> edit.cancelAll
+        }
+        if (cancel) DmListenerService.cancelAll(activity)
     }
 
     private fun tryStart(vararg intents: Intent) {
@@ -111,13 +152,19 @@ internal class NotifySettings(private val activity: Activity) {
                 return
             }
             "batteryApp" -> {
-                tryStart(
-                    Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                        .setData(Uri.parse("package:$packageName")),
-                    Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
-                    Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                        .setData(Uri.parse("package:$packageName"))
-                )
+                val intents = batteryAppOrder(ignoringBattery(packageName)).map {
+                    when (it) {
+                        BatteryStep.REQUEST ->
+                            Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                                .setData(Uri.parse("package:$packageName"))
+                        BatteryStep.LIST ->
+                            Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                        BatteryStep.APP_INFO ->
+                            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                .setData(Uri.parse("package:$packageName"))
+                    }
+                }
+                tryStart(*intents.toTypedArray())
                 return
             }
             "appInfo" -> Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)

@@ -54,11 +54,18 @@ class MainActivity : Activity() {
     private var detachedUrl: String? = null
     private var stoppedAt = 0L
     private val detachRunnable = Runnable { detachWebView() }
+    private var appVisible = false
+    private val stories by lazy {
+        StoryCoordinator(
+            this, container, { webView }, { detached }, { isDestroyed }, { webViewDestroyed }, { appVisible }, PAGE_STATE_JS
+        )
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         NotifDiag.boot(this)
+        nav.initFrom(intent)
         container = FrameLayout(this)
         setContentView(container)
         setupInsets(container)
@@ -76,7 +83,7 @@ class MainActivity : Activity() {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb)
         }
 
-        if (savedInstanceState == null) {
+        if (savedInstanceState == null || nav.pendingChat != null) {
             webView.loadUrl(START_URL)
         } else if (webView.restoreState(savedInstanceState) == null) {
             webView.loadUrl(START_URL)
@@ -86,6 +93,7 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         NotifDiag.log(this, "app", mapOf("e" to "visible"))
+        appVisible = true
         handler.removeCallbacks(detachRunnable)
         if (detached) attachWebView()
     }
@@ -93,6 +101,8 @@ class MainActivity : Activity() {
     override fun onStop() {
         super.onStop()
         NotifDiag.log(this, "app", mapOf("e" to "hidden"))
+        appVisible = false
+        stories.stop()
         DmListenerService.setViewing(this, null)
         stoppedAt = android.os.SystemClock.elapsedRealtime()
         handler.removeCallbacks(detachRunnable)
@@ -116,6 +126,7 @@ class MainActivity : Activity() {
     private fun attachWebView() {
         detached = false
         NotifDiag.log(this, "web", mapOf("e" to "reattach"))
+        nav.restartWait()
         webView.loadUrl(BackgroundDetach.restoreUrl(detachedUrl))
         detachedUrl = null
     }
@@ -142,6 +153,11 @@ class MainActivity : Activity() {
         }
 
         RemoteRules.refreshOnce(this)
+        UpdateCheck.checkOnce(this) {
+            runOnUiThread {
+                if (pageLoaded && !detached && !isDestroyed && !webViewDestroyed) pushUpdate(webView)
+            }
+        }
         documentStartInstalled = installDocumentStart()
         installBridge()
 
@@ -160,6 +176,7 @@ class MainActivity : Activity() {
                 view.evaluateJavascript(CHECK_JS) { raw ->
                     if (raw == "\"block\"") view.evaluateJavascript(REVERT_JS, null)
                 }
+                stories.maybeRead()
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
@@ -167,7 +184,12 @@ class MainActivity : Activity() {
                 if (detached) return
                 if (!documentStartInstalled) injectScripts(view)
                 syncBackground()
+                nav.resetTries()
                 renderRecoveries = 0
+                nav.dispatchPendingChat()
+                stories.maybeRead()
+                pageLoaded = true
+                pushUpdate(view)
             }
 
             // 렌더러가 죽어도 앱은 죽지 않는다. 죽은 웹뷰를 버리고 새 웹뷰로 DM 목록을 다시 연다.
@@ -329,6 +351,12 @@ class MainActivity : Activity() {
         container.requestApplyInsets()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        nav.onNewIntent(intent)
+    }
+
     private fun syncBackground() {
         webView.evaluateJavascript(BG_JS) { raw ->
             val color = CssColor.parse(CssColor.unquote(raw)) ?: return@evaluateJavascript
@@ -349,6 +377,17 @@ class MainActivity : Activity() {
         DmListenerService.cancelGeneric(this)
         syncBackground()
         webView.evaluateJavascript(REFRESH_JS, null)
+        stories.maybeRead()
+    }
+
+    // 새 버전이 있으면 JSON 문자열 인자로 시트를 띄운다(페이지가 인박스를 기다리고, 열려 있으면 무시한다).
+    @Volatile private var pageLoaded = false
+
+    private fun pushUpdate(view: WebView) {
+        val json = UpdateCheck.pending(this) ?: return
+        view.evaluateJavascript(
+            "window.__onlydm&&window.__onlydm.showUpdate&&window.__onlydm.showUpdate(JSON.parse(${org.json.JSONObject.quote(json)}))", null
+        )
     }
 
     private fun installBridge() {
@@ -360,13 +399,13 @@ class MainActivity : Activity() {
                 if (!isMainFrame || sourceOrigin.toString() != BRIDGE_ORIGIN) return@addWebMessageListener
                 when (val cmd = BridgeCommand.parse(message.data)) {
                     is Command.Status -> replyProxy.postMessage(notifySettings.statusJson())
-                    is Command.Open -> notifySettings.open(cmd.target)
-                    is Command.SetNotify ->
-                        getSharedPreferences(DmListenerService.PREFS, MODE_PRIVATE).edit()
-                            .putBoolean(DmListenerService.KEY_ENABLED, cmd.on).apply()
-                    is Command.SetupDone ->
-                        getSharedPreferences(DmListenerService.PREFS, MODE_PRIVATE).edit()
-                            .putBoolean(DmListenerService.KEY_SETUP_DONE, true).apply()
+                    is Command.Open ->
+                        if (cmd.target == "update") runOnUiThread { openExternal(Uri.parse(UpdateCheck.APK_URL)) }
+                        else notifySettings.open(cmd.target)
+                    is Command.SkipUpdate -> UpdateCheck.skip(this, cmd.version)
+                    is Command.SetNotify, is Command.SetNotifyMode, is Command.SetupDone ->
+                        notifySettings.apply(cmd)
+                    is Command.StoryOn -> runOnUiThread { stories.maybeRead() }
                     is Command.Viewing -> DmListenerService.setViewing(this, cmd.chat)
                     null -> Unit
                 }
@@ -398,7 +437,7 @@ class MainActivity : Activity() {
             val u = uri.getQueryParameter("u") ?: return Uri.EMPTY
             return Uri.parse(u)
         }
-        if (host in INSTAGRAM_HOSTS) return null
+        if (HostPolicy.isInstagramHost(host)) return null
         return uri
     }
 
@@ -450,6 +489,7 @@ class MainActivity : Activity() {
         netCallback = null
         fileChooser.finish(null)
         finishMic(false)
+        stories.release()
         if (!webViewDestroyed) {
             (webView.parent as? android.view.ViewGroup)?.removeView(webView)
             webView.destroy()
@@ -475,13 +515,14 @@ class MainActivity : Activity() {
     companion object {
         private const val TAG = "OnlyDM"
         private const val REQ_MIC = 1303
-        private const val BRIDGE_ORIGIN = "https://www.instagram.com"
+        private const val BRIDGE_ORIGIN = HostPolicy.WWW_ORIGIN
         private const val REFRESH_JS =
             "window.__onlydm&&window.__onlydm.refreshNotifyStatus&&window.__onlydm.refreshNotifyStatus()"
         // 합치는 순서는 inject/bundle-order.json (assets)에 있고 inject/bundle.test.js가 같은 파일을 쓴다.
-        private val INSTAGRAM_HOSTS = LookupPlan.INSTAGRAM_HOSTS
-        private const val CHECK_JS = "window.__onlydm&&window.__onlydm.check?" +
+                private const val CHECK_JS = "window.__onlydm&&window.__onlydm.check?" +
             "window.__onlydm.check(location.href):'allow'"
+        private const val PAGE_STATE_JS = "(function(){var o=window.__onlydm;" +
+            "return (o&&o.getTraySetting?o.getTraySetting():'')+'|'+location.pathname})()"
         private const val REVERT_JS = "window.__onlydm&&window.__onlydm.revert&&window.__onlydm.revert()"
         private const val BG_JS = "(function(){var b=document.body;var c=b?getComputedStyle(b).backgroundColor:'';" +
             "if(!c||c==='rgba(0, 0, 0, 0)'||c==='transparent'){c=getComputedStyle(document.documentElement).backgroundColor;}return c;})()"

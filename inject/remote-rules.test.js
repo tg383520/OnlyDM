@@ -79,3 +79,18 @@ test('빈 규칙 {}은 통과하고 내장 규칙을 그대로 쓴다', () => {
   assert.deepStrictEqual(v(file), {});
   assert.deepStrictEqual(sharecard.withRemote(v(file)), JSON.parse(JSON.stringify(sharecard.RULES)));
 });
+
+test('sel 값에 , \\ /* */ 가 있으면 그 키를 버린다', () => {
+  for (const bad of ['a, b', 'a[x="\\"]', 'a/*x', 'a*/b', 'a /* c */ b']) {
+    assert.deepStrictEqual(v({ shareReel: bad, textPostKo: '글' }), { textPostKo: '글' }, bad);
+  }
+});
+
+test('내장 RULES 선택자는 새 검증을 통과한다(쉼표 목록은 항목별로 검사)', () => {
+  const R = sharecard.RULES;
+  const sels = [R.article, R.post, R.story];
+  // 내장 reel은 쉼표로 이은 두 선택자라 항목별로 나눠 검사한다(원격 값은 단일 선택자만 허용).
+  R.reel.split(/,\s*(?=svg)/).forEach((s) => sels.push(s));
+  assert.ok(sels.length > 4);
+  for (const s of sels) assert.deepStrictEqual(v({ shareArticle: s }), { shareArticle: s }, s);
+});

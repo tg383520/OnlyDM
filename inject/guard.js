@@ -79,7 +79,11 @@
         const lp = new win.URL(last, cur).pathname;
         afterAuth = AUTH_RE.test(lp);
       } catch (e) { /* 무시 */ }
-      if (afterAuth || win.location.pathname === '/') {
+      // 스토리를 보다가 막힌 주소(추천·광고·프로필·피드)로 가면 DM 목록으로 돌아간다.
+      let fromStories = false;
+      try { fromStories = /^\/stories\//.test(new win.URL(last, cur).pathname); } catch (e) { /* 무시 */ }
+      if (fromStories && typeof ns.storyLeave === 'function' && ns.storyLeave()) return;
+      if (afterAuth || fromStories || win.location.pathname === '/') {
         goHome();
         return;
       }
@@ -182,6 +186,13 @@
         if (url != null && url !== '') {
           var abs;
           try { abs = new win.URL(String(url), win.location.href).href; } catch (e) { abs = null; }
+          // 스토리 화면에서 스토리 밖(피드·프로필)으로 가려 하면 다음 사람 넘기기 담당이 처리한다.
+          if (abs && /^\/stories\//.test(win.location.pathname) && typeof ns.storyLeave === 'function') {
+            var ap = null;
+            try { ap = new win.URL(abs); } catch (e) { /* 무시 */ }
+            if (ap && ap.origin === win.location.origin && !/^\/stories\//.test(ap.pathname) &&
+                ap.pathname.indexOf('/direct/') !== 0 && ns.storyLeave()) return;
+          }
           if (abs && verdict(abs) === 'block') { revert(); return; }
           if (abs && landsOffInbox(abs)) { goHome(); return; }
           var r = orig.apply(this, arguments);

@@ -15,6 +15,21 @@ class LookupPlanTest {
         assertEquals(LookupPlan.Recovery.SKIP, LookupPlan.renderGoneAction(true, true, 0))
     }
 
+    @Test fun dispatchOpensWhenInbox() {
+        assertEquals(LookupPlan.Dispatch.OPEN, LookupPlan.dispatchDecision(true, true, 3, 99999))
+    }
+
+    @Test fun dispatchWaitsFreeOnInboxUrlUntilCap() {
+        assertEquals(LookupPlan.Dispatch.WAIT_FREE, LookupPlan.dispatchDecision(false, true, 10, 14999))
+        assertEquals(LookupPlan.Dispatch.GIVE_UP, LookupPlan.dispatchDecision(false, true, 0, 15000))
+    }
+
+    @Test fun dispatchOffInboxLoadsThenRetriesThenGivesUp() {
+        assertEquals(LookupPlan.Dispatch.LOAD_START, LookupPlan.dispatchDecision(false, false, 0, 0))
+        assertEquals(LookupPlan.Dispatch.WAIT_RETRY, LookupPlan.dispatchDecision(false, false, 1, 500))
+        assertEquals(LookupPlan.Dispatch.GIVE_UP, LookupPlan.dispatchDecision(false, false, 10, 5000))
+    }
+
     @Test fun errorScreenOnlyForMainFrame() {
         assertTrue(LookupPlan.showErrorScreen(true))
         assertFalse(LookupPlan.showErrorScreen(false))

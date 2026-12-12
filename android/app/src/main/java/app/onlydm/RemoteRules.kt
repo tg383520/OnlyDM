@@ -25,7 +25,7 @@ object RemoteRules {
     // inject/remote-rules.js의 허용 키와 같게 둔다.
     private val STRING_KEYS = setOf(
         "shareArticle", "shareReel", "sharePost", "textReelKo", "textReelEn", "textPostKo", "textPostEn",
-        "storyTray"
+        "storyTray", "storyItem", "storyLabel", "storyUnseen"
     )
     private val LIST_KEYS = setOf("closeLabels", "backLabels")
 

@@ -10,10 +10,7 @@ import androidx.webkit.WebViewFeature
 object InjectBundle {
     private const val TAG = "OnlyDM"
 
-    val ALLOWED_ORIGINS = setOf(
-        "https://www.instagram.com", "https://instagram.com", "https://m.instagram.com",
-        "https://accountscenter.instagram.com"
-    )
+    val ALLOWED_ORIGINS = HostPolicy.ALLOWED_ORIGINS
 
     @Volatile private var cached: String? = null
 

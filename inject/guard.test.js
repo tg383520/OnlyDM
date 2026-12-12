@@ -288,3 +288,17 @@ test('T72 JS 되돌리기는 인스타 http:// 주소를 https:// 로 연다', (
   win.history.pushState({}, '', '/explore/');
   assert.deepStrictEqual(calls, ['https://www.instagram.com/direct/t/1/']);
 });
+
+test('T103: 스토리 보다가 막힌 주소로 가면 /direct/inbox/ 로 돌아간다', () => {
+  const { win, calls } = setup('/direct/inbox/');
+  win.history.pushState({}, '', '/stories/abc/');
+  assert.strictEqual(win.location.pathname, '/stories/abc/');
+  assert.deepStrictEqual(calls, []);
+  win.history.pushState({}, '', '/explore/');
+  assert.deepStrictEqual(calls, ['/direct/inbox/']);
+});
+
+test('T103: DM 목록을 거치지 않은 스토리 주소는 되돌림', () => {
+  const { calls } = setup('/stories/abc/');
+  assert.deepStrictEqual(calls, ['/direct/inbox/']);
+});

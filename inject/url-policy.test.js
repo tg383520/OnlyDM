@@ -124,3 +124,19 @@ test('T72 toHttps: 인스타 호스트 http:// 는 https:// 로', () => {
   assert.strictEqual(toHttps('http://l.instagram.com/?u=x'), 'http://l.instagram.com/?u=x');
   assert.strictEqual(toHttps(null), null);
 });
+test('T103: 스토리 주소는 DM 목록·스토리 보기 중에서만 허용', () => {
+  const DM = B + '/direct/inbox/';
+  assert.strictEqual(decide(B + '/stories/abc/', DM), 'allow');
+  assert.strictEqual(decide(B + '/stories/abc/123/', B + '/stories/xyz/'), 'allow');
+  assert.strictEqual(decide(B + '/stories/abc/'), 'block');
+  assert.strictEqual(decide(B + '/stories/abc/', B + '/explore/'), 'block');
+  assert.strictEqual(decide(B + '/stories/', DM), 'block');
+  assert.strictEqual(decide(B + '/stories/highlights/1/', DM), 'block');
+  // 스토리 안에서 추천·광고·프로필·피드로 가는 것은 막힌다
+  assert.strictEqual(decide(B + '/', B + '/stories/abc/'), 'block');
+  assert.strictEqual(decide(B + '/explore/', B + '/stories/abc/'), 'block');
+  assert.strictEqual(decide(B + '/reel/a/', B + '/stories/abc/'), 'block');
+  assert.strictEqual(decide(B + '/p/a/', B + '/stories/abc/'), 'block');
+  assert.strictEqual(decide(B + '/someone/p/a/', B + '/stories/abc/'), 'block');
+  assert.strictEqual(decide(B + '/someone/a/b/', B + '/stories/abc/'), 'block');
+});

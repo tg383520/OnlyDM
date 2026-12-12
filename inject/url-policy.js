@@ -34,6 +34,11 @@
     return !!(p && p.path && p.path.indexOf('/direct/') === 0);
   }
 
+  function prevIsStories(prevUrl) {
+    var p = parse(prevUrl);
+    return !!(p && p.path && p.path.indexOf('/stories/') === 0);
+  }
+
   function decide(url, prevUrl) {
     var u = parse(url);
     if (!u) return 'block';
@@ -47,6 +52,11 @@
     if (segs.length === 0) return 'block';
     var first = segs[0].toLowerCase();
     if (first === 'direct' || first === 'accounts' || first === 'challenge' || first.indexOf('two_factor') === 0) return 'allow';
+    if (first === 'stories') {
+      // /stories/<아이디>/(<번호>/) 는 우리 스토리 줄(DM 목록)에서 시작했거나 스토리를 보는 중일 때만 허용
+      if (segs.length < 2 || segs.length > 3 || segs[1].toLowerCase() === 'highlights') return 'block';
+      return prevIsDirect(prevUrl) || prevIsStories(prevUrl) ? 'allow' : 'block';
+    }
     if (SINGLE.indexOf(first) >= 0) {
       return segs.length >= 2 && prevIsDirect(prevUrl) ? 'allow' : 'block';
     }

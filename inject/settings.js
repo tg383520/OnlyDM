@@ -3,6 +3,8 @@
 
   var KEY = 'onlydm.sharePreview';
   var STORY_KEY = 'onlydm.showStories';
+  var TRAY_KEY = 'onlydm.tray';
+  var TRAY_ATTR = 'data-onlydm-tray';
   var STORY_ATTR = 'data-onlydm-story-show';
   var BTN_ID = 'onlydm-settings-button';
   var DLG_ID = 'onlydm-settings-dialog';
@@ -12,52 +14,96 @@
 
   var TEXT = {
     ko: {
-      settings: '설정', stories: '인스턴트 표시', preview: '공유된 릴스, 게시물 표시', close: '뒤로', secScreen: '화면', secNotify: '알림',
-      notify: '새 메시지 알림', open: '열기', verify: '확인하기', done: '설정됨', notDone: '안 됨',
-      checkListener: '알림 접근 허용', checkApp: 'OnlyDM 알림 권한', checkBatApp: 'OnlyDM 배터리 제한 해제', checkBatChrome: 'Chrome 배터리 제한 해제',
+      settings: '설정', stories: '인스턴트 표시', trayOff: '끔', trayInstant: '인스턴트', trayStory: '스토리', preview: '공유된 릴스, 게시물 표시', close: '뒤로', secScreen: '화면·기능', secNotify: '알림', secGuide: '안내', story: '스토리 표시', detailed: '자세한 알림 받기', perm: '알림 권한',
+      notify: '새 메시지 알림', open: '열기', verify: '확인하기', done: '설정됨', notDone: '설정 안 됨', confirmed: '확인됨', notConfirmed: '확인 안 됨', secBasic: '기본', permBack: '알림 권한 뒤로',
+      checkListener: '알림 접근 허용', checkApp: 'OnlyDM 알림 권한 허용', checkBatApp: 'OnlyDM 배터리 제한 해제', checkBatChrome: 'Chrome 배터리 제한 해제',
       checkChannel: 'Chrome 인스타 알림 무음', checkChrome: 'Chrome에서 인스타 로그인·알림 허용',
       firstNotif: '첫 알림이 오면 확인돼요', chromeGot: 'Chrome 알림 받음',
-      channelWait: '첫 알림이 온 뒤 여기서 바로 instagram.com 알림 설정이 열려요.',
-      guide: "Chrome 알림이 두 번 울리지 않게, 열리는 화면에서 instagram.com 항목을 '무음'으로 바꾸세요.",
       unavailable: '이 기기에서는 앱 설정 연결을 쓸 수 없어요',
       safeReason: '인스타 화면이 바뀌어 일부 기능을 잠시 껐어요.',
-      rewizard: '설정 안내 다시 보기', loginBack: '설정 안내로 돌아가기', wzTitle: '첫 설정', wzTitles: ['OnlyDM 알림 켜기', 'Chrome에서 인스타 알림 켜기'], checkYourself: '직접 확인하세요', wzPrev: '이전', wzNext: '다음', wzFinish: '완료', wzSkip: '건너뛰기',
-      wz1Desc: '새 메시지 알림을 받으려면 아래 항목을 차례로 허용하세요.',
-      wz1Restricted: "허용 항목이 회색으로 막혀 있으면 '앱 정보'를 열고 오른쪽 위 ⋮ → '제한된 설정 허용'을 누른 뒤 다시 시도하세요.",
-      wzAppInfo: '앱 정보 열기',
-      wz1Btn: '켜기',
-      wz2Desc: 'Chrome에서 인스타에 로그인하고 알림을 허용하세요.',
-      wz2Hint: "로그인하면 DM 화면이 열리고 알림 허용 창이 떠요. '허용'을 누르세요. 창이 없으면 주소창 왼쪽 아이콘 → 권한 → 알림 허용. 다 했으면 Chrome 탭을 닫고 돌아오세요. instagram.com 탭을 열어 두면 알림이 오지 않아요.",
-      secReliable: '더 안정적으로 받기',
-      wzDisplayNote: '인스턴트와 공유된 릴스·게시물은 설정(톱니바퀴) → 화면에서 끌 수 있어요.'
+      rewizard: '설정 안내 다시 보기', loginBack: '설정 안내로 돌아가기', wzTitle: '첫 설정', checkYourself: '직접 확인하세요', wzPrev: '이전', wzNext: '다음', wzFinish: '완료', wzSkip: '건너뛰기',
+      wzStart: '시작하기', wzClose: '닫기', wz1Title: '릴스 없이 오직 DM만', wz1Body: '기존의 인스타그램에서\n피드와 릴스는 숨기고 DM만 보여 줘요.',
+      wzHow: '작동방식 알아보기', wzMeta: 'OnlyDM은 Meta와 관련이 없어요.', howTitle: 'OnlyDM은 이렇게 작동해요',
+      howItems: [
+        ['인스타그램 웹을 그대로 열어요', '앱 안에서 instagram.com 모바일 웹을 열어요. 로그인도 인스타그램 웹에 직접 해요. OnlyDM에는 따로 서버가 없어요.'],
+        ['DM 말고는 가려요', '피드, 릴스, 탐색 화면을 숨기고 DM 화면만 보여 줘요.'],
+        ['알림은 Chrome을 거쳐 와요', 'OnlyDM은 스스로 인스타그램의 알림을 받을 방법이 없어서 Chrome을 통해 알림을 대신 받아와요. 그래서 Chrome에서 한 번 로그인하고 알림을 허용해야 해요.'],
+        ['알림이 늦을 때도 있어요', '웹 알림이라 화면이 꺼져 있으면 몇 분 늦게 올 수 있어요.'],
+        ['알림이 섞일 때도 있어요', '웹 알림에는 이름과 내용 없이 알림이 오는 경우도 있어서 서로 다른 사람이 보낸 알림이 섞일 수 있어요. 현재 자세한 알림보기 설정은 권장하지 않아요.']
+      ],
+      wz2Title: '화면 기능 설정', wz2Sub: '나중에 설정에서도 바꿀 수 있어요.', secTrayWz: 'DM 목록 위 화면 (하나만 고를 수 있어요)', secChatWz: '대화 안 화면',
+      storyNote: '데이터와 배터리를 더 써요.', shareNote: '끄면 짧은 안내 카드로 바뀌어요.',
+      wz3Title: '새 메시지 알림', wz3Toggle: '새 메시지 알림 받기',
+      wz3Steps: ['OnlyDM 알림 권한 허용', '알림 접근 허용', 'OnlyDM 배터리 제한 해제', 'Chrome에서 인스타 로그인·알림 허용'],
+      wz3Note: "알림 접근 권한이 나오지 않으면 앱 정보 → ⋮ → '제한된 설정 허용'을 눌러 주세요. 추가적인 권한 문제가 발생하면 기존 Chrome에서 인스타그램 로그아웃과 쿠키 삭제를 하고 다시 진행해 주세요.",
+      secReliable: '더 안정적으로 알림 받기',
+      info: '설명 보기',
+      tipInstant: '인스턴트와 스토리는 동시에 사용할 수 없어요.',
+      tipStory: '인스턴트와 스토리는 동시에 사용할 수 없어요. 스토리 기능을 사용하면 데이터와 배터리 사용량이 증가할 수 있어요.',
+      tipDetailed: '자세한 알림 받기를 사용하면 데이터와 배터리 사용량이 증가할 수 있어요. 일부 메시지는 자세하게 표시되지 않거나 다른 메시지와 섞일 수 있어요.',
+      tipBatChrome: '배터리 사용량이 증가할 수 있어요.',
+      tipChannel: '알림이 두 번 오는 경우에 설정해 주세요.'
     },
     en: {
-      settings: 'Settings', stories: 'Show instants', preview: 'Show shared reels and posts', close: 'Back', secScreen: 'Display', secNotify: 'Notifications',
-      notify: 'New message notifications', open: 'Open', verify: 'Check', done: 'Set', notDone: 'Not yet',
+      settings: 'Settings', stories: 'Show instants', trayOff: 'Off', trayInstant: 'Instant', trayStory: 'Story', preview: 'Show shared reels and posts', close: 'Back', secScreen: 'Display and features', secNotify: 'Notifications', secGuide: 'Guide', story: 'Show stories', detailed: 'Detailed notifications', perm: 'Notification permissions',
+      notify: 'New message notifications', open: 'Open', verify: 'Check', done: 'Set', notDone: 'Not set', confirmed: 'Confirmed', notConfirmed: 'Not confirmed', secBasic: 'Basics', permBack: 'Back to settings',
       checkListener: 'Allow notification access', checkApp: 'OnlyDM notification permission', checkBatApp: 'Release OnlyDM battery limit', checkBatChrome: 'Release Chrome battery limit',
       checkChannel: 'Chrome Instagram notifications silent', checkChrome: 'Log in to Instagram in Chrome and allow notifications',
       firstNotif: 'Confirmed after the first notification', chromeGot: 'Chrome notification received',
-      channelWait: 'After the first notification arrives, the instagram.com notification settings open right here.',
-      guide: "So Chrome does not sound twice, set instagram.com to 'Silent' on the screen that opens.",
       unavailable: 'App settings link is not available on this device',
       safeReason: 'Instagram changed its page, so some features are paused.',
-      rewizard: 'Show setup guide again', loginBack: 'Back to setup guide', wzTitle: 'First setup', wzTitles: ['Turn on OnlyDM alerts', 'Turn on Instagram alerts in Chrome'], checkYourself: 'Check it yourself', wzPrev: 'Previous', wzNext: 'Next', wzFinish: 'Done', wzSkip: 'Skip',
-      wz1Desc: 'To receive new message alerts, allow the items below one by one.',
-      wz1Restricted: "If the switch is greyed out, open 'App info', tap the top-right ⋮ and choose 'Allow restricted settings', then try again.",
-      wzAppInfo: 'Open app info',
-      wz1Btn: 'Turn on',
-      wz2Desc: 'Log in to Instagram in Chrome and allow notifications.',
-      wz2Hint: "After you log in, the DM screen opens and a notification permission prompt appears. Tap 'Allow'. If there is no prompt, tap the icon left of the address bar, then Permissions, then allow Notifications. When you are done, close the Chrome tab and come back. If an instagram.com tab stays open, notifications will not arrive.",
+      rewizard: 'Show setup guide again', loginBack: 'Back to setup guide', wzTitle: 'First setup', checkYourself: 'Check it yourself', wzPrev: 'Previous', wzNext: 'Next', wzFinish: 'Done', wzSkip: 'Skip',
+      wzStart: 'Get started', wzClose: 'Close', wz1Title: 'Only DMs, no Reels', wz1Body: 'On regular Instagram,\nOnlyDM hides the feed and Reels and shows only DMs.',
+      wzHow: 'How it works', wzMeta: 'OnlyDM is not affiliated with Meta.', howTitle: 'How OnlyDM works',
+      howItems: [
+        ['It opens Instagram web as it is', 'The app opens the instagram.com mobile web inside it. You log in directly on Instagram web. OnlyDM has no server of its own.'],
+        ['It hides everything except DMs', 'It hides the feed, Reels and Explore screens and shows only the DM screen.'],
+        ['Notifications come through Chrome', 'OnlyDM cannot receive Instagram notifications by itself, so it picks them up through Chrome. That is why you need to log in once in Chrome and allow notifications.'],
+        ['Notifications can be late', 'They are web notifications, so they may arrive a few minutes late while the screen is off.'],
+        ['Notifications can get mixed', 'Web notifications sometimes arrive without a name or content, so notifications from different people can get mixed. We do not recommend the detailed notifications setting for now.']
+      ],
+      wz2Title: 'Display features', wz2Sub: 'You can change these later in Settings.', secTrayWz: 'Screen above the DM list (pick one)', secChatWz: 'Inside a chat',
+      storyNote: 'Uses more data and battery.', shareNote: 'When off, it becomes a short notice card.',
+      wz3Title: 'New message alerts', wz3Toggle: 'Get new message alerts',
+      wz3Steps: ['Allow OnlyDM notification permission', 'Allow notification access', 'Release OnlyDM battery limit', 'Log in to Instagram in Chrome and allow notifications'],
+      wz3Note: "If the notification access option does not appear, tap App info > ⋮ > 'Allow restricted settings'. If you run into other permission problems, log out of Instagram and clear cookies in your existing Chrome, then try again.",
       secReliable: 'For more reliable alerts',
-      wzDisplayNote: 'You can turn off instants and shared reels and posts in Settings (gear) > Display.'
+      info: 'Show explanation',
+      tipInstant: 'Instants and stories cannot be used at the same time.',
+      tipStory: 'Instants and stories cannot be used at the same time. Using stories can increase data and battery usage.',
+      tipDetailed: 'Using detailed notifications can increase data and battery usage. Some messages may not be shown in detail or may be mixed with other messages.',
+      tipBatChrome: 'Battery usage may increase.',
+      tipChannel: 'Set this if notifications arrive twice.'
     }
   };
+
+  // onlydm.tray 값을 off/instant/story로 해석한다. 값이 없으면 기존 STORY_KEY(꺼짐='0'→off, 그 외→instant)를 이어받는다.
+  function resolveTray(trayVal, legacyVal) {
+    if (trayVal === 'off' || trayVal === 'instant' || trayVal === 'story') return trayVal;
+    return legacyVal === '0' ? 'off' : 'instant';
+  }
+
+  // 인스턴트·스토리 토글 전환: which('instant'|'story')를 켜면 그것만 켜지고(다른 것은 꺼짐),
+  // 켜진 것을 끄면 off, 켜져 있지 않은 것을 끄면 그대로다.
+  function nextTray(current, which, on) {
+    if (on) return which === 'story' ? 'story' : 'instant';
+    return current === which ? 'off' : resolveTray(current);
+  }
 
   // core.js의 공용 도우미(번들에서는 ns.util, 단독 실행 테스트에서는 require)
   function coreUtil(ns) {
     if (ns.util) return ns.util;
     return typeof module !== 'undefined' && module.exports ? require('./core.js').util : null;
   }
+
+  // 설정 왼쪽 위 뒤로 화살표(<). 알림 권한 줄 오른쪽에서는 좌우를 뒤집어(>) 같은 아이콘을 쓴다.
+  var BACK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+
+  var CLOSE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  function noop() {}
 
   function install(win) {
     var ns = win.__onlydm = win.__onlydm || {};
@@ -94,11 +140,34 @@
       });
       return sw;
     }
+    // ⓘ 말풍선: 한 번에 하나만. 직접 그린 요소이고 문구는 textContent로 넣는다.
+    function closeTip() {
+      var o = doc.querySelectorAll('[data-onlydm-tip]');
+      for (var i = 0; i < o.length; i++) if (o[i].parentNode) o[i].parentNode.removeChild(o[i]);
+    }
+    function infoButton(tip) {
+      var b = el('button', [['type', 'button'], ['data-onlydm-info', '1'], ['aria-label', t().info]], '\u24D8');
+      b.addEventListener('click', function (e) {
+        stop(e);
+        var rw = b.closest('[data-onlydm-row]');
+        var had = rw && rw.querySelector('[data-onlydm-tip]');
+        closeTip();
+        if (had || !rw) return;
+        rw.appendChild(el('div', [['data-onlydm-tip', '1'], ['role', 'tooltip']], tip));
+      });
+      return b;
+    }
+    function labelWithInfo(label, tip) {
+      var s = el('span');
+      s.appendChild(el('span', null, label));
+      s.appendChild(infoButton(tip));
+      return s;
+    }
     // 글자 + 단추 한 줄
-    function switchRow(id, label, checked, onChange) {
+    function switchRow(id, label, checked, onChange, tip) {
       var r = row();
       var sw = makeSwitch(id, label, checked, onChange);
-      r.appendChild(el('span', null, label));
+      r.appendChild(tip ? labelWithInfo(label, tip) : el('span', null, label));
       r.appendChild(sw);
       return { row: r, sw: sw };
     }
@@ -121,13 +190,34 @@
     }
     function setPreview(on) { writePreview(!!on); applyPreview(!!on); }
 
-    function readStory() {
-      try { return win.localStorage.getItem(STORY_KEY) !== '0'; } catch (e) { return true; }
+    function readTray() {
+      try {
+        return resolveTray(win.localStorage.getItem(TRAY_KEY), win.localStorage.getItem(STORY_KEY));
+      } catch (e) {
+        return 'instant';
+      }
+    }
+    function applyTray(mode) {
+      if (!HTML) return;
+      if (mode === 'instant') HTML.setAttribute(STORY_ATTR, '1');
+      else HTML.removeAttribute(STORY_ATTR);
+      HTML.setAttribute(TRAY_ATTR, mode);
+    }
+    function setTray(mode) {
+      var next = resolveTray(mode);
+      try { win.localStorage.setItem(TRAY_KEY, next); } catch (e) {}
+      applyTray(next);
+    }
+    // 설정 화면과 첫 설정 2페이지가 함께 쓰는 인스턴트·스토리 전환(상호 배타, 스토리를 켜면 storyOn).
+    function toggleTray(which, next) {
+      var mode = nextTray(readTray(), which, next);
+      setTray(mode);
+      if (mode === 'story') send({ cmd: 'storyOn' });
+      return mode;
     }
     function setStory(on) {
       try { win.localStorage.setItem(STORY_KEY, on ? '1' : '0'); } catch (e) {}
-      if (!HTML) return;
-      if (on) HTML.setAttribute(STORY_ATTR, '1'); else HTML.removeAttribute(STORY_ATTR);
+      setTray(on ? 'instant' : 'off');
     }
 
     // 머리줄 배치 규칙은 주소(data-onlydm-page)가 아니라 이 속성으로 켠다. 주소가 먼저 바뀌어도
@@ -144,6 +234,7 @@
       '#' + LOGIN_BACK_ID + ' svg{width:24px;height:24px;}\n' +
       'html[' + HDR_ON + '] [data-onlydm-hdr]{position:relative;}\n' +
       'html[' + HDR_ON + '] [data-onlydm-newmsg]{position:absolute;left:16px;top:50%;transform:translateY(-50%);margin:0;}\n' +
+      'html[' + HDR_ON + ']:not([data-onlydm-page=inbox]) [data-onlydm-newmsg],html[data-onlydm-newmsg-tapped] [data-onlydm-newmsg]{visibility:hidden;}\n' +
       'html[' + HDR_ON + '] [data-onlydm-title]{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);}\n' +
       'html[' + HDR_ON + '] #' + BTN_ID + '[data-onlydm-mode=header]{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:24px;height:24px;margin:0;}\n' +
       '#' + BTN_ID + '[data-onlydm-mode=float]{position:fixed;right:16px;bottom:16px;width:32px;height:32px;margin:0;border-radius:50%;' +
@@ -154,8 +245,8 @@
       'font-family:-apple-system,Roboto,"Noto Sans KR",sans-serif;font-size:15px;line-height:1.35;}\n' +
       D + ' [data-onlydm-panel]{min-height:100%;box-sizing:border-box;}\n' +
       D + ' [data-onlydm-header]{display:flex;align-items:center;gap:8px;height:52px;padding:0 8px;font-size:16px;font-weight:700;}\n' +
-      D + ' [data-onlydm-close]{width:44px;height:44px;border:0;background:transparent;color:var(--text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;}\n' +
-      D + ' [data-onlydm-close] svg{width:24px;height:24px;}\n' +
+      D + ' [data-onlydm-close],' + D + ' [data-onlydm-sub-back]{width:44px;height:44px;border:0;background:transparent;color:var(--text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;}\n' +
+      D + ' [data-onlydm-close] svg,' + D + ' [data-onlydm-sub-back] svg{width:24px;height:24px;}\n' +
       D + ' [data-onlydm-section]{padding:16px 16px 4px;font-size:12px;color:var(--text-2);}\n' +
       D + ' [data-onlydm-row]{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;min-height:52px;box-sizing:border-box;}\n' +
       D + ' [data-onlydm-state]{display:block;font-size:12px;color:var(--text-2);}\n' +
@@ -170,23 +261,75 @@
       D + ' [role=switch][aria-checked=true]::after{left:21px;}\n' +
       D + ' [role=switch]:disabled{opacity:.5;cursor:default;}\n' +
       W + '{position:fixed;left:0;top:0;right:0;bottom:0;background:var(--bg);color:var(--text);overflow-y:auto;z-index:2147483002;' +
-      'font-family:-apple-system,Roboto,"Noto Sans KR",sans-serif;font-size:15px;line-height:1.35;}\n' +
-      W + ' [data-onlydm-panel]{min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;}\n' +
-      W + ' [data-onlydm-header]{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 16px;font-size:16px;font-weight:700;}\n' +
-      W + ' [data-onlydm-lead]{display:flex;align-items:center;gap:8px;}\n' +
-      W + ' [data-onlydm-prev]{width:44px;height:44px;margin-left:-12px;border:0;background:transparent;color:var(--text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;}\n' +
+      'font-family:-apple-system,Roboto,"Noto Sans KR",sans-serif;font-size:15px;line-height:1.4;word-break:keep-all;overflow-wrap:break-word;}\n' +
+      W + ' *{word-break:keep-all;overflow-wrap:break-word;}\n' +
+      W + ' [data-onlydm-panel]{min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding:0 20px 20px;}\n' +
+      W + ' [data-onlydm-header]{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:52px;}\n' +
+      W + ' [data-onlydm-skip]{justify-self:end;}\n' +
+      W + ' [data-onlydm-prev],' + W + ' [data-onlydm-lead]{width:44px;height:44px;margin-left:-12px;flex:none;}\n' +
+      W + ' [data-onlydm-prev]{border:0;background:transparent;color:var(--text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;}\n' +
       W + ' [data-onlydm-prev] svg{width:24px;height:24px;}\n' +
-      W + ' [data-onlydm-wz-title]{padding:16px 16px 4px;font-size:18px;font-weight:700;}\n' +
-      W + ' [data-onlydm-wz-desc],' + W + ' [data-onlydm-guide]{padding:4px 16px 8px;font-size:13px;color:var(--text-2);}\n' +
+      W + ' [data-onlydm-dots]{display:flex;gap:6px;align-items:center;}\n' +
+      W + ' [data-onlydm-dot]{width:6px;height:6px;border-radius:3px;background:var(--border);}\n' +
+      W + ' [data-onlydm-dot=on]{width:18px;background:var(--primary);}\n' +
+      W + ' [data-onlydm-skip]{border:0;background:transparent;color:var(--text-2);cursor:pointer;font-size:14px;padding:8px 0 8px 8px;}\n' +
+      W + ' [data-onlydm-body]{flex:1;}\n' +
+      W + ' [data-onlydm-body]:has([data-onlydm-center]){display:flex;flex-direction:column;}\n' +
+      W + ' [data-onlydm-center]{text-align:center;display:flex;flex-direction:column;align-items:center;padding-top:48px;flex:1;}\n' +
+      W + ' [data-onlydm-logo]{position:relative;overflow:hidden;width:112px;height:112px;border-radius:28px;background:#000000;color:#FFFFFF;border:1px solid var(--border);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;' +
+      'font-family:Montserrat,"sans-serif-black",sans-serif;font-weight:900;font-size:26px;line-height:1.1;margin-bottom:28px;}\n' +
+      W + ' [data-onlydm-logo] img{position:absolute;left:50%;top:50%;width:150%;height:150%;max-width:none;transform:translate(-50%,-50%);object-fit:cover;}\n' +
+      W + ' [data-onlydm-wz-title]{padding:16px 0 4px;font-size:22px;font-weight:700;}\n' +
+      W + ' [data-onlydm-center] [data-onlydm-wz-title]{padding-top:0;}\n' +
+      W + ' [data-onlydm-wz-desc],' + W + ' [data-onlydm-guide]{padding:4px 0 8px;font-size:14px;color:var(--text-2);}\n' +
+      W + ' [data-onlydm-wz-body]{white-space:pre-line;font-size:16px;color:var(--text-2);padding:8px 0 24px;}\n' +
+      W + ' [data-onlydm-pill]{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:999px;padding:10px 20px;font-size:14px;cursor:pointer;}\n' +
+      W + ' [data-onlydm-meta]{margin-top:auto;padding-top:24px;font-size:12px;color:var(--text-2);}\n' +
+      W + ' [data-onlydm-cardhead]{padding:16px 4px 6px;font-size:13px;font-weight:700;color:var(--text-2);}\n' +
+      W + ' [data-onlydm-card]{background:var(--surface);border-radius:16px;overflow:hidden;}\n' +
       W + ' [data-onlydm-row]{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;min-height:52px;box-sizing:border-box;}\n' +
+      W + ' [data-onlydm-card] [data-onlydm-row]+[data-onlydm-row]{border-top:1px solid var(--border);}\n' +
+      W + ' [data-onlydm-rowtext]{display:flex;flex-direction:column;min-width:0;}\n' +
+      W + ' [data-onlydm-rownote]{font-size:12px;color:var(--text-2);}\n' +
+      W + ' [data-onlydm-perms]{margin-top:12px;}\n' +
+      W + ' [data-onlydm-wz-title]+[data-onlydm-card]{margin-top:12px;}\n' +
+      W + ' [data-onlydm-wz-note]{margin-top:16px;}\n' +
+      W + ' [data-onlydm-cardnote]{padding:0 16px 12px;font-size:12px;color:var(--text-2);}\n' +
       W + ' [data-onlydm-state]{display:block;font-size:12px;color:var(--text-2);}\n' +
+      W + ' [data-onlydm-done="1"] [data-onlydm-state]{color:var(--primary);}\n' +
       W + ' [data-onlydm-done="0"] [data-onlydm-state]{color:var(--danger);}\n' +
       W + ' [data-onlydm-done="na"] [data-onlydm-state]{color:var(--text-2);}\n' +
-      W + ' [data-onlydm-open],' + W + ' [data-onlydm-btn]{border:0;border-radius:8px;padding:8px 16px;background:var(--surface);color:var(--text);cursor:pointer;font-size:14px;}\n' +
+      W + ' [data-onlydm-open]{border:0;border-radius:8px;padding:8px 16px;background:var(--bg);color:var(--text);cursor:pointer;font-size:14px;}\n' +
       W + ' [data-onlydm-open]:disabled{opacity:.5;cursor:default;}\n' +
-      W + ' [data-onlydm-btn=primary]{background:var(--primary);color:#FFFFFF;}\n' +
+      W + ' [role=switch]{position:relative;flex:none;width:44px;height:26px;border-radius:13px;border:0;background:var(--border);cursor:pointer;padding:0;}\n' +
+      W + ' [role=switch]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#FFFFFF;}\n' +
+      W + ' [role=switch][aria-checked=true]{background:var(--primary);}\n' +
+      W + ' [role=switch][aria-checked=true]::after{left:21px;}\n' +
+      W + ' [data-onlydm-strong]{font-weight:700;}\n' +
+      W + ' [data-onlydm-perms] [data-onlydm-row]{justify-content:flex-start;}\n' +
+      W + ' [data-onlydm-step]{flex:1;}\n' +
+      W + ' [data-onlydm-mark]{flex:none;width:26px;height:26px;border-radius:50%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:var(--border);color:var(--text-2);}\n' +
+      W + ' [data-onlydm-mark=check]{background:var(--primary);color:#FFFFFF;}\n' +
+      W + ' [data-onlydm-mark] svg{width:16px;height:16px;}\n' +
+      W + ' [data-onlydm-btn]{width:100%;height:50px;border:0;border-radius:12px;background:var(--primary);color:#FFFFFF;font-size:16px;font-weight:700;cursor:pointer;}\n' +
       W + ' [data-onlydm-btn]:disabled{opacity:.4;cursor:default;}\n' +
-      W + ' [data-onlydm-nav]{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px;}\n' +
+      W + ' [data-onlydm-nav]{margin-top:auto;padding-top:16px;}\n' +
+      W + ' [data-onlydm-scrim]{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:2;display:flex;align-items:flex-end;}\n' +
+      W + ' [data-onlydm-sheet]{width:100%;max-height:80%;box-sizing:border-box;background:var(--bg);color:var(--text);border-top:1px solid var(--border);border-radius:20px 20px 0 0;display:flex;flex-direction:column;}\n' +
+      W + ' [data-onlydm-grab]{width:40px;height:4px;border-radius:2px;background:var(--border);margin:8px auto 0;}\n' +
+      W + ' [data-onlydm-sheet-head]{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 20px;font-size:17px;font-weight:700;}\n' +
+      W + ' [data-onlydm-sheet-close]{width:44px;height:44px;border:0;background:transparent;color:var(--text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;}\n' +
+      W + ' [data-onlydm-sheet-close] svg{width:24px;height:24px;}\n' +
+      W + ' [data-onlydm-sheet-body]{overflow-y:auto;padding:0 20px 24px;}\n' +
+      W + ' [data-onlydm-how-title]{font-weight:700;padding-top:12px;}\n' +
+      W + ' [data-onlydm-how-text]{color:var(--text-2);font-size:14px;padding-top:2px;}\n' +
+      D + ' [data-onlydm-row]{position:relative;}\n' +
+      D + ' [data-onlydm-info]{border:0;background:transparent;color:var(--text-2);cursor:pointer;padding:0 6px;font-size:15px;line-height:1;}\n' +
+      D + ' [data-onlydm-tip]{position:absolute;left:16px;right:16px;top:calc(100% - 6px);z-index:1;box-sizing:border-box;max-width:calc(100vw - 32px);padding:8px 12px;border-radius:8px;background:var(--surface);color:var(--text);border:1px solid var(--border);font-size:13px;line-height:1.4;word-break:keep-all;overflow-wrap:break-word;box-shadow:0 2px 8px rgba(0,0,0,.25);}\n' +
+      D + ' [data-onlydm-perm-row]{cursor:pointer;}\n' +
+      D + ' [data-onlydm-perm-open]{width:44px;height:44px;margin:-8px -10px -8px 0;border:0;background:transparent;color:var(--text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;}\n' +
+      D + ' [data-onlydm-perm-open] svg{width:24px;height:24px;transform:scaleX(-1);}\n' +
+      D + ' [data-onlydm-perm-open]:disabled{opacity:.5;cursor:default;}\n' +
       D + ' [data-onlydm-rewizard]{border:0;border-radius:8px;padding:6px 14px;background:var(--surface);color:var(--text);cursor:pointer;font-size:14px;}\n' +
       D + ' [data-onlydm-rewizard]:disabled{opacity:.5;cursor:default;}';
 
@@ -197,14 +340,19 @@
       if (d && d.parentNode) d.parentNode.removeChild(d);
     }
 
+    // 설정 창·머리줄 톱니(settings-gear.js)·첫 설정 마법사(settings-wizard.js)가 함께 쓰는 작은 공유 객체.
+    // 번들은 파일마다 따로 감싸므로 파일 사이 지역 변수는 못 쓴다. 마법사 쪽 함수는 파일이 올라오면 채워진다.
+    var st = { lastStatus: null, wizardPending: false };
+    var S = ns._settingsCtx = {
+      st: st, doc: doc, HTML: HTML, U: U,
+      BTN_ID: BTN_ID, DLG_ID: DLG_ID, WIZ_ID: WIZ_ID, LOGIN_BACK_ID: LOGIN_BACK_ID, HDR_ON: HDR_ON,
+      BACK_SVG: BACK_SVG, CLOSE_SVG: CLOSE_SVG,
+      openWizard: noop, renderWizard: noop, syncLoginBack: noop, startWizard: noop,
+      wantLoginBack: function () { return false; }
+    };
+
     // ---- 새 메시지 알림 (네이티브 다리) ----
-    var lastStatus = null;
     var bridgeHooked = false;
-    var wizardPending = false;
-    var wizardStarted = false;
-    var wizardStep = 0;
-    var autoFlow = false;
-    var autoLast = null;
 
     function bridge() { return win.onlydmNative || null; }
     function send(obj) {
@@ -214,18 +362,18 @@
     }
     function requestStatus() { send({ cmd: 'status' }); }
 
+
     function onBridgeMessage(ev) {
       var data = ev && ev.data;
       if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { return; } }
       if (!data || typeof data !== 'object') return;
-      lastStatus = data;
-      if (wizardPending && typeof data.setupDone === 'boolean') {
-        wizardPending = false;
-        if (data.setupDone === false) openWizard(0);
+      st.lastStatus = data;
+      if (st.wizardPending && typeof data.setupDone === 'boolean') {
+        st.wizardPending = false;
+        if (data.setupDone === false) S.openWizard(0);
       }
-      autoAdvance();
       renderStatus();
-      renderWizard();
+      S.renderWizard();
     }
     function hookBridge() {
       var b = bridge();
@@ -247,27 +395,48 @@
     ];
 
     // 줄 상태: [data-onlydm-done 값, 글자]. 중립('na')은 확인할 수 없거나 직접 확인할 항목.
-    function rowState(r, done, tx) {
+    // plain이면(알림 권한 하위 화면) Chrome 로그인 줄을 확인됨/확인 안 됨으로 적는다.
+    function rowState(r, done, tx, plain) {
       if (r.target === 'chromeChannel' && done) return ['na', tx.checkYourself];
-      if (r.pending) return ['na', done ? tx.chromeGot : tx.firstNotif];
+      if (r.pending) return ['na', plain ? (done ? tx.confirmed : tx.notConfirmed) : (done ? tx.chromeGot : tx.firstNotif)];
       return done ? ['1', tx.done] : ['0', tx.notDone];
     }
 
-    function buildNotifySection(tx) {
+    function buildNotifySection(tx, openSub) {
       var sec = el('div', [['data-onlydm-notify', '1']]);
       sec.appendChild(el('div', [['data-onlydm-section', '1']], tx.secNotify));
       var available = !!bridge();
       var notify = switchRow('onlydm-notify-toggle', tx.notify, false, function (next) {
-        if (lastStatus) lastStatus.notifyEnabled = next;
+        if (st.lastStatus) st.lastStatus.notifyEnabled = next;
+        detail.sw.disabled = !next || !bridge();
         send({ cmd: 'setNotify', on: next });
       });
       sec.appendChild(notify.row);
+      var detail = switchRow('onlydm-notify-detail-toggle', tx.detailed, false, function (next) {
+        if (st.lastStatus) st.lastStatus.notifyMode = next ? 'detailed' : 'simple';
+        send({ cmd: 'setNotifyMode', mode: next ? 'detailed' : 'simple' });
+      }, tx.tipDetailed);
+      detail.sw.disabled = true;
+      sec.appendChild(detail.row);
+      var permRow = row();
+      permRow.setAttribute('data-onlydm-perm-row', '1');
+      permRow.appendChild(el('span', null, tx.perm));
+      var permBtn = el('button', [['type', 'button'], ['data-onlydm-perm-open', '1'], ['aria-label', tx.perm]]);
+      permBtn.innerHTML = BACK_SVG;
+      permRow.appendChild(permBtn);
+      permRow.addEventListener('click', function () { if (!permBtn.disabled) openSub(); });
+      sec.appendChild(permRow);
+      permBtn.addEventListener('click', function (e) { stop(e); if (!permBtn.disabled) openSub(); });
+      // 알림 권한 하위 화면(권한 항목들). 설정 화면에서 숨겨 두었다가 줄을 누르면 보인다.
+      var permBox = el('div', [['data-onlydm-perm', '1']]);
+      permBox.appendChild(el('div', [['data-onlydm-section', '1'], ['data-onlydm-basic', '1']], tx.secBasic));
       var btns = [];
       ROWS.forEach(function (r, i) {
-        if (r.target === 'batteryChrome') sec.appendChild(el('div', [['data-onlydm-section', '1'], ['data-onlydm-reliable', '1']], tx.secReliable));
+        if (r.target === 'batteryChrome') permBox.appendChild(el('div', [['data-onlydm-section', '1'], ['data-onlydm-reliable', '1']], tx.secReliable));
         var rw = el('div', [['data-onlydm-row', '1'], ['data-onlydm-check', r.target]]);
         var txt = el('span');
-        txt.appendChild(el('span', null, (i + 1) + '. ' + tx[r.label]));
+        var tipText = r.target === 'batteryChrome' ? tx.tipBatChrome : r.target === 'chromeChannel' ? tx.tipChannel : null;
+        txt.appendChild(tipText ? labelWithInfo(tx[r.label], tipText) : el('span', null, tx[r.label]));
         txt.appendChild(el('span', [['data-onlydm-state', '1']]));
         var btn = doc.createElement('button');
         btn.type = 'button';
@@ -281,12 +450,15 @@
         btns.push(btn);
         rw.appendChild(txt);
         rw.appendChild(btn);
-        sec.appendChild(rw);
+        permBox.appendChild(rw);
         if (r.target === 'chromeChannel') {
           btn.disabled = true;
-          sec.appendChild(el('div', [['data-onlydm-guide', '1']], tx.channelWait));
         }
       });
+      var note = el('div', [['data-onlydm-note', '1']]);
+      sec.appendChild(note);
+      var guide = el('div', [['data-onlydm-guide-section', '1']]);
+      guide.appendChild(el('div', [['data-onlydm-section', '1']], tx.secGuide));
       var rwz = el('div', [['data-onlydm-row', '1']]);
       rwz.appendChild(el('span', null, tx.rewizard));
       var rbtn = el('button', [['type', 'button'], ['data-onlydm-rewizard', '1']], tx.open);
@@ -294,41 +466,44 @@
         stop(e);
         if (rbtn.disabled) return;
         closeDialog();
-        openWizard(0);
+        S.openWizard(0, true);
       });
       rwz.appendChild(rbtn);
-      sec.appendChild(rwz);
+      guide.appendChild(rwz);
       btns.push(rbtn);
-      var note = el('div', [['data-onlydm-note', '1']]);
-      sec.appendChild(note);
+      sec.appendChild(guide);
       if (!available) {
         notify.sw.disabled = true;
+        permBtn.disabled = true;
         for (var i = 0; i < btns.length; i++) btns[i].disabled = true;
         note.textContent = tx.unavailable;
       }
-      return sec;
+      return { sec: sec, perm: permBox };
     }
 
     function renderStatus() {
       var d = doc.getElementById(DLG_ID);
-      if (!d || !lastStatus) return;
+      if (!d || !st.lastStatus) return;
       var tx = t();
-      var s = lastStatus;
+      var s = st.lastStatus;
       var sw = d.querySelector('#onlydm-notify-toggle');
       if (sw) sw.setAttribute('aria-checked', s.notifyEnabled === false ? 'false' : 'true');
+      var dsw = d.querySelector('#onlydm-notify-detail-toggle');
+      if (dsw) {
+        dsw.setAttribute('aria-checked', s.notifyMode === 'detailed' ? 'true' : 'false');
+        dsw.disabled = !bridge() || s.notifyEnabled === false;
+      }
       ROWS.forEach(function (r) {
         var rw = d.querySelector('[data-onlydm-check="' + r.target + '"]');
         if (!rw) return;
         var st = rw.querySelector('[data-onlydm-state]');
         var done = !!s[r.key];
-        var rs = rowState(r, done, tx);
+        var rs = rowState(r, done, tx, true);
         rw.setAttribute('data-onlydm-done', rs[0]);
         st.textContent = rs[1];
         if (r.target === 'chromeChannel') {
           var b = rw.querySelector('[data-onlydm-open]');
           if (b) b.disabled = !bridge() || !done;
-          var g = rw.nextElementSibling;
-          if (g && g.hasAttribute('data-onlydm-guide')) g.textContent = done ? tx.guide : tx.channelWait;
         }
       });
     }
@@ -337,430 +512,91 @@
       if (doc.getElementById(DLG_ID) || doc.getElementById(WIZ_ID)) requestStatus();
     }
 
-    // ---- 첫 실행 마법사 ----
-    var STEPS = [
-      { desc: 'wz1Desc', targets: ['appNotif', 'listener', 'batteryApp'], restricted: true, auto: true },
-      { desc: 'wz2Desc', targets: ['chromeInstagram'], hint: 'wz2Hint', last: true }
-    ];
-    var AUTO_ORDER = [
-      { target: 'appNotif', key: 'appNotifGranted' },
-      { target: 'listener', key: 'listenerGranted' },
-      { target: 'batteryApp', key: 'batteryAppUnrestricted' }
-    ];
-    function nextIncomplete() {
-      var s = lastStatus || {};
-      for (var i = 0; i < AUTO_ORDER.length; i++) if (!s[AUTO_ORDER[i].key]) return AUTO_ORDER[i].target;
-      return null;
-    }
-    function stopAuto() { autoFlow = false; autoLast = null; }
-    function startAuto() {
-      var nx = nextIncomplete();
-      if (!nx) { stopAuto(); return; }
-      autoFlow = true;
-      autoLast = nx;
-      send({ cmd: 'open', target: nx });
-    }
-    // 상태가 갱신될 때 흐름이 진행 중이면 다음 미완료를 연다. 직전에 연 항목이 그대로 미완료면(거부) 멈춘다.
-    function autoAdvance() {
-      if (!autoFlow) return;
-      if (!doc.getElementById(WIZ_ID)) { stopAuto(); return; }
-      var nx = nextIncomplete();
-      if (!nx || nx === autoLast) { stopAuto(); return; }
-      autoLast = nx;
-      send({ cmd: 'open', target: nx });
-    }
-    function rowDef(target) {
-      for (var i = 0; i < ROWS.length; i++) if (ROWS[i].target === target) return ROWS[i];
-      return null;
-    }
-    function closeWizard() {
-      stopAuto();
-      var w = doc.getElementById(WIZ_ID);
-      if (w && w.parentNode) w.parentNode.removeChild(w);
-      syncLoginBack();
-    }
-    // 로그인 화면(로그인 폼이 있는 페이지)에서 마법사가 닫혀 있으면 왼쪽 위 뒤로 버튼으로 마법사를 2단계로 다시 연다.
-    function wantLoginBack() {
-      return !!(bridge() && !doc.getElementById(WIZ_ID) &&
-        doc.querySelector('input[name="username"]') && doc.querySelector('input[type="password"]'));
-    }
-    function syncLoginBack() {
-      if (!doc.body) return;
-      var existing = doc.getElementById(LOGIN_BACK_ID);
-      if (!wantLoginBack()) {
-        if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
-        return;
-      }
-      if (existing) return;
-      ensureStyle();
-      var b = el('button', [['type', 'button'], ['id', LOGIN_BACK_ID], ['aria-label', t().loginBack]]);
-      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
-        'stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-      b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openWizard(STEPS.length - 1); });
-      doc.body.appendChild(b);
-    }
-    function finishWizard() {
-      send({ cmd: 'setupDone' });
-      closeWizard();
-    }
-    function wzButton(label, attr, fn, primary) {
-      var b = el('button', [['type', 'button'], [attr, primary ? 'primary' : '1']], label);
-      b.addEventListener('click', function (e) { stop(e); if (!b.disabled) fn(); });
-      return b;
-    }
-    function renderWizard() {
-      var w = doc.getElementById(WIZ_ID);
-      if (!w) return;
-      var tx = t();
-      var st = STEPS[wizardStep];
-      var s = lastStatus || {};
-      var panel = w.firstChild;
-      while (panel.firstChild) panel.removeChild(panel.firstChild);
-      var header = el('div', [['data-onlydm-header', '1']]);
-      var lead = el('span', [['data-onlydm-lead', '1']]);
-      if (wizardStep > 0) {
-        var back = el('button', [['type', 'button'], ['data-onlydm-prev', '1'], ['aria-label', tx.close]]);
-        back.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
-          'stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-        back.addEventListener('click', function (e) { stop(e); stopAuto(); wizardStep--; renderWizard(); });
-        lead.appendChild(back);
-      }
-      lead.appendChild(el('span', null, tx.wzTitle));
-      header.appendChild(lead);
-      header.appendChild(el('span', [['data-onlydm-wz-count', '1']], (wizardStep + 1) + ' / ' + STEPS.length));
-      panel.appendChild(header);
-      panel.appendChild(el('div', [['data-onlydm-wz-title', '1']], tx.wzTitles[wizardStep]));
-      panel.appendChild(el('div', [['data-onlydm-wz-desc', '1']], tx[st.desc]));
-      st.targets.forEach(function (target) {
-        var r = rowDef(target);
-        var done = !!s[r.key];
-        var rs = rowState(r, done, tx);
-        var rw = el('div', [['data-onlydm-row', '1'], ['data-onlydm-check', target], ['data-onlydm-done', rs[0]]]);
-        var txt = el('span');
-        txt.appendChild(el('span', null, tx[r.label]));
-        txt.appendChild(el('span', [['data-onlydm-state', '1']], rs[1]));
-        rw.appendChild(txt);
-        if (!st.auto) {
-          var btn = el('button', [['type', 'button'], ['data-onlydm-open', target]], tx.open);
-          btn.addEventListener('click', function (e) { stop(e); if (!btn.disabled) send({ cmd: 'open', target: target }); });
-          rw.appendChild(btn);
-        }
-        panel.appendChild(rw);
-        if (st.hint) panel.appendChild(el('div', [['data-onlydm-guide', '1'], ['data-onlydm-hint', '1']], tx[st.hint]));
-      });
-      if (st.auto) {
-        var ab = el('div', [['data-onlydm-row', '1']]);
-        var abtn = el('button', [['type', 'button'], ['data-onlydm-auto', '1'], ['data-onlydm-btn', 'primary']], tx.wz1Btn);
-        abtn.addEventListener('click', function (e) { stop(e); if (!abtn.disabled) startAuto(); });
-        ab.appendChild(abtn);
-        panel.appendChild(ab);
-      }
-      if (st.restricted) {
-        panel.appendChild(el('div', [['data-onlydm-guide', '1'], ['data-onlydm-restricted', '1']], tx.wz1Restricted));
-        var ai = el('div', [['data-onlydm-row', '1']]);
-        var aib = el('button', [['type', 'button'], ['data-onlydm-open', 'appInfo']], tx.wzAppInfo);
-        aib.addEventListener('click', function (e) { stop(e); send({ cmd: 'open', target: 'appInfo' }); });
-        ai.appendChild(aib);
-        panel.appendChild(ai);
-      }
-      if (st.last) panel.appendChild(el('div', [['data-onlydm-guide', '1'], ['data-onlydm-display-note', '1']], tx.wzDisplayNote));
-      var nav = el('div', [['data-onlydm-nav', '1']]);
-      nav.appendChild(wzButton(tx.wzSkip, 'data-onlydm-btn', finishWizard));
-      nav.lastChild.setAttribute('data-onlydm-skip', '1');
-      var nx = st.last ? wzButton(tx.wzFinish, 'data-onlydm-btn', finishWizard, true)
-        : wzButton(tx.wzNext, 'data-onlydm-btn', function () { stopAuto(); wizardStep++; renderWizard(); }, true);
-      nx.setAttribute(st.last ? 'data-onlydm-finish' : 'data-onlydm-next', '1');
-      nav.appendChild(nx);
-      panel.appendChild(nav);
-    }
-    function openWizard(step) {
-      if (!doc.body) return;
-      wizardStep = step || 0;
-      stopAuto();
-      if (!doc.getElementById(WIZ_ID)) {
-        ensureStyle();
-        var w = el('div', [['id', WIZ_ID], ['role', 'dialog'], ['aria-modal', 'true'], ['aria-label', t().wzTitle]]);
-        w.appendChild(el('div', [['data-onlydm-panel', '1']]));
-        doc.body.appendChild(w);
-      }
-      hookBridge();
-      renderWizard();
-      requestStatus();
-      syncLoginBack();
-    }
-    // 페이지가 뜨면 status를 한 번 물어 setupDone이 false일 때만 연다(다리가 없거나 이미 물었으면 아무것도 안 한다).
-    function startWizard() {
-      if (wizardStarted || !bridge() || !doc.body) return;
-      wizardStarted = true;
-      wizardPending = true;
-      hookBridge();
-      requestStatus();
-    }
-
     function openDialog() {
       if (doc.getElementById(DLG_ID) || !doc.body) return;
       ensureStyle();
       var tx = t();
       var d = el('div', [['id', DLG_ID], ['role', 'dialog'], ['aria-modal', 'true'], ['aria-label', tx.settings]]);
       var panel = el('div', [['data-onlydm-panel', '1']]);
+      var main = el('div', [['data-onlydm-view', 'main']]);
+      var sub = el('div', [['data-onlydm-view', 'perm'], ['hidden', '']]);
       var header = el('div', [['data-onlydm-header', '1']]);
       var close = doc.createElement('button');
       close.type = 'button';
       close.setAttribute('data-onlydm-close', '1');
       close.setAttribute('aria-label', tx.close);
-      close.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
-        'stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+      close.innerHTML = BACK_SVG;
       close.addEventListener('click', function (e) { stop(e); closeDialog(); });
       header.appendChild(close);
       header.appendChild(el('span', null, tx.settings));
-      panel.appendChild(header);
-      if (U.isSafe(doc)) panel.appendChild(el('div', [['data-onlydm-safe-reason', '1']], tx.safeReason));
-      panel.appendChild(el('div', [['data-onlydm-section', '1']], tx.secScreen));
-      panel.appendChild(switchRow('onlydm-story-toggle', tx.stories, readStory(), setStory).row);
-      panel.appendChild(switchRow('onlydm-share-preview-toggle', tx.preview, readPreview(), setPreview).row);
-      panel.appendChild(buildNotifySection(tx));
+      main.appendChild(header);
+      if (U.isSafe(doc)) main.appendChild(el('div', [['data-onlydm-safe-reason', '1']], tx.safeReason));
+      main.appendChild(el('div', [['data-onlydm-section', '1']], tx.secScreen));
+      var tray = readTray();
+      var inst = switchRow('onlydm-instant-toggle', tx.stories, tray === 'instant', function (next) { applyTrayToggle('instant', next); }, tx.tipInstant);
+      var stor = switchRow('onlydm-story-toggle', tx.story, tray === 'story', function (next) { applyTrayToggle('story', next); }, tx.tipStory);
+      function applyTrayToggle(which, next) {
+        var mode = toggleTray(which, next);
+        inst.sw.setAttribute('aria-checked', mode === 'instant' ? 'true' : 'false');
+        stor.sw.setAttribute('aria-checked', mode === 'story' ? 'true' : 'false');
+      }
+      main.appendChild(inst.row);
+      main.appendChild(stor.row);
+      main.appendChild(switchRow('onlydm-share-preview-toggle', tx.preview, readPreview(), setPreview).row);
+      function showSub(on) {
+        closeTip();
+        if (on) { main.setAttribute('hidden', ''); sub.removeAttribute('hidden'); d.setAttribute('data-onlydm-sub', 'perm'); }
+        else { sub.setAttribute('hidden', ''); main.removeAttribute('hidden'); d.removeAttribute('data-onlydm-sub'); }
+        if (d.scrollTop) d.scrollTop = 0;
+      }
+      var built = buildNotifySection(tx, function () { showSub(true); });
+      main.appendChild(built.sec);
+      var sh = el('div', [['data-onlydm-header', '1']]);
+      var sback = el('button', [['type', 'button'], ['data-onlydm-sub-back', '1'], ['aria-label', tx.close]]);
+      sback.innerHTML = BACK_SVG;
+      sback.addEventListener('click', function (e) { stop(e); showSub(false); });
+      sh.appendChild(sback);
+      sh.appendChild(el('span', null, tx.perm));
+      sub.appendChild(sh);
+      sub.appendChild(built.perm);
+      panel.appendChild(main);
+      panel.appendChild(sub);
+      panel.addEventListener('click', function (e) {
+        var n = e.target;
+        if (!(n && n.closest && n.closest('[data-onlydm-info]'))) closeTip();
+      }, true);
       panel.addEventListener('click', stop);
       d.appendChild(panel);
       d.addEventListener('click', closeDialog);
       doc.body.appendChild(d);
       hookBridge();
-      if (lastStatus) renderStatus();
+      if (st.lastStatus) renderStatus();
       requestStatus();
     }
 
-    var GEAR = 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z';
-    var NEW_MSG = ['새로운 메시지', '새 메시지', '메시지 보내기', 'new message', 'send message'];
-    // href가 정확히 이 둘 중 하나인 링크만 고른다(모든 a[href]를 훑지 않게).
-    var NEW_LINK = 'a[href="/direct/new/"],a[href="https://www.instagram.com/direct/new/"]';
-    function rect(n) { return n.getBoundingClientRect ? n.getBoundingClientRect() : null; }
-    // 화면 위쪽(200px 아래)에 그려진 것은 머리줄이 아니다.
-    function belowTop(n) { var r = rect(n); return !!(r && r.height > 0 && r.top > 200); }
-    // 머리줄의 새 메시지 아이콘을 찾아 {svg, anchor}를 돌려준다. 못 찾으면 null.
-    function findHeaderAnchor() {
-      var links = doc.querySelectorAll(NEW_LINK);
-      for (var j = 0; j < links.length; j++) {
-        if (belowTop(links[j])) continue;
-        if (links[j].parentNode && links[j] !== doc.body) {
-          return withRow({ svg: links[j].querySelector('svg') || links[j], anchor: links[j] });
-        }
-      }
-      var svgs = doc.querySelectorAll('svg[aria-label]');
-      for (var i = 0; i < svgs.length; i++) {
-        var label = String(svgs[i].getAttribute('aria-label') || '').toLowerCase();
-        if (NEW_MSG.indexOf(label) < 0 || belowTop(svgs[i])) continue;
-        var a = svgs[i].closest('[role=button],a,button') || svgs[i].parentNode;
-        if (a && a.parentNode && a !== doc.body) return withRow({ svg: svgs[i], anchor: a });
-      }
-      return null;
-    }
-
-    // 링크에서 위로 올라가며 머리줄(너비가 화면 너비쯤, 높이 64 이하)을 찾는다.
-    // 레이아웃이 없는 환경(전부 0)이면 링크의 부모를 머리줄로 본다. 측정되는데 없으면 null.
-    function withRow(f) {
-      var vw = win.innerWidth || (HTML && HTML.clientWidth) || 0;
-      var measured = false;
-      for (var n = f.anchor.parentNode; n && n !== doc.body && n !== HTML; n = n.parentNode) {
-        var r = rect(n);
-        if (!r || !(r.width > 0)) continue;
-        measured = true;
-        if (vw > 0 && r.width >= vw * 0.9 && r.width <= vw * 1.1 && r.height > 0 && r.height <= 64) { f.row = n; return f; }
-      }
-      if (measured || !f.anchor.parentNode || f.anchor.parentNode === doc.body) return null;
-      f.row = f.anchor.parentNode;
-      return f;
-    }
-
-    function markHeader(f) {
-      var row = f.row;
-      var kids = row.children;
-      var side = null;
-      for (var i = 0; i < kids.length; i++) if (kids[i] === f.anchor || kids[i].contains(f.anchor)) side = kids[i];
-      var rest = [];
-      for (var k = 0; k < kids.length; k++) {
-        if (kids[k] !== side && kids[k].id !== BTN_ID) rest.push(kids[k]);
-      }
-      var title = null;
-      if (rest.length >= 2) {
-        title = rest[rest.length - 1];
-        for (var m = 1; m < rest.length; m++) if (hasText(rest[m]) && !hasText(rest[m - 1])) title = rest[m];
-      } else if (rest.length === 1 && hasText(rest[0])) title = rest[0];
-      setMarks([row, f.anchor, title]);
-      HTML.setAttribute(HDR_ON, '1');
-      markedRow = row;
-      markedAnchor = f.anchor;
-      markedTitle = title;
-    }
-
-    function hasText(n) { return !!String(n.textContent || '').replace(/\s+/g, ''); }
-
-    // 머리줄 표시 3개(MARKS 순서)를 targets로 옮긴다. 대상이 없으면(null) 그 표시는 지운다.
-    var MARKS = ['data-onlydm-hdr', 'data-onlydm-newmsg', 'data-onlydm-title'];
-    // 마지막으로 표시를 붙인 머리줄과 새 메시지 아이콘(가벼운 '제자리' 확인용)
-    var markedRow = null;
-    var markedAnchor = null;
-    var markedTitle = null;
-    function setMarks(targets) {
-      MARKS.forEach(function (a, i) {
-        var keep = targets[i];
-        var olds = doc.querySelectorAll('[' + a + ']');
-        for (var q = 0; q < olds.length; q++) if (olds[q] !== keep) olds[q].removeAttribute(a);
-        if (keep) keep.setAttribute(a, '1');
-      });
-    }
-    function clearMarks() {
-      setMarks([]);
-      if (HTML) HTML.removeAttribute(HDR_ON);
-      markedRow = markedAnchor = markedTitle = null;
-    }
-
-    // 새 메시지 링크로 볼 수 있는지(href가 /direct/new/이거나 새 메시지 aria-label 아이콘을 품었는지)
-    function isNewMsg(a) {
-      if (a.matches && a.matches(NEW_LINK)) return true;
-      var svgs = a.querySelectorAll ? a.querySelectorAll('svg[aria-label]') : [];
-      for (var i = 0; i < svgs.length; i++) {
-        if (NEW_MSG.indexOf(String(svgs[i].getAttribute('aria-label') || '').toLowerCase()) >= 0) return true;
-      }
-      return false;
-    }
-
-    // 표시한 받은편지함 머리줄이 아직 화면에 붙어 있는지 가볍게 본다(주소가 바뀐 직후 쓰임).
-    function inboxHeaderPresent() {
-      return !!(markedRow && markedAnchor && markedAnchor.isConnected && markedRow.isConnected &&
-        markedRow.contains(markedAnchor) && isNewMsg(markedAnchor));
-    }
-
-    // 톱니와 머리줄 표시를 모두 치운다.
-    function removeGear() {
-      var existing = doc.getElementById(BTN_ID);
-      if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
-      clearMarks();
-    }
-
-    function makeButton(found) {
-      var b = doc.createElement('div');
-      b.id = BTN_ID;
-      b.setAttribute('data-onlydm-mode', found ? 'header' : 'float');
-      b.setAttribute('role', 'button');
-      b.setAttribute('tabindex', '0');
-      b.setAttribute('aria-label', t().settings);
-      var w = (found && found.svg.getAttribute('width')) || '24';
-      var h = (found && found.svg.getAttribute('height')) || w;
-      // 페이지에서 읽은 width·height는 문자열로 이어 붙이지 않고 setAttribute로 넣는다.
-      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
-        'stroke-linecap="round" stroke-linejoin="round"><path d="' + GEAR + '"/><circle cx="12" cy="12" r="3"/></svg>';
-      var svg = b.firstChild;
-      svg.setAttribute('width', String(found ? w : 20));
-      svg.setAttribute('height', String(found ? h : 20));
-      b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openDialog(); });
-      b.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDialog(); }
-      });
-      return b;
-    }
-
-    // 받은편지함 밖에서 단추·표시·창을 이미 치웠으면 true. 그동안은 DOM 변화마다 다시 훑지 않는다.
-    // force가 아니면 받은편지함 머리줄이 아직 붙어 있는 동안 톱니·표시를 남긴다(떨어지면 MutationObserver가 치운다).
-    var idle = false;
-    function scan(force) {
-      if (!doc.body || !HTML) return;
-      syncLoginBack();
-      if (HTML.getAttribute('data-onlydm-page') !== 'inbox') {
-        closeDialog();
-        if (force !== true && inboxHeaderPresent()) { idle = false; return; }
-        removeGear();
-        idle = true;
-        return;
-      }
-      var existing = doc.getElementById(BTN_ID);
-      idle = false;
-      var found = findHeaderAnchor();
-      if (found) { applyHeader(found, existing); return; }
-      clearMarks();
-      if (existing) {
-        if (existing.getAttribute('data-onlydm-mode') === 'float') return;
-        if (existing.parentNode) existing.parentNode.removeChild(existing);
-      }
-      ensureStyle();
-      doc.body.appendChild(makeButton(null));
-    }
-
-    // 찾은 머리줄에 표시를 붙이고 톱니를 머리줄 모드로 그 줄에 둔다(scan과 즉시 적용이 같이 쓴다).
-    function applyHeader(found, existing) {
-      markHeader(found);
-      if (existing) {
-        if (existing.getAttribute('data-onlydm-mode') === 'header' && existing.parentNode === found.row) return;
-        if (existing.parentNode) existing.parentNode.removeChild(existing);
-      }
-      ensureStyle();
-      found.row.appendChild(makeButton(found));
-    }
-
-    // 받은편지함 머리줄에 톱니·표시가 제자리에 붙어 있는지 가볍게 확인한다(요소 찾기·속성·부모만 본다).
-    function headerApplied() {
-      var b = doc.getElementById(BTN_ID);
-      return !!(b && b.getAttribute('data-onlydm-mode') === 'header' && markedRow && b.parentNode === markedRow &&
-        markedRow.hasAttribute('data-onlydm-hdr') && markedAnchor && markedAnchor.hasAttribute('data-onlydm-newmsg') &&
-        markedAnchor.isConnected && markedRow.contains(markedAnchor) &&
-        (!markedTitle || (markedTitle.isConnected && markedTitle.hasAttribute('data-onlydm-title') &&
-          markedRow.contains(markedTitle))));
-    }
-
-    // 대화에서 받은편지함으로 돌아오면 인스타가 머리줄을 새로 만든다. 200ms를 기다리면 원래 머리줄이
-    // 잠깐 보였다가 바뀌므로(깜빡임), 다음 그리기 전에 머리줄만 바로 다시 붙인다.
-    // 머리줄을 못 찾으면 아무것도 안 한다(대체 버튼은 schedule 뒤 scan이 만든다).
-    // 머리줄이 (이제) 제자리에 붙어 있으면 true를 돌려준다.
-    function applyHeaderNow() {
-      if (!doc.body) return false;
-      if (headerApplied()) return true;
-      var found = findHeaderAnchor();
-      if (!found) return false;
-      idle = false;
-      applyHeader(found, doc.getElementById(BTN_ID));
-      return headerApplied();
-    }
-
-    var timer = null;
-    function schedule() {
-      if (timer) return;
-      timer = win.setTimeout(function () { timer = null; scan(); }, 200);
-    }
-
     applyPreview(readPreview());
-    setStory(readStory());
+    applyTray(readTray());
 
-    if (typeof win.MutationObserver === 'function' && HTML) {
-      new win.MutationObserver(function () {
-        var inbox = HTML.getAttribute('data-onlydm-page') === 'inbox';
-        if (!inbox) {
-          if (idle) { if (wantLoginBack() !== !!doc.getElementById(LOGIN_BACK_ID)) schedule(); return; }
-          // 받은편지함 머리줄이 떨어졌으면 다음 그리기 전에 바로 치운다(대화방 머리줄에 배치가 묻지 않게).
-          if ((markedRow || doc.getElementById(BTN_ID)) && !inboxHeaderPresent()) removeGear();
-          schedule();
-          return;
-        }
-        // 머리줄이 제자리에 붙어 있고 제목도 표시돼 있으면 가벼운 확인으로 끝낸다(200ms 뒤 전체 검사를 다시 하지 않는다).
-        // 제목을 아직 못 찾았으면 나중에 들어오는 제목을 위해 전체 검사를 예약한다.
-        if (inbox && applyHeaderNow() && markedTitle) return;
-        schedule();
-      }).observe(HTML, {
-        childList: true, subtree: true, attributes: true, attributeFilter: ['data-onlydm-page']
-      });
-    }
-    schedule();
+    S.el = el; S.stop = stop; S.switchRow = switchRow; S.t = t; S.send = send; S.bridge = bridge;
+    S.requestStatus = requestStatus; S.hookBridge = hookBridge; S.ensureStyle = ensureStyle;
+    S.readTray = readTray; S.readPreview = readPreview; S.setPreview = setPreview; S.toggleTray = toggleTray;
+    S.ROWS = ROWS; S.openDialog = openDialog; S.closeDialog = closeDialog;
 
-    if (doc.body) startWizard();
-    else if (typeof doc.addEventListener === 'function') doc.addEventListener('DOMContentLoaded', startWizard);
-
-    ns.startSetupWizard = startWizard;
     ns.refreshNotifyStatus = refreshNotifyStatus;
-    // 밖에서 부르면 받은편지함 밖에서는 머리줄이 남아 있어도 바로 치운다.
-    ns.scanSettings = function () { scan(true); };
     ns.setSharePreviewSetting = setPreview;
     ns.setStorySetting = setStory;
+    ns.setTraySetting = setTray;
+    ns.getTraySetting = readTray;
+
+    // 단독 실행(테스트)에서는 번들처럼 파일이 따로 올라오지 않으므로 여기서 이어서 설치한다. 번들에서는 각 파일이 스스로 설치한다.
+    if (typeof module !== 'undefined' && module.exports) {
+      require('./settings-gear').install(win);
+      require('./settings-wizard').install(win);
+    }
     return ns;
   }
 
-  var api = { install: install, KEY: KEY };
+  var api = { install: install, KEY: KEY, TRAY_KEY: TRAY_KEY, resolveTray: resolveTray, nextTray: nextTray };
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;

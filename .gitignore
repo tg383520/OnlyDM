@@ -1,4 +1,33 @@
+# agent-kit:start (security defaults; install.mjs replaces only this block)
 .work/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+keystore.properties*
+id_rsa*
+id_ed25519*
+credentials*.json
+service-account*.json
+.claude/settings.local.json
+*.log
+.DS_Store
+Thumbs.db
+node_modules/
+coverage/
+local.properties
+.gradle/
+.kotlin/
+build/
+*.apk
+*.aab
+# agent-kit:end
+
 node_modules/
 android/local.properties
 android/build/

@@ -41,7 +41,22 @@
     host.appendChild(st);
     return true;
   }
-  var util = { onNav: onNav, isSafe: isSafe, svgLabelSel: svgLabelSel, addStyle: addStyle };
+  // 이미 예약돼 있으면 건너뛰고, 없으면 ms 뒤 fn을 한 번 부른다(마지막 호출이 아니라 첫 호출 기준). 부르기 직전에 예약을 비운다.
+  function debounce(win, fn, ms) {
+    var timer = null;
+    return function () {
+      if (timer) return;
+      timer = win.setTimeout(function () { timer = null; fn(); }, ms);
+    };
+  }
+  // MutationObserver가 있고 target이 있을 때만 observe를 걸고 관찰자를 돌려준다. 아니면 null. opts를 안 주면 childList+subtree.
+  function observeDom(win, target, cb, opts) {
+    if (typeof win.MutationObserver !== 'function' || !target) return null;
+    var obs = new win.MutationObserver(cb);
+    obs.observe(target, opts || { childList: true, subtree: true });
+    return obs;
+  }
+  var util = { onNav: onNav, isSafe: isSafe, svgLabelSel: svgLabelSel, addStyle: addStyle, debounce: debounce, observeDom: observeDom };
 
   // 안전 모드: 숨김(hide·sharecard)만 끈다. url-policy·guard의 이동 차단은 그대로 둔다.
   var INBOX_TIMEOUT_MS = 10000;

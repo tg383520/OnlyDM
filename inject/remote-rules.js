@@ -12,6 +12,11 @@
     shareReel: { kind: 'sel' },
     sharePost: { kind: 'sel' },
     storyTray: { kind: 'sel' },
+    storyItem: { kind: 'sel' },
+    storyLabel: { kind: 'label' },
+    storyUnseen: { kind: 'label' },
+    storyViewLabel: { kind: 'label' },
+    storyCloseLabel: { kind: 'label' },
     textReelKo: { kind: 'text' },
     textReelEn: { kind: 'text' },
     textPostKo: { kind: 'text' },
@@ -22,7 +27,7 @@
     if (typeof s !== 'string' || !s || s.length > MAX_STR) return false;
     if (/[\u0000-\u001f]/.test(s)) return false;
     if (kind === 'label' || kind === 'text') return !/["\\]/.test(s);
-    if (/[{}<>;]/.test(s)) return false;
+    if (/[{}<;,\\]/.test(s) || s.indexOf('/*') >= 0 || s.indexOf('*/') >= 0) return false;
     try { doc.querySelector(s); } catch (e) { return false; }
     return true;
   }
