@@ -7,6 +7,9 @@ import org.json.JSONException
 object StoryTray {
     const val MODE_STORY = "story"
     const val INTERVAL_MS = 10 * 60 * 1000L
+    const val RETRY_DELAY_MS = 15_000L
+    const val MAX_CONSECUTIVE_FAILURES = 3
+    const val SEEN_SETTLE_MS = 60_000L
     const val TIMEOUT_MS = 20_000L
     const val MAX_ITEMS = 30
     const val MAX_RAW = 200_000
@@ -18,9 +21,12 @@ object StoryTray {
 
     data class Item(val id: String, val photo: String, val unseen: Boolean, val close: Boolean = false)
 
+    // 읽기를 시작할 때의 계정에 묶은 목록.
+    data class Snapshot(val account: String, val items: List<Item>)
+
     // 마지막으로 받은 목록. 메모리에만 둔다(앱을 끄면 사라짐).
     // null = 아직 한 번도 못 읽음(페이지에 보내지 않음), 빈 목록 = 읽었더니 없음(페이지의 줄을 지움).
-    @Volatile var latest: List<Item>? = null
+    @Volatile var latest: Snapshot? = null
 
     // 메인 웹뷰가 알려 준 "모드|경로" 문자열(따옴표 포함 가능)을 나눈다. 형식이 틀리면 null.
     fun parsePageState(raw: String?): Pair<String, String>? {

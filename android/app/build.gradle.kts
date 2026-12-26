@@ -30,8 +30,8 @@ android {
         applicationId = "app.onlydm"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.2.0"
     }
 
     if (signingProps != null) {
@@ -72,6 +72,7 @@ tasks.matching { (it.name.startsWith("merge") && it.name.endsWith("Assets")) || 
 dependencies {
     implementation("androidx.webkit:webkit:1.18.0")
     implementation("androidx.browser:browser:1.10.0")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20231013")
 }

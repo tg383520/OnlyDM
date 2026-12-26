@@ -25,7 +25,11 @@ class NotifySettingsEditTest {
 
     @Test fun modeChangeCancelsAll() {
         assertEquals(
-            SettingsEdit.Str(DmListenerService.KEY_NOTIFY_MODE, "detailed", true),
+            SettingsEdit.Str(DmListenerService.KEY_NOTIFY_MODE, "direct", true, true),
+            settingsEditFor(Command.SetNotifyMode("direct"), "simple")
+        )
+        assertEquals(
+            SettingsEdit.Str(DmListenerService.KEY_NOTIFY_MODE, "simple", false),
             settingsEditFor(Command.SetNotifyMode("detailed"), "simple")
         )
     }
@@ -34,6 +38,20 @@ class NotifySettingsEditTest {
         assertEquals(
             SettingsEdit.Str(DmListenerService.KEY_NOTIFY_MODE, "simple", false),
             settingsEditFor(Command.SetNotifyMode("simple"), "simple")
+        )
+    }
+
+    // T152: 첫 도착·닫음 표시는 simple에서 direct로 바뀔 때만 지운다.
+    @Test fun guideFlagsResetOnlyWhenEnteringDirect() {
+        fun reset(mode: String, prev: String) =
+            (settingsEditFor(Command.SetNotifyMode(mode), prev) as SettingsEdit.Str).resetGuide
+        assertEquals(true, reset("direct", "simple"))
+        assertEquals(false, reset("direct", "direct"))
+        assertEquals(false, reset("simple", "direct"))
+        assertEquals(false, reset("simple", "simple"))
+        assertEquals(
+            SettingsEdit.Bool(DmListenerService.KEY_DIRECT_GUIDE_DONE, true, false),
+            settingsEditFor(Command.DirectGuideDone, "direct")
         )
     }
 

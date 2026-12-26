@@ -143,6 +143,21 @@
         }
       }
     }
+    function fitStoryReply(e) {
+      if (!/^\/stories\//.test(win.location.pathname)) return;
+      var ta = e && e.target;
+      if (e && e.type === 'resize') ta = doc.activeElement;
+      if (!ta || ta.tagName !== 'TEXTAREA') return;
+      for (var box = ta.parentElement; box; box = box.parentElement) {
+        var h = box.style && box.style.height;
+        if (h && /px$/.test(h) && parseFloat(h) > win.innerHeight * 0.6) {
+          box.style.setProperty('max-height', '100vh', 'important');
+          return;
+        }
+      }
+    }
+    doc.addEventListener('focusin', fitStoryReply, true);
+    win.addEventListener('resize', fitStoryReply);
     ns.storyLeave = leave;
     ns.storyAutoConfirm = autoConfirm;
     if (typeof win.MutationObserver === 'function') {

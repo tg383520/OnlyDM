@@ -175,6 +175,101 @@ test('T11: 이미 처리한 덮개·배너·dataset은 다시 쓰지 않는다',
   assert.deepStrictEqual(writes, []);
 });
 
+test('T145 R3/R4: 받은 릴스 댓글 쓰기 바와 음악 링크만 숨기고, 영상 폭 유지·댓글 목록·닫기·좋아요·DM 답장은 유지', () => {
+  const html =
+    '<div id="box" data-snap="y mandatory">' +
+      '<div id="video-wrap"><video id="reel-video"></video></div>' +
+      '<a id="audio-pill" role="link" href="/reels/audio/12/">오디오</a>' +
+      '<a id="audio-icon" role="link" href="/reels/audio/12/"><svg></svg></a>' +
+      '<button id="like" aria-label="좋아요">좋아요</button>' +
+      '<button id="play">재생</button>' +
+      '<textarea id="reply" placeholder="친구님에게 답글 남기기..."></textarea>' +
+    '</div>' +
+    '<button id="close" aria-label="닫기">닫기</button>' +
+    '<div id="chat-input" role="textbox" aria-label="메시지"></div>' +
+    '<div role="presentation" id="sheet" data-h="800">' +
+      '<div id="sheet-body" data-h="588">' +
+        '<div id="comment-list" data-h="500"><div id="comment-item" data-h="40">댓글 내용</div></div>' +
+        '<div id="comment-bar" data-h="80">' +
+          '<div id="profile-row" data-h="50">프로필</div>' +
+          '<form id="comment-form" data-h="40"><div><textarea id="comment-input" aria-label="댓글 달기..." placeholder="댓글 달기..."></textarea></div></form>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  const win = setup('/direct/t/1/', html);
+  fixture(win);
+  win.Element.prototype.getBoundingClientRect = function () {
+    return { top: Number(this.getAttribute('data-top') || 0), height: Number(this.getAttribute('data-h') || 0) };
+  };
+  const css = win.document.getElementById('onlydm-hide').textContent;
+  assert.match(css, /div\[data-onlydm-locked\] a\[role=link\]\[href\^="\/reels\/audio\/"\].*visibility:hidden.*pointer-events:none/);
+  assert.match(css, /div\[data-onlydm-locked\] div:has\(video\)\{min-width:100% !important\}/);
+
+  win.__onlydm.scanHide();
+
+  const doc = win.document;
+  assert.strictEqual(doc.getElementById('box').getAttribute('data-onlydm-locked'), '1');
+  assert.strictEqual(doc.getElementById('comment-bar').getAttribute('data-onlydm-hidden'), 'reel-comment');
+  for (const id of ['sheet', 'sheet-body', 'comment-list', 'comment-item']) {
+    assert.strictEqual(doc.getElementById(id).closest('[data-onlydm-hidden]'), null, id + ' must not be hidden');
+  }
+
+  assert.ok(Array.from(doc.querySelectorAll('div[data-onlydm-locked] div:has(video)')).includes(doc.getElementById('video-wrap')));
+
+  const hideSels = css.split('\n')
+    .filter((l) => /visibility:hidden|display:none/.test(l))
+    .map((l) => l.replace(/\{.*$/, ''))
+    .filter(Boolean);
+  for (const id of ['audio-pill', 'audio-icon']) {
+    assert.ok(hideSels.some((s) => doc.getElementById(id).matches(s)), id + ' should match hiding selector');
+  }
+  for (const id of ['close', 'like', 'play', 'reel-video', 'reply', 'chat-input']) {
+    const el = doc.getElementById(id);
+    assert.strictEqual(el.closest('[data-onlydm-hidden]'), null, id + ' must not be inside data-onlydm-hidden');
+    for (const s of hideSels) {
+      let matched = false;
+      try { matched = el.matches(s); } catch (e) { matched = false; }
+      assert.strictEqual(matched, false, id + ' must not match ' + s);
+    }
+  }
+
+  doc.getElementById('box').remove();
+  win.__onlydm.scanHide();
+  assert.strictEqual(doc.getElementById('comment-bar').hasAttribute('data-onlydm-hidden'), false);
+  assert.strictEqual(doc.getElementById('comment-form').hasAttribute('data-onlydm-hidden'), false);
+});
+
+test('T145 R3: 영어 라벨(Add a comment…) 지원 및 열린 릴스가 없으면 댓글 창을 숨기지 않는다', () => {
+  const html =
+    '<div role="presentation" id="sheet" data-h="800">' +
+      '<div id="sheet-body" data-h="588">' +
+        '<div id="comment-list" data-h="500"><div>Comment</div></div>' +
+        '<div id="comment-bar" data-h="80">' +
+          '<form id="comment-form" data-h="40"><textarea aria-label="Add a comment…" placeholder="Add a comment…"></textarea></form>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  const win = setup('/direct/t/1/', html);
+  fixture(win);
+  win.Element.prototype.getBoundingClientRect = function () {
+    return { top: Number(this.getAttribute('data-top') || 0), height: Number(this.getAttribute('data-h') || 0) };
+  };
+  const doc = win.document;
+
+  win.__onlydm.scanHide();
+  assert.strictEqual(doc.getElementById('comment-bar').hasAttribute('data-onlydm-hidden'), false);
+  assert.strictEqual(doc.getElementById('comment-form').hasAttribute('data-onlydm-hidden'), false);
+
+  const box = doc.createElement('div');
+  box.id = 'box';
+  box.setAttribute('data-snap', 'y mandatory');
+  box.innerHTML = '<video></video>';
+  doc.body.prepend(box);
+  win.__onlydm.scanHide();
+  assert.strictEqual(doc.getElementById('comment-bar').getAttribute('data-onlydm-hidden'), 'reel-comment');
+  assert.strictEqual(doc.getElementById('comment-list').closest('[data-onlydm-hidden]'), null);
+});
+
 test('T12: 뷰어 열기/닫기, iframe 속성, 스크롤 잠금, closeOverlay', () => {
   const win = setup('/direct/t/1/');
   win.document.documentElement.style.overflow = 'auto';

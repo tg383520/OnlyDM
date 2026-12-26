@@ -3,3 +3,4 @@
 # AAPT 규칙이 자동으로 지키지만 명시해 둔다.
 -keep class app.onlydm.MainActivity { <init>(); }
 -keep class app.onlydm.DmListenerService { <init>(); }
+-keep class app.onlydm.PushAlarm { <init>(); }

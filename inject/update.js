@@ -152,7 +152,8 @@
 
     function ready() {
       return !!doc.body && HTML.getAttribute('data-onlydm-page') === 'inbox' &&
-        !doc.getElementById(WIZ_ID) && !doc.getElementById(DLG_ID);
+        !doc.getElementById(WIZ_ID) && !doc.getElementById(DLG_ID) &&
+        !doc.getElementById('onlydm-notify-sheet');
     }
     function tryShow() {
       if (!pending || open || !ready()) return;

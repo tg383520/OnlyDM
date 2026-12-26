@@ -26,6 +26,10 @@ class BridgeCommandTest {
         assertEquals(Command.SetupDone, BridgeCommand.parse("""{"cmd":"setupDone"}"""))
     }
 
+    @Test fun directGuideDone() {
+        assertEquals(Command.DirectGuideDone, BridgeCommand.parse("""{"cmd":"directGuideDone"}"""))
+    }
+
     @Test fun setNotify() {
         assertEquals(Command.SetNotify(true), BridgeCommand.parse("""{"cmd":"setNotify","on":true}"""))
         assertEquals(Command.SetNotify(false), BridgeCommand.parse("""{"cmd":"setNotify","on":false}"""))
@@ -37,7 +41,8 @@ class BridgeCommandTest {
 
     @Test fun setNotifyMode() {
         assertEquals(Command.SetNotifyMode("simple"), BridgeCommand.parse("""{"cmd":"setNotifyMode","mode":"simple"}"""))
-        assertEquals(Command.SetNotifyMode("detailed"), BridgeCommand.parse("""{"cmd":"setNotifyMode","mode":"detailed"}"""))
+        assertEquals(Command.SetNotifyMode("direct"), BridgeCommand.parse("""{"cmd":"setNotifyMode","mode":"direct"}"""))
+        assertEquals(Command.SetNotifyMode("simple"), BridgeCommand.parse("""{"cmd":"setNotifyMode","mode":"detailed"}"""))
         assertNull(BridgeCommand.parse("""{"cmd":"setNotifyMode"}"""))
         assertNull(BridgeCommand.parse("""{"cmd":"setNotifyMode","mode":null}"""))
         assertNull(BridgeCommand.parse("""{"cmd":"setNotifyMode","mode":""}"""))
@@ -45,6 +50,21 @@ class BridgeCommandTest {
         assertNull(BridgeCommand.parse("""{"cmd":"setNotifyMode","mode":"SIMPLE"}"""))
         assertNull(BridgeCommand.parse("""{"cmd":"setNotifyMode","mode":1}"""))
         assertNull(BridgeCommand.parse("""{"cmd":"setNotifyMode","mode":true}"""))
+    }
+
+    @Test fun pushSubscribeAndUnsubscribe() {
+        assertEquals(
+            Command.PushSubscribe("abc", "p1"),
+            BridgeCommand.parse("""{"cmd":"pushSubscribe","key":" abc ","reqId":"p1"}""")
+        )
+        assertEquals(
+            Command.PushSubscribe("abc", null),
+            BridgeCommand.parse("""{"cmd":"pushSubscribe","key":"abc"}""")
+        )
+        assertNull(BridgeCommand.parse("""{"cmd":"pushSubscribe"}"""))
+        assertNull(BridgeCommand.parse("""{"cmd":"pushSubscribe","key":""}"""))
+        assertNull(BridgeCommand.parse("""{"cmd":"pushSubscribe","key":123}"""))
+        assertEquals(Command.PushUnsubscribe, BridgeCommand.parse("""{"cmd":"pushUnsubscribe"}"""))
     }
 
     @Test fun ignoresUnknownOrMalformed() {

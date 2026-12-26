@@ -7,6 +7,11 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const androidDir = join(root, 'android');
 const env = { ...process.env };
+if (process.platform === 'linux') {   // Fedora 기본 위치
+  const home = process.env.HOME;
+  if (!env.JAVA_HOME && existsSync('/usr/lib/jvm/java-25-openjdk/bin/javac')) env.JAVA_HOME = '/usr/lib/jvm/java-25-openjdk';
+  if (!env.ANDROID_HOME && existsSync(join(home, 'Android', 'Sdk'))) env.ANDROID_HOME = join(home, 'Android', 'Sdk');
+}
 
 if (!env.JAVA_HOME) {
   const candidates = [

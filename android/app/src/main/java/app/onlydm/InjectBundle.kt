@@ -3,6 +3,7 @@ package app.onlydm
 import android.content.Context
 import android.util.Log
 import android.webkit.WebView
+import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 
@@ -38,21 +39,52 @@ object InjectBundle {
         }
     }
 
-    // 문서 시작 시점 주입을 걸고 성공 여부를 돌려준다. 안 되면 onPageFinished에서 inject를 쓴다.
-    fun installDocumentStart(ctx: Context, view: WebView): Boolean {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return false
-        val js = load(ctx) ?: return false
+    internal fun buildPushPolyfill(mode: String?, src: String, subJson: String?): String {
+        if (DmNotifLogic.parseNotifyMode(mode) != DmNotifLogic.MODE_DIRECT) return ""
+        val init = subJson ?: "null"
+        return wrap("if(window.top===window&&location.origin==='https://www.instagram.com'){window.__onlydmPushInit=$init;}\n$src") + "\n;\n"
+    }
+
+    fun pushPolyfill(ctx: Context): String {
+        val prefs = ctx.applicationContext.getSharedPreferences(DmListenerService.PREFS, Context.MODE_PRIVATE)
+        val mode = DmNotifLogic.parseNotifyMode(prefs.getString(DmListenerService.KEY_NOTIFY_MODE, null))
+        if (mode != DmNotifLogic.MODE_DIRECT) return ""
+        val src = try {
+            ctx.applicationContext.assets.open("push.js").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } catch (e: java.io.IOException) {
+            Log.w(TAG, "push polyfill load failed: ${e.javaClass.simpleName}")
+            return ""
+        }
+        val sub = DirectPush.currentSubscription(ctx)
+        val subJson = sub?.let {
+            org.json.JSONObject()
+                .put("endpoint", it.endpoint)
+                .put("p256dh", it.p256dh)
+                .put("auth", it.auth)
+                .toString()
+        }
+        return buildPushPolyfill(mode, src, subJson)
+    }
+
+    // 문서 시작 시점 주입을 걸고 핸들러를 돌려준다. 안 되면 null(onPageFinished에서 inject를 쓴다).
+    fun installDocumentStartHandler(ctx: Context, view: WebView): ScriptHandler? {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return null
+        val base = load(ctx) ?: return null
+        val js = pushPolyfill(ctx) + base
         return try {
             WebViewCompat.addDocumentStartJavaScript(view, js, ALLOWED_ORIGINS)
-            true
         } catch (e: RuntimeException) {
             Log.w(TAG, "document start failed: ${e.javaClass.simpleName}")
-            false
+            null
         }
     }
 
+    // 문서 시작 시점 주입을 걸고 성공 여부를 돌려준다. 안 되면 onPageFinished에서 inject를 쓴다.
+    fun installDocumentStart(ctx: Context, view: WebView): Boolean =
+        installDocumentStartHandler(ctx, view) != null
+
     fun inject(ctx: Context, view: WebView) {
-        val js = load(ctx) ?: return
-        view.evaluateJavascript(js, null)
+        val base = load(ctx) ?: return
+        view.evaluateJavascript(pushPolyfill(ctx) + base, null)
     }
 }

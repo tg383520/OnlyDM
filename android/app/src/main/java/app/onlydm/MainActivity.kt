@@ -38,6 +38,8 @@ import android.window.OnBackInvokedDispatcher
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private var documentStartInstalled = false
+    private var documentStartHandler: androidx.webkit.ScriptHandler? = null
+    private var defaultUserAgent: String = ""
     private var backCallback: OnBackInvokedCallback? = null
     private lateinit var container: FrameLayout
     private val fileChooser = FileChooser(this)
@@ -65,6 +67,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         NotifDiag.boot(this)
+        DirectPush.start(this)
         nav.initFrom(intent)
         container = FrameLayout(this)
         setContentView(container)
@@ -83,7 +86,7 @@ class MainActivity : Activity() {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb)
         }
 
-        if (savedInstanceState == null || nav.pendingChat != null) {
+        if (savedInstanceState == null || nav.pending != null) {
             webView.loadUrl(START_URL)
         } else if (webView.restoreState(savedInstanceState) == null) {
             webView.loadUrl(START_URL)
@@ -94,6 +97,7 @@ class MainActivity : Activity() {
         super.onStart()
         NotifDiag.log(this, "app", mapOf("e" to "visible"))
         appVisible = true
+        DmListenerService.setAppVisible(true)
         handler.removeCallbacks(detachRunnable)
         if (detached) attachWebView()
     }
@@ -102,6 +106,7 @@ class MainActivity : Activity() {
         super.onStop()
         NotifDiag.log(this, "app", mapOf("e" to "hidden"))
         appVisible = false
+        DmListenerService.setAppVisible(false)
         stories.stop()
         DmListenerService.setViewing(this, null)
         stoppedAt = android.os.SystemClock.elapsedRealtime()
@@ -127,7 +132,11 @@ class MainActivity : Activity() {
         detached = false
         NotifDiag.log(this, "web", mapOf("e" to "reattach"))
         nav.restartWait()
-        webView.loadUrl(BackgroundDetach.restoreUrl(detachedUrl))
+        if (currentNotifyMode() == DmNotifLogic.MODE_DIRECT) {
+            documentStartInstalled = installDocumentStart()
+        }
+        // 번호로 열 알림이 있으면 목록부터 연다(대화를 그 위에 올려야 뒤로가기가 목록으로 간다).
+        webView.loadUrl(if (nav.pending?.thread != null) START_URL else BackgroundDetach.restoreUrl(detachedUrl))
         detachedUrl = null
     }
 
@@ -143,6 +152,8 @@ class MainActivity : Activity() {
         )
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
+        defaultUserAgent = webView.settings.userAgentString
+        webView.settings.userAgentString = PushProtocol.userAgentForMode(defaultUserAgent, currentNotifyMode())
         // R5: the page never needs content:// URIs (file picks go through onShowFileChooser),
         // so close that read path off.
         webView.settings.allowContentAccess = false
@@ -176,13 +187,18 @@ class MainActivity : Activity() {
                 view.evaluateJavascript(CHECK_JS) { raw ->
                     if (raw == "\"block\"") view.evaluateJavascript(REVERT_JS, null)
                 }
+                DmListenerService.checkAccount(this@MainActivity)
                 stories.maybeRead()
+                // 목록·대화 사이 이동은 SPA라 여기서 본다.
+                if (appVisible) DmListenerService.onThreadShown(this@MainActivity, url)
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
                 CookieManager.getInstance().flush()
                 if (detached) return
+                DmListenerService.checkAccount(this@MainActivity)
                 if (!documentStartInstalled) injectScripts(view)
+                else if (currentNotifyMode() == DmNotifLogic.MODE_DIRECT) documentStartInstalled = installDocumentStart()
                 syncBackground()
                 nav.resetTries()
                 renderRecoveries = 0
@@ -197,6 +213,7 @@ class MainActivity : Activity() {
                 val current = view === webView
                 val action = LookupPlan.renderGoneAction(current, isDestroyed, renderRecoveries)
                 Log.w(TAG, "render process gone: $action")
+                if (current) documentStartHandler = null
                 container.removeView(view)
                 view.destroy()
                 if (action == LookupPlan.Recovery.RELOAD) {
@@ -374,7 +391,9 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        DmListenerService.checkAccount(this)
         DmListenerService.cancelGeneric(this)
+        DmListenerService.onThreadShown(this, webView.url)
         syncBackground()
         webView.evaluateJavascript(REFRESH_JS, null)
         stories.maybeRead()
@@ -403,8 +422,54 @@ class MainActivity : Activity() {
                         if (cmd.target == "update") runOnUiThread { openExternal(Uri.parse(UpdateCheck.APK_URL)) }
                         else notifySettings.open(cmd.target)
                     is Command.SkipUpdate -> UpdateCheck.skip(this, cmd.version)
-                    is Command.SetNotify, is Command.SetNotifyMode, is Command.SetupDone ->
+                    is Command.SetNotify -> {
                         notifySettings.apply(cmd)
+                        if (cmd.on) DirectPush.start(this) else DirectPush.stop(this)
+                    }
+                    is Command.SetNotifyMode -> {
+                        val action = notifySettings.apply(cmd)
+                        if (action != ModeAction.NONE) {
+                            if (action == ModeAction.LEAVE_DIRECT) DirectPush.unsubscribe(this)
+                            val mode = if (action == ModeAction.ENTER_DIRECT) DmNotifLogic.MODE_DIRECT else DmNotifLogic.MODE_SIMPLE
+                            runOnUiThread {
+                                if (isDestroyed || webViewDestroyed) return@runOnUiThread
+                                webView.settings.userAgentString = PushProtocol.userAgentForMode(defaultUserAgent, mode)
+                                documentStartInstalled = installDocumentStart()
+                                webView.reload()
+                            }
+                        }
+                    }
+                    is Command.SetupDone -> notifySettings.apply(cmd)
+                    is Command.DirectGuideDone -> notifySettings.apply(cmd)
+                    is Command.PushSubscribe -> {
+                        DirectPush.subscribe(this, cmd.key) { sub ->
+                            runOnUiThread {
+                                if (isDestroyed || webViewDestroyed) return@runOnUiThread
+                                if (currentNotifyMode() == DmNotifLogic.MODE_DIRECT) {
+                                    documentStartInstalled = installDocumentStart()
+                                }
+                                val resp = org.json.JSONObject().put("type", "pushSubscribe")
+                                if (cmd.reqId != null) resp.put("reqId", cmd.reqId)
+                                if (sub != null) {
+                                    resp.put("ok", true)
+                                        .put("endpoint", sub.endpoint)
+                                        .put("p256dh", sub.p256dh)
+                                        .put("auth", sub.auth)
+                                } else {
+                                    resp.put("ok", false)
+                                }
+                                replyProxy.postMessage(resp.toString())
+                            }
+                        }
+                    }
+                    is Command.PushUnsubscribe -> DirectPush.unsubscribe(this) {
+                        runOnUiThread {
+                            if (isDestroyed || webViewDestroyed) return@runOnUiThread
+                            if (currentNotifyMode() == DmNotifLogic.MODE_DIRECT) {
+                                documentStartInstalled = installDocumentStart()
+                            }
+                        }
+                    }
                     is Command.StoryOn -> runOnUiThread { stories.maybeRead() }
                     is Command.Viewing -> DmListenerService.setViewing(this, cmd.chat)
                     null -> Unit
@@ -426,7 +491,15 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun installDocumentStart(): Boolean = InjectBundle.installDocumentStart(this, webView)
+    private fun currentNotifyMode(): String = DmNotifLogic.parseNotifyMode(
+        getSharedPreferences(DmListenerService.PREFS, MODE_PRIVATE).getString(DmListenerService.KEY_NOTIFY_MODE, null)
+    )
+
+    private fun installDocumentStart(): Boolean {
+        documentStartHandler?.remove()
+        documentStartHandler = InjectBundle.installDocumentStartHandler(this, webView)
+        return documentStartHandler != null
+    }
 
     private fun injectScripts(view: WebView) = InjectBundle.inject(this, view)
 
@@ -491,6 +564,7 @@ class MainActivity : Activity() {
         finishMic(false)
         stories.release()
         if (!webViewDestroyed) {
+            documentStartHandler = null
             (webView.parent as? android.view.ViewGroup)?.removeView(webView)
             webView.destroy()
         }

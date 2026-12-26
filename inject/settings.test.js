@@ -244,13 +244,15 @@ test('R6 알림 스위치는 setNotify를 보낸다', () => {
   assert.deepStrictEqual(b.sent.slice(1), ['{"cmd":"setNotify","on":false}', '{"cmd":"setNotify","on":true}']);
 });
 
-test('R6 refreshNotifyStatus는 창이 열려 있을 때만 status를 다시 요청한다', () => {
+test('R6 refreshNotifyStatus는 창이 열려 있거나 받은편지함에서 안내를 정해야 할 때만 status를 요청한다', () => {
   const win = setup('inbox');
   const b = fakeBridge(win);
-  win.__onlydm.refreshNotifyStatus();
-  assert.strictEqual(b.sent.length, 0);
   openDlg(win);
   win.__onlydm.refreshNotifyStatus();
+  assert.strictEqual(b.sent.length, 2);
+  b.reply({ notifyEnabled: true, notifyMode: 'simple' });
+  click(win, $(win, '#onlydm-settings-dialog [data-onlydm-close]'));
+  win.__onlydm.refreshNotifyStatus(); // 기본 방식이면 받은편지함에서도 묻지 않는다
   assert.strictEqual(b.sent.length, 2);
 });
 
@@ -334,12 +336,14 @@ test('T105 알림 구역: 자세한 알림 토글, 알림 권한 줄, 안내 구
   openDlg(win);
   const d = $(win, '#onlydm-notify-detail-toggle');
   assert.ok(d.disabled);
-  b.reply({ notifyEnabled: true, notifyMode: 'detailed' });
+  b.reply({ notifyEnabled: true, notifyMode: 'direct' });
   assert.ok(!d.disabled);
   assert.strictEqual(d.getAttribute('aria-checked'), 'true');
   click(win, d);
   click(win, d);
-  assert.deepStrictEqual(b.sent.slice(1), ['{"cmd":"setNotifyMode","mode":"simple"}', '{"cmd":"setNotifyMode","mode":"detailed"}']);
+  assert.deepStrictEqual(b.sent.slice(1), ['{"cmd":"setNotifyMode","mode":"simple"}']);
+  click(win, $(win, '#onlydm-notify-sheet [data-onlydm-gbtn=primary]'));
+  assert.deepStrictEqual(b.sent.slice(2), ['{"cmd":"setNotifyMode","mode":"direct"}']);
   b.reply({ notifyEnabled: true, notifyMode: 'simple' });
   assert.strictEqual(d.getAttribute('aria-checked'), 'false');
   click(win, $(win, '#onlydm-notify-toggle'));
@@ -743,7 +747,7 @@ test('T118 뒤로: 첫 실행 1페이지는 숨김, 다시 보기 1페이지는 
   assert.ok(!b.sent.includes('{"cmd":"setupDone"}'));
 });
 
-test('T118 1페이지 문구와 작동 방식 창(5항목, 어두운 곳·X·뒤로로 닫힘)', () => {
+test('T118 1페이지 문구와 작동 방식 창(4항목, 어두운 곳·X·뒤로로 닫힘)', () => {
   const win = setup('inbox');
   const b = fakeBridge(win);
   win.__onlydm.startSetupWizard();
@@ -759,9 +763,9 @@ test('T118 1페이지 문구와 작동 방식 창(5항목, 어두운 곳·X·뒤
   open();
   assert.strictEqual($(win, '[data-onlydm-sheet-head]').textContent, 'OnlyDM은 이렇게 작동해요');
   const titles = [...w.querySelectorAll('[data-onlydm-how-title]')].map((n) => n.textContent);
-  assert.deepStrictEqual(titles, ['인스타그램 웹을 그대로 열어요', 'DM 말고는 가려요', '알림은 Chrome을 거쳐 와요', '알림이 늦을 때도 있어요', '알림이 섞일 때도 있어요']);
-  assert.strictEqual(w.querySelectorAll('[data-onlydm-how-text]').length, 5);
-  assert.strictEqual(w.querySelectorAll('[data-onlydm-how-text]')[3].textContent, '웹 알림이라 화면이 꺼져 있으면 몇 분 늦게 올 수 있어요.');
+  assert.deepStrictEqual(titles, ['인스타그램 웹을 그대로 열어요', 'DM 말고는 가려요', '기본 알림은 Chrome을 거쳐 와요', '자세한 알림은 앱이 직접 받아요 (선택)']);
+  assert.strictEqual(w.querySelectorAll('[data-onlydm-how-text]').length, 4);
+  assert.strictEqual(w.querySelectorAll('[data-onlydm-how-text]')[3].textContent, '보낸 사람과 내용까지 빨리 받아요. 암호화된 알림이 Mozilla 서버를 거쳐요. 공식 방법이 아니라서 계정이 제한될 수도 있어요.');
   click(win, $(win, '[data-onlydm-sheet]'));
   assert.ok($(win, '[data-onlydm-scrim]'));
   b.reply({ setupDone: false, listenerGranted: true });
@@ -1047,7 +1051,7 @@ test('T107 R6 ⓘ 말풍선 5개: 문구 그대로, 하나만, 다시 누르거�
   const expect = {
     instant: '인스턴트와 스토리는 동시에 사용할 수 없어요.',
     story: '인스턴트와 스토리는 동시에 사용할 수 없어요. 스토리 기능을 사용하면 데이터와 배터리 사용량이 증가할 수 있어요.',
-    detailed: '자세한 알림 받기를 사용하면 데이터와 배터리 사용량이 증가할 수 있어요. 일부 메시지는 자세하게 표시되지 않거나 다른 메시지와 섞일 수 있어요.',
+    detailed: '켜면 Mozilla 서버를 거쳐 알림을 직접 받아요. 데이터와 배터리를 조금 더 써요.',
     bat: '배터리 사용량이 증가할 수 있어요.',
     channel: '알림이 두 번 오는 경우에 설정해 주세요.'
   };

@@ -6,6 +6,10 @@ object DmNotifLogic {
     const val GENERIC_TAG = "onlydm.generic"
     const val MODE_SIMPLE = "simple"
     const val MODE_DETAILED = "detailed"
+    // 직접 받기(E26).
+    const val MODE_DIRECT = "direct"
+
+    fun shouldPostOwnNotification(appVisible: Boolean): Boolean = !appVisible
 
     const val GROUP_KEY = "onlydm.dm"
     const val SUMMARY_ID = 1
@@ -15,13 +19,16 @@ object DmNotifLogic {
     const val DEFAULT_NAME = "Instagram"
     const val TAG_PREFIX = "onlydm.chat:"
 
-    // 저장된 알림 모드 문자열을 simple 또는 detailed로 해석한다. 없거나 다른 값이면 simple.
+    // 저장된 알림 모드 문자열을 simple 또는 direct로 해석한다. 옛 detailed나 다른 값이면 simple.
     fun parseNotifyMode(raw: String?): String =
-        if (raw == MODE_DETAILED) MODE_DETAILED else MODE_SIMPLE
+        if (raw == MODE_DIRECT) MODE_DIRECT else MODE_SIMPLE
 
     // 모든 DM 알림의 제목(간단히 모드 및 자세히 모드 잠금 화면 공개 버전): 한국어면 한국어, 그 밖은 영어.
     fun genericTitle(lang: String): String =
         if (lang == "ko") "Instagram에서 메시지가 왔습니다" else "New message from Instagram"
+
+    // 잠금 화면 공개 버전의 제목. 언어만 받으므로 이름·본문이 들어갈 수 없다.
+    fun publicTitle(lang: String): String = genericTitle(lang)
 
     // 연결 직후 지운 알림 중 Message가 있으면 그 중 첫 번째(일반 알림을 한 번만 띄우기 위함), 없으면 null.
     fun missedMessage(parsed: List<DmNotif>): DmNotif.Message? = parsed.filterIsInstance<DmNotif.Message>().firstOrNull()
@@ -86,10 +93,16 @@ object DmNotifLogic {
     // 요약 알림 문구: 활성 대화 알림이 2개 이상일 때만 "새 메시지 N개", 아니면 null.
     fun summaryText(count: Int): String? = if (count >= 2) "새 메시지 ${count}개" else null
 
-    // 알림을 눌렀을 때 MainActivity에 넘기는 extra. 이름 있는 대화 알림만 대화 이름과 토큰을 담고, 요약·이름 없는 알림은 비어 있다.
-    fun openExtras(summary: Boolean, chatName: String?, token: String?): Map<String, String> {
-        if (summary || chatName.isNullOrBlank() || token.isNullOrBlank()) return emptyMap()
-        return mapOf(DmListenerService.EXTRA_CHAT to chatName, OpenToken.EXTRA_TOKEN to token)
+    // 알림을 눌렀을 때 MainActivity에 넘기는 extra. 이름이나 대화 번호가 있는 대화 알림만 토큰과 함께 담고, 요약·둘 다 없는 알림은 비어 있다.
+    fun openExtras(summary: Boolean, chatName: String?, token: String?, thread: String? = null): Map<String, String> {
+        val name = chatName?.takeIf { it.isNotBlank() }
+        val number = ThreadNumber.valid(thread)
+        if (summary || token.isNullOrBlank() || (name == null && number == null)) return emptyMap()
+        val out = LinkedHashMap<String, String>()
+        if (name != null) out[DmListenerService.EXTRA_CHAT] = name
+        if (number != null) out[DmListenerService.EXTRA_THREAD] = number
+        out[OpenToken.EXTRA_TOKEN] = token
+        return out
     }
 
     fun <T> trim(history: List<T>, max: Int = MAX_HISTORY): List<T> =

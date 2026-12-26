@@ -8,6 +8,26 @@ const flow = require('./storyflow');
 
 const B = 'https://www.instagram.com';
 
+test('T146: 스토리 답장 상자만 키보드 높이에 맞추고 direct는 건드리지 않음', () => {
+  const html = '<div id="cover"><div id="box" style="height:798.667px;width:411px"><textarea id="reply" style="height:18px"></textarea></div></div>';
+  let { win } = setup('/stories/abc/', { html });
+  const box = win.document.querySelector('#box');
+  win.document.querySelector('#reply').focus();
+  assert.strictEqual(box.style.getPropertyValue('max-height'), '100vh');
+  assert.strictEqual(box.style.getPropertyPriority('max-height'), 'important');
+  assert.strictEqual(box.style.height, '798.667px');
+  assert.strictEqual(win.document.querySelector('#cover').style.maxHeight, '');
+  assert.strictEqual(win.document.querySelector('#reply').style.maxHeight, '');
+  box.style.removeProperty('max-height');
+  Object.defineProperty(win, 'innerHeight', { value: 517, configurable: true });
+  win.dispatchEvent(new win.Event('resize'));
+  assert.strictEqual(box.style.getPropertyValue('max-height'), '100vh');
+  assert.strictEqual(box.style.getPropertyPriority('max-height'), 'important');
+  ({ win } = setup('/direct/inbox/', { html }));
+  win.document.querySelector('#reply').focus();
+  assert.strictEqual(win.document.querySelector('#box').style.maxHeight, '');
+});
+
 function setup(path, opts) {
   opts = opts || {};
   const dom = new JSDOM('<!doctype html><body>' + (opts.html || '') + '</body>', { url: B + path, pretendToBeVisual: true });

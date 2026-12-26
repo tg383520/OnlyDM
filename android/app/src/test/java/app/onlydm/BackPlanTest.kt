@@ -19,5 +19,11 @@ class BackPlanTest {
         assertEquals(Action.MINIMIZE, BackPlan.decide("https://www.instagram.com/direct/inbox?a=1", null))
     @Test fun instagramPreviousGoesBack() = assertEquals(Action.GO_BACK, BackPlan.decide(thread, inbox))
     @Test fun instagramPreviousGoesBackFromInbox() = assertEquals(Action.GO_BACK, BackPlan.decide(inbox, thread))
+    // 알림으로 연 대화는 목록 위에 올린다. 기록이 비워진 뒤(about:blank)에도 목록을 연다.
+    @Test fun notificationThreadOverReattachedInboxEndsAtList() {
+        assertEquals(Action.GO_BACK, BackPlan.decide("https://www.instagram.com/direct/t/9/", inbox))
+        assertEquals(Action.MINIMIZE, BackPlan.decide(inbox, "about:blank"))
+    }
+
     @Test fun nullCurrentLoadsInbox() = assertEquals(Action.LOAD_INBOX, BackPlan.decide(null, null))
 }

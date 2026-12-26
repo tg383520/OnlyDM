@@ -25,11 +25,10 @@
       wzStart: '시작하기', wzClose: '닫기', wz1Title: '릴스 없이 오직 DM만', wz1Body: '기존의 인스타그램에서\n피드와 릴스는 숨기고 DM만 보여 줘요.',
       wzHow: '작동방식 알아보기', wzMeta: 'OnlyDM은 Meta와 관련이 없어요.', howTitle: 'OnlyDM은 이렇게 작동해요',
       howItems: [
-        ['인스타그램 웹을 그대로 열어요', '앱 안에서 instagram.com 모바일 웹을 열어요. 로그인도 인스타그램 웹에 직접 해요. OnlyDM에는 따로 서버가 없어요.'],
-        ['DM 말고는 가려요', '피드, 릴스, 탐색 화면을 숨기고 DM 화면만 보여 줘요.'],
-        ['알림은 Chrome을 거쳐 와요', 'OnlyDM은 스스로 인스타그램의 알림을 받을 방법이 없어서 Chrome을 통해 알림을 대신 받아와요. 그래서 Chrome에서 한 번 로그인하고 알림을 허용해야 해요.'],
-        ['알림이 늦을 때도 있어요', '웹 알림이라 화면이 꺼져 있으면 몇 분 늦게 올 수 있어요.'],
-        ['알림이 섞일 때도 있어요', '웹 알림에는 이름과 내용 없이 알림이 오는 경우도 있어서 서로 다른 사람이 보낸 알림이 섞일 수 있어요. 현재 자세한 알림보기 설정은 권장하지 않아요.']
+        ['인스타그램 웹을 그대로 열어요', '앱 안에서 instagram.com을 열고, 로그인도 거기에 직접 해요. OnlyDM이 운영하는 서버는 없어요.'],
+        ['DM 말고는 가려요', '피드, 릴스, 탐색 화면을 숨기고 DM만 보여 줘요.'],
+        ['기본 알림은 Chrome을 거쳐 와요', 'Chrome에 온 인스타그램 알림을 OnlyDM이 대신 보여 줘요. 그래서 Chrome에서도 로그인하고 알림을 허용해야 해요. 보낸 사람과 내용은 나오지 않고, 화면이 꺼져 있으면 늦을 수 있어요.'],
+        ['자세한 알림은 앱이 직접 받아요 (선택)', '보낸 사람과 내용까지 빨리 받아요. 암호화된 알림이 Mozilla 서버를 거쳐요. 공식 방법이 아니라서 계정이 제한될 수도 있어요.']
       ],
       wz2Title: '화면 기능 설정', wz2Sub: '나중에 설정에서도 바꿀 수 있어요.', secTrayWz: 'DM 목록 위 화면 (하나만 고를 수 있어요)', secChatWz: '대화 안 화면',
       storyNote: '데이터와 배터리를 더 써요.', shareNote: '끄면 짧은 안내 카드로 바뀌어요.',
@@ -40,7 +39,7 @@
       info: '설명 보기',
       tipInstant: '인스턴트와 스토리는 동시에 사용할 수 없어요.',
       tipStory: '인스턴트와 스토리는 동시에 사용할 수 없어요. 스토리 기능을 사용하면 데이터와 배터리 사용량이 증가할 수 있어요.',
-      tipDetailed: '자세한 알림 받기를 사용하면 데이터와 배터리 사용량이 증가할 수 있어요. 일부 메시지는 자세하게 표시되지 않거나 다른 메시지와 섞일 수 있어요.',
+      tipDetailed: '켜면 Mozilla 서버를 거쳐 알림을 직접 받아요. 데이터와 배터리를 조금 더 써요.',
       tipBatChrome: '배터리 사용량이 증가할 수 있어요.',
       tipChannel: '알림이 두 번 오는 경우에 설정해 주세요.'
     },
@@ -56,11 +55,10 @@
       wzStart: 'Get started', wzClose: 'Close', wz1Title: 'Only DMs, no Reels', wz1Body: 'On regular Instagram,\nOnlyDM hides the feed and Reels and shows only DMs.',
       wzHow: 'How it works', wzMeta: 'OnlyDM is not affiliated with Meta.', howTitle: 'How OnlyDM works',
       howItems: [
-        ['It opens Instagram web as it is', 'The app opens the instagram.com mobile web inside it. You log in directly on Instagram web. OnlyDM has no server of its own.'],
-        ['It hides everything except DMs', 'It hides the feed, Reels and Explore screens and shows only the DM screen.'],
-        ['Notifications come through Chrome', 'OnlyDM cannot receive Instagram notifications by itself, so it picks them up through Chrome. That is why you need to log in once in Chrome and allow notifications.'],
-        ['Notifications can be late', 'They are web notifications, so they may arrive a few minutes late while the screen is off.'],
-        ['Notifications can get mixed', 'Web notifications sometimes arrive without a name or content, so notifications from different people can get mixed. We do not recommend the detailed notifications setting for now.']
+        ['It opens Instagram web as it is', 'The app opens instagram.com inside it, and you log in there directly. OnlyDM runs no server of its own.'],
+        ['It hides everything except DMs', 'It hides the feed, Reels and Explore screens and shows only DMs.'],
+        ['Basic notifications come through Chrome', 'OnlyDM shows the Instagram notifications that arrive in Chrome. That is why you also need to log in and allow notifications in Chrome. They do not show the sender or content, and may be late while the screen is off.'],
+        ['The app receives detailed notifications directly (optional)', 'They arrive quickly, with the sender and content. Encrypted notifications pass through a Mozilla server. This is not an official method, so your account could be restricted.']
       ],
       wz2Title: 'Display features', wz2Sub: 'You can change these later in Settings.', secTrayWz: 'Screen above the DM list (pick one)', secChatWz: 'Inside a chat',
       storyNote: 'Uses more data and battery.', shareNote: 'When off, it becomes a short notice card.',
@@ -71,7 +69,7 @@
       info: 'Show explanation',
       tipInstant: 'Instants and stories cannot be used at the same time.',
       tipStory: 'Instants and stories cannot be used at the same time. Using stories can increase data and battery usage.',
-      tipDetailed: 'Using detailed notifications can increase data and battery usage. Some messages may not be shown in detail or may be mixed with other messages.',
+      tipDetailed: 'When on, notifications come directly through a Mozilla server. It uses a bit more data and battery.',
       tipBatChrome: 'Battery usage may increase.',
       tipChannel: 'Set this if notifications arrive twice.'
     }
@@ -336,11 +334,12 @@
     function ensureStyle() { U.addStyle(doc, STYLE_ID, CSS); }
 
     function closeDialog() {
+      S.closeSheet();
       var d = doc.getElementById(DLG_ID);
       if (d && d.parentNode) d.parentNode.removeChild(d);
     }
 
-    // 설정 창·머리줄 톱니(settings-gear.js)·첫 설정 마법사(settings-wizard.js)가 함께 쓰는 작은 공유 객체.
+    // 설정 창·머리줄 톱니(settings-gear.js)·첫 설정 마법사(settings-wizard.js)·알림 안내(notify-guide.js)가 함께 쓰는 작은 공유 객체.
     // 번들은 파일마다 따로 감싸므로 파일 사이 지역 변수는 못 쓴다. 마법사 쪽 함수는 파일이 올라오면 채워진다.
     var st = { lastStatus: null, wizardPending: false };
     var S = ns._settingsCtx = {
@@ -348,6 +347,9 @@
       BTN_ID: BTN_ID, DLG_ID: DLG_ID, WIZ_ID: WIZ_ID, LOGIN_BACK_ID: LOGIN_BACK_ID, HDR_ON: HDR_ON,
       BACK_SVG: BACK_SVG, CLOSE_SVG: CLOSE_SVG,
       openWizard: noop, renderWizard: noop, syncLoginBack: noop, startWizard: noop,
+      closeSheet: noop, askDirect: noop, markReopen: noop, tryReopen: noop,
+      markRevert: noop, clearRevert: noop, updateRevert: noop, renderCard: noop,
+      wantsStatus: function () { return false; },
       wantLoginBack: function () { return false; }
     };
 
@@ -366,7 +368,7 @@
     function onBridgeMessage(ev) {
       var data = ev && ev.data;
       if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { return; } }
-      if (!data || typeof data !== 'object') return;
+      if (!data || typeof data !== 'object' || typeof data.type === 'string') return;
       st.lastStatus = data;
       if (st.wizardPending && typeof data.setupDone === 'boolean') {
         st.wizardPending = false;
@@ -374,6 +376,9 @@
       }
       renderStatus();
       S.renderWizard();
+      S.tryReopen();
+      S.updateRevert();
+      S.renderCard();
     }
     function hookBridge() {
       var b = bridge();
@@ -413,9 +418,22 @@
       });
       sec.appendChild(notify.row);
       var detail = switchRow('onlydm-notify-detail-toggle', tx.detailed, false, function (next) {
-        if (st.lastStatus) st.lastStatus.notifyMode = next ? 'detailed' : 'simple';
-        send({ cmd: 'setNotifyMode', mode: next ? 'detailed' : 'simple' });
+        if (!next) { setMode('simple'); return; }
+        // 동의하기 전에는 켜진 것으로 보이지 않게 되돌린다.
+        detail.sw.setAttribute('aria-checked', 'false');
+        S.askDirect(function () { setMode('direct'); });
       }, tx.tipDetailed);
+      function setMode(mode) {
+        if (st.lastStatus) {
+          st.lastStatus.notifyMode = mode;
+          // 다시 켜면 네이티브가 도착 표시를 지운다. 옛 값으로 카드가 잠깐 뜨지 않게 한다.
+          if (mode === 'direct') st.lastStatus.directArrived = false;
+        }
+        S.markReopen();
+        if (mode === 'simple') S.markRevert(); else S.clearRevert();
+        send({ cmd: 'setNotifyMode', mode: mode });
+        renderStatus();
+      }
       detail.sw.disabled = true;
       sec.appendChild(detail.row);
       var permRow = row();
@@ -490,7 +508,7 @@
       if (sw) sw.setAttribute('aria-checked', s.notifyEnabled === false ? 'false' : 'true');
       var dsw = d.querySelector('#onlydm-notify-detail-toggle');
       if (dsw) {
-        dsw.setAttribute('aria-checked', s.notifyMode === 'detailed' ? 'true' : 'false');
+        dsw.setAttribute('aria-checked', s.notifyMode === 'direct' ? 'true' : 'false');
         dsw.disabled = !bridge() || s.notifyEnabled === false;
       }
       ROWS.forEach(function (r) {
@@ -509,7 +527,8 @@
     }
 
     function refreshNotifyStatus() {
-      if (doc.getElementById(DLG_ID) || doc.getElementById(WIZ_ID)) requestStatus();
+      if (doc.getElementById(DLG_ID) || doc.getElementById(WIZ_ID)) { requestStatus(); return; }
+      if (S.wantsStatus()) { hookBridge(); requestStatus(); }
     }
 
     function openDialog() {
@@ -592,6 +611,8 @@
     if (typeof module !== 'undefined' && module.exports) {
       require('./settings-gear').install(win);
       require('./settings-wizard').install(win);
+      require('./notify-guide').install(win);
+      require('./notify-card').install(win);
     }
     return ns;
   }

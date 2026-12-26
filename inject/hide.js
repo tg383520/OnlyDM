@@ -46,6 +46,8 @@
       rowInput.join(',\n') + '{flex:1 1 auto !important;min-width:0 !important;width:100% !important}\n' +
       'a[href="/"],a[href="/explore/"],a[href^="/explore/"],a[href="/reels/"]' + keep +
       'html[data-onlydm-page=profile] main a[href*="/p/"],html[data-onlydm-page=profile] main a[href*="/reel/"]{display:none !important}\n' +
+      'div[data-onlydm-locked] a[role=link][href^="/reels/audio/"]{visibility:hidden !important;pointer-events:none !important}\n' +
+      'div[data-onlydm-locked] div:has(video){min-width:100% !important}\n' +
       '[data-onlydm-hidden]{display:none !important}\n';
   }
 
@@ -119,6 +121,52 @@
       }
     }
 
+    function isCommentInput(textarea) {
+      if (!textarea) return false;
+      var aria = (textarea.getAttribute('aria-label') || '').trim();
+      var ph = (textarea.getAttribute('placeholder') || '').trim();
+      return /^(?:댓글 달기|add a comment)/i.test(aria) || /^(?:댓글 달기|add a comment)/i.test(ph);
+    }
+
+    function clearReelCommentHidden() {
+      var prev = doc.querySelectorAll('[data-onlydm-hidden="reel-comment"]');
+      for (var i = 0; i < prev.length; i++) prev[i].removeAttribute('data-onlydm-hidden');
+    }
+
+    function hideCommentBar(hasReelBox) {
+      if (!hasReelBox) {
+        clearReelCommentHidden();
+        return;
+      }
+      var forms = doc.querySelectorAll('div[role="presentation"] form');
+      var matched = [];
+      for (var i = 0; i < forms.length; i++) {
+        var form = forms[i];
+        if (form.closest('div[data-onlydm-locked]')) continue;
+        if (!isCommentInput(form.querySelector('textarea'))) continue;
+        var existing = form.closest('[data-onlydm-hidden="reel-comment"]');
+        if (existing) {
+          matched.push(existing);
+          continue;
+        }
+        var sheet = form.closest('div[role="presentation"]');
+        var bar = form;
+        for (var p = form.parentElement; p && p !== sheet; p = p.parentElement) {
+          if (p.querySelector('[role="list"], ul, ol')) break;
+          var h = 0;
+          try { h = p.getBoundingClientRect().height; } catch (e) { h = 0; }
+          if (!(h > 0 && h <= 120)) break;
+          bar = p;
+        }
+        bar.setAttribute('data-onlydm-hidden', 'reel-comment');
+        matched.push(bar);
+      }
+      var prev = doc.querySelectorAll('[data-onlydm-hidden="reel-comment"]');
+      for (var k = 0; k < prev.length; k++) {
+        if (matched.indexOf(prev[k]) < 0) prev[k].removeAttribute('data-onlydm-hidden');
+      }
+    }
+
     function scan() {
       if (!doc.body || isSafe()) return;
       hideTabbar();
@@ -130,7 +178,10 @@
       // 릴스 상자는 영상을 품은 div다. 문서의 모든 div 대신 영상의 조상 div만 본다.
       var videos = doc.querySelectorAll('video');
       // 영상이 없으면 표시된 상자도 건드리지 않는다. T64 이전부터의 동작이다(그때도 div 순회 전에 return).
-      if (!videos.length) return;
+      if (!videos.length) {
+        hideCommentBar(false);
+        return;
+      }
       // 표시가 붙은 상자는 영상 조상이 아니어도 예전처럼 따로 처리한다.
       const boxes = Array.from(doc.querySelectorAll('div[data-onlydm-locked]'));
       const seen = new Set();
@@ -147,6 +198,7 @@
         lockBox(boxes[j]);
         pauseExtras(boxes[j]);
       }
+      hideCommentBar(boxes.some(function (box) { return box.isConnected && box.hasAttribute('data-onlydm-locked'); }));
     }
 
     var savedOverflow = '';
@@ -204,6 +256,8 @@
     function closeOverlay() {
       // 새 버전 알림 시트가 열려 있으면 '나중에'와 같게 닫는다.
       if (ns.updateBack && ns.updateBack()) return true;
+      // 설정 창 위의 알림 안내 시트는 시트만 닫는다.
+      if (ns.notifyGuideBack && ns.notifyGuideBack()) return true;
       // 첫 설정 마법사가 맨 위에 있다(작동 방식 창 → 마법사 뒤로 순서).
       if (ns.wizardBack && ns.wizardBack()) return true;
       var sd = doc.getElementById('onlydm-settings-dialog');

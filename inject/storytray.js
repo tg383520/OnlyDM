@@ -6,6 +6,7 @@
   // 이름은 textContent로만, 사진은 https cdninstagram.com / fbcdn.net 주소일 때만 넣는다.
   var ROW_ID = 'onlydm-story-row';
   var BLOCK_ATTR = 'data-onlydm-memo-block';
+  var CARD_ID = 'onlydm-notify-card'; // notify-card.js의 안내 카드는 메모 블록을 찾을 때 세지 않는다.
   var STYLE_ID = 'onlydm-story-row-style';
   var ID_RE = /^[A-Za-z0-9._]{1,30}$/;
   var MAX = 30;
@@ -110,7 +111,7 @@
     while (el && el.parentElement) {
       var p = el.parentElement;
       for (var c = p.firstElementChild; c; c = c.nextElementSibling) {
-        if (c === el || c.id === ROW_ID || c.contains(memo)) continue;
+        if (c === el || c.id === ROW_ID || c.id === CARD_ID || c.contains(memo)) continue;
         if ((c.textContent || '').trim()) return el;
       }
       if (p === memo.ownerDocument.body) return null;
@@ -181,6 +182,7 @@
       render();
     };
     ns.renderStoryTray = render;
+    ns.findMemoBlock = findMemoBlock;
 
     U.observeDom(win, HTML, schedule, {
       childList: true, subtree: true, attributes: true, attributeFilter: ['data-onlydm-page', 'data-onlydm-tray']

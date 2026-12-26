@@ -20,15 +20,24 @@ import android.widget.FrameLayout
 class StoryReader(
     private val context: Context,
     private val container: FrameLayout,
-    private val onDone: (List<StoryTray.Item>?) -> Unit
+    private val onDone: (List<StoryTray.Item>?, Outcome) -> Unit
 ) {
+    enum class Outcome(val label: String) {
+        SUCCESS("read"),
+        TIMEOUT("timeout"),
+        GONE("gone"),
+        START_FAILED("start_failed"),
+        INVALID("invalid"),
+        STOPPED("stop")
+    }
+
     private val handler = Handler(Looper.getMainLooper())
     private var view: WebView? = null
     private var script: String? = null
 
     val busy: Boolean get() = view != null
 
-    private val timeout = Runnable { finish(null, "timeout") }
+    private val timeout = Runnable { finish(null, Outcome.TIMEOUT) }
     private val poll = object : Runnable {
         override fun run() {
             val v = view ?: return
@@ -38,7 +47,9 @@ class StoryReader(
                 if (json == null) {
                     handler.postDelayed(this, POLL_MS)
                 } else {
-                    finish(StoryTray.validate(json), "read")
+                    val items = StoryTray.validate(json)
+                    if (items != null) finish(items, Outcome.SUCCESS)
+                    else finish(null, Outcome.INVALID)
                 }
             }
         }
@@ -47,13 +58,20 @@ class StoryReader(
     @SuppressLint("SetJavaScriptEnabled")
     fun start() {
         if (view != null) return
-        val src = loadScript() ?: return
+        val src = loadScript() ?: run {
+            onDone(null, Outcome.START_FAILED)
+            return
+        }
         val v = try { WebView(context) } catch (e: RuntimeException) {
             Log.w(TAG, "story reader create failed: ${e.javaClass.simpleName}")
+            onDone(null, Outcome.START_FAILED)
             return
         }
         v.settings.javaScriptEnabled = true
         v.settings.domStorageEnabled = true
+        val mode = context.getSharedPreferences(DmListenerService.PREFS, Context.MODE_PRIVATE)
+            .getString(DmListenerService.KEY_NOTIFY_MODE, null)
+        v.settings.userAgentString = PushProtocol.userAgentForMode(v.settings.userAgentString, mode)
         v.settings.allowContentAccess = false
         v.settings.allowFileAccess = false
         CookieManager.getInstance().setAcceptThirdPartyCookies(v, false)
@@ -70,7 +88,7 @@ class StoryReader(
             }
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-                handler.post { finish(null, "gone", view) }
+                handler.post { finish(null, Outcome.GONE, view) }
                 return true
             }
         }
@@ -84,17 +102,17 @@ class StoryReader(
         v.loadUrl(StoryTray.READ_URL)
     }
 
-    fun stop() = finish(null, "stop")
+    fun stop() = finish(null, Outcome.STOPPED)
 
-    private fun finish(result: List<StoryTray.Item>?, why: String, gone: WebView? = null) {
+    private fun finish(result: List<StoryTray.Item>?, outcome: Outcome, gone: WebView? = null) {
         val v = view ?: run { gone?.let { destroy(it) }; return }
         handler.removeCallbacks(timeout)
         handler.removeCallbacks(poll)
         view = null
         destroy(v)
         if (gone != null && gone !== v) destroy(gone)
-        Log.i(TAG, "story read: $why ${result?.size ?: -1}")
-        if (why != "stop") onDone(result)
+        Log.i(TAG, "story read: ${outcome.label} ${result?.size ?: -1}")
+        onDone(result, outcome)
     }
 
     private fun destroy(v: WebView) {

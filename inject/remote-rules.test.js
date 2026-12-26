@@ -14,6 +14,16 @@ test('허용 키만 통과하고 모르는 키는 버린다', () => {
   assert.deepStrictEqual(out, { shareArticle: '[role=row]', textPostKo: '글' });
 });
 
+test('JS와 Kotlin의 허용 키 목록이 일치하고 스토리 라벨도 통과한다', () => {
+  const fs = require('node:fs');
+  const kt = fs.readFileSync(require('node:path').join(__dirname, '..', 'android/app/src/main/java/app/onlydm/RemoteRules.kt'), 'utf8');
+  const strings = [...kt.match(/private val STRING_KEYS = setOf\(([\s\S]*?)\n    \)/)[1].matchAll(/"([^"]+)"/g)].map(x => x[1]).sort();
+  const lists = [...kt.match(/private val LIST_KEYS = setOf\(([^)]*)\)/)[1].matchAll(/"([^"]+)"/g)].map(x => x[1]).sort();
+  assert.deepStrictEqual(Object.keys(rr.KEYS).filter(k => !rr.KEYS[k].list).sort(), strings);
+  assert.deepStrictEqual(Object.keys(rr.KEYS).filter(k => rr.KEYS[k].list).sort(), lists);
+  assert.deepStrictEqual(v({ storyViewLabel: '보기', storyCloseLabel: '닫기' }), { storyViewLabel: '보기', storyCloseLabel: '닫기' });
+});
+
 test('구조가 틀리면 빈 객체(내장 규칙)', () => {
   assert.deepStrictEqual(v(null), {});
   assert.deepStrictEqual(v([1]), {});

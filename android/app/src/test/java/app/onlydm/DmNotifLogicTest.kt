@@ -8,6 +8,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DmNotifLogicTest {
+    @Test fun shouldPostOwnNotificationOnlyWhenAppIsNotVisible() {
+        assertFalse(DmNotifLogic.shouldPostOwnNotification(true))
+        assertTrue(DmNotifLogic.shouldPostOwnNotification(false))
+    }
     @Test fun genericTitleByLanguage() {
         assertEquals("Instagram에서 메시지가 왔습니다", DmNotifLogic.genericTitle("ko"))
         assertEquals("New message from Instagram", DmNotifLogic.genericTitle("en"))
@@ -37,7 +41,9 @@ class DmNotifLogicTest {
         assertEquals("simple", DmNotifLogic.parseNotifyMode("simple"))
         assertEquals("simple", DmNotifLogic.parseNotifyMode("other"))
         assertEquals("simple", DmNotifLogic.parseNotifyMode("DETAILED"))
-        assertEquals("detailed", DmNotifLogic.parseNotifyMode("detailed"))
+        assertEquals("simple", DmNotifLogic.parseNotifyMode("detailed"))
+        assertEquals("simple", DmNotifLogic.parseNotifyMode("DIRECT"))
+        assertEquals("direct", DmNotifLogic.parseNotifyMode("direct"))
     }
 
     @Test fun chatKeyPrefersChatThenSenderThenFallback() {
@@ -72,6 +78,22 @@ class DmNotifLogicTest {
         assertTrue(DmNotifLogic.openExtras(true, "alice", "tok").isEmpty())
         assertTrue(DmNotifLogic.openExtras(true, null, "tok").isEmpty())
         assertTrue(DmNotifLogic.openExtras(false, "alice", null).isEmpty())
+    }
+
+    @Test fun openExtrasCarryOnlyNumericThread() {
+        assertEquals(
+            mapOf(
+                DmListenerService.EXTRA_CHAT to "alice", DmListenerService.EXTRA_THREAD to "12",
+                OpenToken.EXTRA_TOKEN to "tok"
+            ),
+            DmNotifLogic.openExtras(false, "alice", "tok", "12")
+        )
+        assertEquals(
+            mapOf(DmListenerService.EXTRA_THREAD to "12", OpenToken.EXTRA_TOKEN to "tok"),
+            DmNotifLogic.openExtras(false, null, "tok", "12")
+        )
+        assertTrue(DmNotifLogic.openExtras(false, null, "tok", "abc").isEmpty())
+        assertTrue(DmNotifLogic.openExtras(true, "alice", "tok", "12").isEmpty())
     }
 
     @Test fun trimKeepsLastN() {

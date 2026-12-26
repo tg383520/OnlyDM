@@ -17,15 +17,21 @@ internal fun batteryAppOrder(alreadyIgnoring: Boolean): List<BatteryStep> =
 // 설정 명령이 저장할 값 하나와, 알림을 모두 지울지 여부(순수 판단).
 internal sealed class SettingsEdit {
     data class Bool(val key: String, val value: Boolean, val cancelAll: Boolean = false) : SettingsEdit()
-    data class Str(val key: String, val value: String, val cancelAll: Boolean) : SettingsEdit()
+    // resetGuide: 직접 받기 도착 표시와 안내 닫음 표시를 지운다.
+    data class Str(val key: String, val value: String, val cancelAll: Boolean, val resetGuide: Boolean = false) : SettingsEdit()
 }
 
 // prevMode: 저장돼 있던 알림 모드(파싱된 값). 설정 명령이 아니면 null.
 internal fun settingsEditFor(cmd: Command, prevMode: String): SettingsEdit? = when (cmd) {
     is Command.SetNotify -> SettingsEdit.Bool(DmListenerService.KEY_ENABLED, cmd.on)
-    is Command.SetNotifyMode ->
-        SettingsEdit.Str(DmListenerService.KEY_NOTIFY_MODE, cmd.mode, prevMode != cmd.mode)
+    is Command.SetNotifyMode -> {
+        val next = DmNotifLogic.parseNotifyMode(cmd.mode)
+        // 다시 켤 때만 지운다. Chrome 알림이 다시 켜져 있을 수 있어 안내를 한 번 더 한다.
+        val entersDirect = prevMode != next && next == DmNotifLogic.MODE_DIRECT
+        SettingsEdit.Str(DmListenerService.KEY_NOTIFY_MODE, next, prevMode != next, entersDirect)
+    }
     is Command.SetupDone -> SettingsEdit.Bool(DmListenerService.KEY_SETUP_DONE, true)
+    is Command.DirectGuideDone -> SettingsEdit.Bool(DmListenerService.KEY_DIRECT_GUIDE_DONE, true)
     else -> null
 }
 
@@ -59,19 +65,27 @@ internal class NotifySettings(private val activity: Activity) {
             .put("batteryAppUnrestricted", ignoringBattery(activity.packageName))
             .put("batteryChromeUnrestricted", ignoringBattery(CHROME_PKG))
             .put("setupDone", prefs.getBoolean(DmListenerService.KEY_SETUP_DONE, false))
+            .put("directArrived", prefs.getBoolean(DmListenerService.KEY_DIRECT_ARRIVED, false))
+            .put("directGuideDone", prefs.getBoolean(DmListenerService.KEY_DIRECT_GUIDE_DONE, false))
             .put("chromeLastSeen", prefs.getLong(DmListenerService.KEY_LAST_SEEN, 0L))
             .toString()
     }
 
-    // SetNotify·SetNotifyMode·SetupDone을 저장하고, 모드가 바뀌면 알림을 모두 지운다.
-    fun apply(cmd: Command) {
+    // SetNotify·SetNotifyMode·SetupDone·DirectGuideDone을 저장하고, 모드가 바뀌면 알림을 모두 지운다.
+    fun apply(cmd: Command): ModeAction {
         val prefs = activity.getSharedPreferences(DmListenerService.PREFS, Context.MODE_PRIVATE)
         val prev = DmNotifLogic.parseNotifyMode(prefs.getString(DmListenerService.KEY_NOTIFY_MODE, null))
-        val edit = settingsEditFor(cmd, prev) ?: return
+        val edit = settingsEditFor(cmd, prev) ?: return ModeAction.NONE
         val ed = prefs.edit()
         when (edit) {
             is SettingsEdit.Bool -> ed.putBoolean(edit.key, edit.value)
-            is SettingsEdit.Str -> ed.putString(edit.key, edit.value)
+            is SettingsEdit.Str -> {
+                ed.putString(edit.key, edit.value)
+                if (edit.resetGuide) {
+                    ed.remove(DmListenerService.KEY_DIRECT_ARRIVED)
+                    ed.remove(DmListenerService.KEY_DIRECT_GUIDE_DONE)
+                }
+            }
         }
         ed.apply()
         val cancel = when (edit) {
@@ -79,6 +93,9 @@ internal class NotifySettings(private val activity: Activity) {
             is SettingsEdit.Str -> edit.cancelAll
         }
         if (cancel) DmListenerService.cancelAll(activity)
+        return if (cmd is Command.SetNotifyMode) {
+            PushProtocol.modeAction(prev, DmNotifLogic.parseNotifyMode(cmd.mode))
+        } else ModeAction.NONE
     }
 
     private fun tryStart(vararg intents: Intent) {

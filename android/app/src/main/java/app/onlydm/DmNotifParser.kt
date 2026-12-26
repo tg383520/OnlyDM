@@ -26,6 +26,11 @@ object DmNotifParser {
     fun parse(pkg: String, channelId: String?, subText: String?, title: String?, text: String?): DmNotif {
         if (pkg != DmNotifRules.PACKAGE) return DmNotif.Ignore
         if (!isInstagram(channelId, subText)) return DmNotif.Ignore
+        return parseText(text)
+    }
+
+    // 알림 본문만으로 보낸 사람·대화방을 나눈다. 직접 받은 푸시의 본문에도 쓴다.
+    fun parseText(text: String?): DmNotif {
         if (text == null || text.isBlank()) return DmNotif.Drop
         val t = text.trim()
         val bare = t.trimEnd('.', ' ', '\t', '\n')
